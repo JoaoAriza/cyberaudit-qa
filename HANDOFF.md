@@ -1460,7 +1460,7 @@ o que a matriz pedia e as fichas não cobriam, no fim da fila e antes do Playwri
 | 13 | SCAN-06 | ✅ `DnsFalsoTest` (2026-11-28), aprovado na 1ª rodada. Vermelho visto trocando as expectativas das linhas 1 e 2. Na imagem `7b3236d` só as linhas 1 e 3 ficariam vermelhas |
 | 14 | UI-04 | ✅ `ui-04-dmarc.cy.js` (2026-11-28), três rodadas de revisão; 6 de 6 verdes na cópia. Vermelho visto: `pct=100` no card e o campo sem `.clear()` (`github.comhttp://…` no `url` decodificado) |
 | 15 | PLAN-03 | ✅ `ApiKeyRevogadaTest` (2026-11-28), três rodadas de revisão; 2 de 2 verdes duas vezes, sem chave sobrando. Vermelho visto no 8099 (201) e com a mensagem do 402 de limite. O `tokenPara(emailKey, userIdKey)` nasceu aqui |
-| **16** | **PLAN-04** | **Próximo.** Ficha 16 (RestAssured); reconferir o contrato ao vivo antes de passar. Vermelho no 8099 (não rebuildar antes do RATE-01) |
+| **16** | **PLAN-04** | **Passado ao dono em 2026-11-28**, contrato reconferido ao vivo nos dois backends (reiniciados antes e depois). Ficha 16: preparar até o 402 sem exigir 200 (no 8099 vem 403), 13 s antes dos passos, `Thread.sleep` com `throws InterruptedException`. Esperando o teste do dono para revisar |
 | 17 a 22 | ... | 🔲, na ordem da tabela |
 | 23 a 28 | AUTH-05 (Postman), PAY-03, PAY-05, SCAN-04, SCORE-01, SCAN-02 | 🔲 Fichas prontas, contratos conferidos ao vivo em 2026-11-26 |
 | 29 | AUTH-04 (Cypress) | 🔲 Ficha pronta: API conferida, tela lida no código (conferir na tela no dia) |
@@ -1681,6 +1681,6 @@ curl http://localhost:8099/actuator/health
 ### Primeira mensagem sugerida para o próximo chat
 
 > Leia o `HANDOFF.md` do `cyberaudit-qa`: as regras da §0 e a §13 (retomar aqui). Vamos
-> seguir a fila das fichas no ritmo da §13. O próximo é o PLAN-04 (ficha 16): reconfira o
-> contrato ao vivo e me passe o resumo. Lembre: o código de teste é meu; você faz infra,
+> seguir a fila das fichas no ritmo da §13. O PLAN-04 (ficha 16) já foi passado em 2026-11-28:
+> se eu disser que escrevi, revise numa cópia; senão, me lembre do caso. Lembre: o código de teste é meu; você faz infra,
 > revisão numa cópia e docs.

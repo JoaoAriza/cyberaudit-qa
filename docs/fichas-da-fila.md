@@ -974,6 +974,18 @@ balde. O preparar leva cerca de 1 min e 30 s.
   o qa-free fica sem scan até a meia-noite ou até
   `docker compose -f env/docker-compose.test.yml restart backend`. Deixe-o por último, ou
   na mesma classe do PLAN-02.
+  - Conferido no código em 2026-11-28: **só o PLAN-02 divide essa cota.** O PLAN-01 (PDF no
+    FREE) checa o plano antes da cota e continua dando o 402 do PDF com a cota gasta.
+  - Como os dois repetem "até o 402", a ordem entre eles não quebra nenhum: quem roda depois
+    acha a cota gasta já na 1ª chamada. Isso só vale se os dois tratarem o 429 (o PLAN-02
+    ainda não trata; é a correção pendente dele).
+- **No preparar, não afirme 200 em cada chamada.** Repita até o 402 e afirme só que ele
+  chegou (como o `assertNotNull` do PLAN-02), com um teto de tentativas para não girar para
+  sempre. No 8099 o `/scan` dá 403 dez vezes antes do 402: um preparar que exige 200 fica
+  vermelho no preparar, pelo motivo errado, e o vermelho de verdade (passos 1 e 2) nem roda.
+- **Esperar em Java:** `Thread.sleep(13_000)`. O método do teste precisa declarar
+  `throws InterruptedException`, senão não compila. No preparar, um 429 é
+  `Thread.sleep(12_000)` e a mesma chamada de novo, sem contar.
 - **Espere 13 s antes do passo 1 e de novo antes do passo 2.** O gate também passa pelo
   rate limit, antes da cota e da trava de plano. O preparar deixa o balde do qa-free
   vazio: sem esperar, o passo 1 dá 429 em vez de 402.
@@ -992,6 +1004,17 @@ separada da do 8081.
 
 **Conferido em 2026-11-17.** No 8081: passos 1 e 2 → 402 com as mensagens acima; qa-pro 200
 e 422. No 8099: `/scan` 403 ×10 e 402; passos 1 e 2 → 403 `DOMAIN_BLOCKED`.
+
+**Conferido de novo em 2026-11-28,** com os dois backends reiniciados antes e depois:
+- 8081: o passo 2 antes do preparar já dá 402 do plano (vale com ou sem cota). O preparar
+  levou 95 s: o 1º scan 10,7 s, mais 3 seguidos, depois um 429 a cada chamada com 12 s de
+  espera; a 11ª deu 402 `Limite diário de 10 scans atingido. Faça upgrade para o plano PRO
+  para continuar.`. Passo 1 logo depois: 429 (`Muitas requisições. Tente novamente em
+  alguns segundos.`). Com 13 s: 402 da cota. Passo 2, mais 13 s: 402 do plano. qa-pro:
+  `threshold=0` → 200 `{"pass":true,"score":32,…}`; `threshold=100` → 422 `pass:false`.
+- 8099: `/scan` 403 `DOMAIN_BLOCKED` ×10 e 402, sem 429 (imagem sem o rate limit novo, então
+  o preparar é instantâneo lá). Passos 1 e 2, e o passo 2 antes do preparar: 403
+  `DOMAIN_BLOCKED`. O controle também dá 403.
 
 **Conferido em 2026-11-23 (rate limit novo).** Preparar em 90 s: o 1º scan levou 23 s, as 5
 seguintes passaram, e daí em diante veio um 429 a cada chamada, com 12 s de espera; a 11ª
