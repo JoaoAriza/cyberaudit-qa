@@ -876,23 +876,65 @@ parecido com o BUG-15. Se o dono achar que é, vira lateral; não entra no UI-04
 antiga decidia pelo papel, e todo cadastro é OWNER da própria conta, então qualquer FREE
 passava (BUG-18).
 
-**Preparar.** Nada. Contas qa-free e qa-pro, token forjado.
+**Preparar.** Nada. Contas qa-free e qa-pro, token forjado (`emailFree`/`userIdFree` e
+`emailPro`/`userIdPro` no `config.properties`). O gerador de token dos testes hoje só faz o
+qa-pro; para o qa-free ele precisa receber e-mail e id (é a sugestão do `tokenPara` no
+`TestConfig`, na §13 do HANDOFF).
 
-**Pedido e afirmar.**
-1. qa-free: `POST /api-keys` `{"name":"<único>"}` → **402**, `message` "API Keys requerem
-   plano PRO ou Empresa.".
-2. Controle: qa-pro, o mesmo pedido → **201** com `plainKey`. Depois,
-   `DELETE /api-keys/{id}` → 204. O controle prova que o 402 vem do plano, e não de "API
-   key quebrada".
+**Pedido e afirmar.** `POST /api-keys` com corpo `{"name":"<único>"}`.
+1. qa-free → **402** e `message` igual a `API Keys requerem plano PRO ou Empresa.` (com o
+   ponto).
+2. Controle, qa-pro, **o mesmo pedido** (outro nome único) → **201**, `plainKey` presente e
+   começando com `ca_`, `active` true. Guarde o `id`.
+3. `DELETE /api-keys/{id}` com o qa-pro → **204**.
 
-**Armadilhas.**
-- Nome único por execução, e revogue a chave do controle (limite de 10 ativas).
-- Conta Empresa no FREE e "chave antiga continua valendo" ficam no Backend: o seed não tem
-  conta Empresa no FREE, e a chave antiga pede mudar o plano no banco.
+O controle prova que o 402 do passo 1 vem do plano, e não de pedido ou API key quebrados.
 
-**Ver o vermelho.** `base.uri.noAllowlist` (8099): qa-free → 201.
+**Armadilhas** (medidas em 2026-11-28).
+- **O 402 tem dois donos.** O limite de 10 chaves ativas por conta também responde 402, com
+  `Limite de 10 API keys ativas atingido.`. Um teste que só confere o status não sabe qual
+  dos dois recebeu. **Afirme a `message`.** No vermelho do 8099 isso pesa: cada execução
+  vermelha deixa uma chave ativa no qa-free, e com 10 o 8099 passa a dar o 402 do limite.
+  Um teste só de status ficaria verde num backend com o bug.
+- **No FREE, a trava de plano vem antes de tudo.** `POST` sem `name` também dá 402 no
+  qa-free. O passo 1 sozinho não prova que o corpo está certo; quem prova é o controle, que
+  manda o mesmo corpo e recebe 201.
+- **Nome único de verdade.** Repetir um nome dá **409** (`Já existe uma API key com este
+  nome.`), **mesmo de chave já revogada**. Nome fixo passa na 1ª execução e quebra na 2ª.
+  Use algo que muda a cada execução (um UUID ou o horário).
+- **Revogue a chave do controle num `@AfterEach`**, como no AUTH-05. Se o teste falhar
+  entre o 201 e o `DELETE`, a chave fica ativa no qa-pro e, com 10, o controle passa a
+  dar 402 de limite. Hoje o qa-pro tem 0 ativas de 20.
+- **Medido na revisão do teste do dono (2026-11-28):**
+  - Um gerador de token que ignora os parâmetros e sempre monta o qa-pro faz o passo 1
+    rodar como PRO: 201 em vez de 402, e **cada execução deixa uma chave ativa no qa-pro**
+    (a do passo 1 não tem limpeza). Confira o `sub` do token do passo 1.
+  - `DELETE` com a barra faltando (`"/api-keys" + id`) dá **401**, não 404: o caminho não
+    existe e cai na regra de "precisa autenticar". O `@AfterEach` revogou a chave mesmo
+    assim. Com path param (`.delete("/api-keys/{id}", id)`) não tem como esquecer a barra.
+  - **`"/api-keys/{id}" + id` não é path param.** Com `+` o id vira texto colado depois do
+    `{id}`, e o RestAssured não tem valor para o marcador: *error* com "Invalid number of
+    path parameters. Expected 1, was 0." O valor vai depois da vírgula, como argumento. No
+    `@AfterEach`, o mesmo erro é engolido pelo `catch` vazio e a chave fica ativa.
+  - Asserção que falha no bloco do 201 (`plainKey`, `active`) acontece antes do
+    `.extract()`: o `id` não chega à variável e o `@AfterEach` não tem o que revogar
+    (medido: uma chave ativa a mais). Fechar isso pede extrair a resposta primeiro e afirmar
+    depois.
+- `plainKey` é segredo de verdade, mesmo de teste: não imprima no log nem no relatório.
+  Afirme o formato (`startsWith("ca_")`), não o valor.
 
-**Conferido em 2026-11-17.** qa-free 402 com a mensagem acima; qa-pro 201 → 204.
+**Ver o vermelho.** `base.uri.noAllowlist` (8099, imagem de antes do fix): qa-free → **201**
+com `plainKey`. Esse 201 cria uma chave ativa no qa-free (o 8099 usa o mesmo banco do
+8081). Revogue depois: `DELETE /api-keys/{id}` com o qa-free funciona no 8099, ou me peça
+que eu limpo. **Não rebuildar o 8099** antes do PLAN-04 e do RATE-01.
+
+**Conferido em 2026-11-17 e de novo ao vivo em 2026-11-28.**
+- 8081, qa-free: 402 `{"message":"API Keys requerem plano PRO ou Empresa.","error":"402
+  PAYMENT_REQUIRED"}`.
+- 8081, qa-pro: 201 com `id`, `name`, `keyPrefix` (`ca_` + 8), `active` true e `plainKey`
+  (35 caracteres, começa com `ca_`); `DELETE` 204; o mesmo nome de novo, 409.
+- 8099, qa-free: 201 (vermelho), e `DELETE` 204 na limpeza.
+- Depois da conferência: qa-free 0 ativas de 7, qa-pro 0 ativas de 20.
 
 ---
 

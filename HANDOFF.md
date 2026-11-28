@@ -1,6 +1,6 @@
 # HANDOFF — cyberaudit-qa (para colar no próximo chat)
 
-> **Retomar pela §13 (2026-11-24):** estado atual, próximo caso (PLAN-03), como o chat
+> **Retomar pela §13 (2026-11-24):** estado atual, próximo caso (PLAN-04), como o chat
 > trabalha e a primeira mensagem sugerida. As seções 1 a 12 são histórico.
 
 Atualizado em 2026-10-03, porque a janela de contexto do chat anterior encheu.
@@ -1434,7 +1434,8 @@ seções anteriores, que ficam como histórico. As regras da §0 continuam valen
     se o NVD não responder (o SCAN-05 sai pulado). Com o SCAN-08, 65 / 1 / 0 (ou 64 / 1 / 1). Com o SCAN-11 (duas execuções), 67 / 1 / 0 (ou 66 / 1 / 1).
     Com o SCAN-10 (cinco execuções), 72 / 1 / 0 (ou 71 / 1 / 1). O `LaudoStubsTest` sozinho: 10
     testes, verde em 40 s com scans novos (2026-11-27). Com o SCAN-06 (três execuções no
-    `DnsFalsoTest`, que passa a ter 8), a conta esperada vai a 75 / 1 / 0 (ou 74 / 1 / 1). O
+    `DnsFalsoTest`, que passa a ter 8), a conta esperada vai a 75 / 1 / 0 (ou 74 / 1 / 1). Com o
+    PLAN-03 (um teste a mais no `ApiKeyRevogadaTest`), 76 / 1 / 0 (ou 75 / 1 / 1). O
     `DnsFalsoTest` sozinho: 8 testes verdes (2026-11-28).
 
 ### A fila: 33 casos, na ordem da tabela "Ordem sugerida" de `docs/fichas-da-fila.md`
@@ -1458,8 +1459,9 @@ o que a matriz pedia e as fichas não cobriam, no fim da fila e antes do Playwri
 | 12 | SCAN-10 | ✅ `LaudoStubsTest` (2026-11-27), três rodadas de revisão. Vermelho visto: robots.txt e Referrer-Policy com `-5`, id com erro de digitação |
 | 13 | SCAN-06 | ✅ `DnsFalsoTest` (2026-11-28), aprovado na 1ª rodada. Vermelho visto trocando as expectativas das linhas 1 e 2. Na imagem `7b3236d` só as linhas 1 e 3 ficariam vermelhas |
 | 14 | UI-04 | ✅ `ui-04-dmarc.cy.js` (2026-11-28), três rodadas de revisão; 6 de 6 verdes na cópia. Vermelho visto: `pct=100` no card e o campo sem `.clear()` (`github.comhttp://…` no `url` decodificado) |
-| **15** | **PLAN-03** | **Próximo.** Ficha 15 (RestAssured); reconferir o contrato ao vivo antes de passar. O vermelho dele é no 8099 (não rebuildar antes) |
-| 16 a 22 | PLAN-04, ... | 🔲, na ordem da tabela |
+| 15 | PLAN-03 | ✅ `ApiKeyRevogadaTest` (2026-11-28), três rodadas de revisão; 2 de 2 verdes duas vezes, sem chave sobrando. Vermelho visto no 8099 (201) e com a mensagem do 402 de limite. O `tokenPara(emailKey, userIdKey)` nasceu aqui |
+| **16** | **PLAN-04** | **Próximo.** Ficha 16 (RestAssured); reconferir o contrato ao vivo antes de passar. Vermelho no 8099 (não rebuildar antes do RATE-01) |
+| 17 a 22 | ... | 🔲, na ordem da tabela |
 | 23 a 28 | AUTH-05 (Postman), PAY-03, PAY-05, SCAN-04, SCORE-01, SCAN-02 | 🔲 Fichas prontas, contratos conferidos ao vivo em 2026-11-26 |
 | 29 | AUTH-04 (Cypress) | 🔲 Ficha pronta: API conferida, tela lida no código (conferir na tela no dia) |
 | 30 a 33 | PAY-14 (Cypress), UI-01 e UI-02 (Selenium), DOM-02 | 🔲 Começam por decisão do dono (fichas 30 a 33) |
@@ -1588,6 +1590,18 @@ o que a matriz pedia e as fichas não cobriam, no fim da fila e antes do Playwri
   de verdade). Copie specs com Node ou `cp`, não com `Get-Content` do PowerShell 5.1, que
   estraga o "◈".
 
+**O que a revisão do PLAN-03 ensinou (2026-11-28):**
+- **Parâmetro que o método ignora compila e roda.** O `tokenPara(emailKey, userIdKey)` usava
+  `get("emailPro")` por dentro: o "FREE" era o qa-pro, recebia 201 e deixava uma chave ativa
+  por execução. O compilador não reclama; quem pega é o vermelho com o status inesperado.
+- **Path param é vírgula, não `+`.** `"/api-keys" + id` (sem barra) deu 401;
+  `"/api-keys/{id}" + id` deu *error* "Invalid number of path parameters". O certo é
+  `.delete("/api-keys/{id}", id)`.
+- **`catch` vazio na limpeza esconde o erro.** O `@AfterEach` quebrado só apareceu porque
+  sobrou chave ativa. Conte o estado do servidor antes e depois da revisão
+  (`chaves-conta.mjs` no scratchpad do Claude).
+- **O 402 tem dois donos** (plano e limite de 10 chaves): a `message` separa os dois.
+
 **Depois da fila:** Fase 7, Playwright. O plano está em `docs/handoff-playwright.md`, na pasta
 `playwright/`, e começa pela Etapa P0 (decisões).
 
@@ -1667,6 +1681,6 @@ curl http://localhost:8099/actuator/health
 ### Primeira mensagem sugerida para o próximo chat
 
 > Leia o `HANDOFF.md` do `cyberaudit-qa`: as regras da §0 e a §13 (retomar aqui). Vamos
-> seguir a fila das fichas no ritmo da §13. O próximo é o PLAN-03 (ficha 15): reconfira o
+> seguir a fila das fichas no ritmo da §13. O próximo é o PLAN-04 (ficha 16): reconfira o
 > contrato ao vivo e me passe o resumo. Lembre: o código de teste é meu; você faz infra,
 > revisão numa cópia e docs.
