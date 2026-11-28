@@ -19,12 +19,16 @@ public class ApiKeyRevogadaTest extends TestConfig{
     private String createdApiKeyId;
 
     private String tokenQaPro() {
+        return tokenPara("emailPro", "userIdPro");
+    }
+
+    private String tokenPara(String emailKey, String userIdKey) {
         byte[] chave = get("jwt.secret")
                 .getBytes(StandardCharsets.UTF_8);
 
         return Jwts.builder()
-                .subject(get("emailPro"))
-                .claim("userId", get("userIdPro"))
+                .subject(get(emailKey))
+                .claim("userId", get(userIdKey))
                 .issuedAt(new Date())
                 .expiration(new Date(System.currentTimeMillis()
                 + 3600000))
@@ -40,7 +44,7 @@ public class ApiKeyRevogadaTest extends TestConfig{
                 given()
                     .header("Authorization", "Bearer " + tokenQaPro())
                     .when()
-                    .delete("/api-keys/" + createdApiKeyId);
+                    .delete("/api-keys/{id}", createdApiKeyId);
             } catch (Exception ignored) {
 
             }
@@ -103,5 +107,49 @@ public class ApiKeyRevogadaTest extends TestConfig{
                 .then()
                 .statusCode(409)
                 .body("message", equalTo("API key já revogada."));
+    }
+
+    @Test
+    @DisplayName("PLAN-03: Contas FREE não devem poder criar API Keys (status 402), enquanto contas PRO devem ter sucesso (status 201)")
+    void deveBloquearCriacaoDeApiKeyParaContaFreePermitirParaPro() {
+        String tokenFree = tokenPara("emailFree", "userIdFree");
+        String tokenPro = tokenPara("emailPro", "userIdPro");
+        String uniqueNameFree = "key-free-" + UUID.randomUUID();
+        String uniqueNamePro = "key-pro-" + UUID.randomUUID();
+
+        given()
+                .header("Authorization", "Bearer " + tokenFree)
+                .contentType("application/json")
+                .body(Map.of("name", uniqueNameFree))
+                .when()
+                .post("/api-keys")
+                .then()
+                .statusCode(402)
+                .body("message", equalTo("API Keys requerem plano PRO ou Empresa."));
+
+        Map<?, ?> createResponse = given()
+                .header("Authorization", "Bearer " + tokenPro)
+                .contentType("application/json")
+                .body(Map.of("name", uniqueNamePro))
+                .when()
+                .post("/api-keys")
+                .then()
+                .statusCode(201)
+                .body("id", notNullValue())
+                .body("plainKey", startsWith("ca_"))
+                .body("active", equalTo(true))
+                .extract()
+                .as(Map.class);
+
+        createdApiKeyId = (String) createResponse.get("id");
+
+        given()
+                .header("Authorization", "Bearer " + tokenPro)
+                .when()
+                .delete("/api-keys/{id}", createdApiKeyId)
+                .then()
+                .statusCode(204);
+
+        createdApiKeyId = null;
     }
 }
