@@ -1,6 +1,6 @@
 # HANDOFF — cyberaudit-qa (para colar no próximo chat)
 
-> **Retomar pela §13 (2026-11-24):** estado atual, próximo caso (PLAN-04), como o chat
+> **Retomar pela §13 (2026-11-24):** estado atual, próximo caso (SCAN-12), como o chat
 > trabalha e a primeira mensagem sugerida. As seções 1 a 12 são histórico.
 
 Atualizado em 2026-10-03, porque a janela de contexto do chat anterior encheu.
@@ -1436,7 +1436,9 @@ seções anteriores, que ficam como histórico. As regras da §0 continuam valen
     testes, verde em 40 s com scans novos (2026-11-27). Com o SCAN-06 (três execuções no
     `DnsFalsoTest`, que passa a ter 8), a conta esperada vai a 75 / 1 / 0 (ou 74 / 1 / 1). Com o
     PLAN-03 (um teste a mais no `ApiKeyRevogadaTest`), 76 / 1 / 0 (ou 75 / 1 / 1). O
-    `DnsFalsoTest` sozinho: 8 testes verdes (2026-11-28).
+    `DnsFalsoTest` sozinho: 8 testes verdes (2026-11-28). Com o PLAN-04 (`GateCiLimitTest`, um
+    teste de uns 2 min por causa do rate limit), 77 / 1 / 0 (ou 76 / 1 / 1). Ele divide a cota
+    do qa-free só com o PLAN-02, e os dois repetem "até o 402", então a ordem não importa.
 
 ### A fila: 33 casos, na ordem da tabela "Ordem sugerida" de `docs/fichas-da-fila.md`
 
@@ -1460,8 +1462,9 @@ o que a matriz pedia e as fichas não cobriam, no fim da fila e antes do Playwri
 | 13 | SCAN-06 | ✅ `DnsFalsoTest` (2026-11-28), aprovado na 1ª rodada. Vermelho visto trocando as expectativas das linhas 1 e 2. Na imagem `7b3236d` só as linhas 1 e 3 ficariam vermelhas |
 | 14 | UI-04 | ✅ `ui-04-dmarc.cy.js` (2026-11-28), três rodadas de revisão; 6 de 6 verdes na cópia. Vermelho visto: `pct=100` no card e o campo sem `.clear()` (`github.comhttp://…` no `url` decodificado) |
 | 15 | PLAN-03 | ✅ `ApiKeyRevogadaTest` (2026-11-28), três rodadas de revisão; 2 de 2 verdes duas vezes, sem chave sobrando. Vermelho visto no 8099 (201) e com a mensagem do 402 de limite. O `tokenPara(emailKey, userIdKey)` nasceu aqui |
-| **16** | **PLAN-04** | **Passado ao dono em 2026-11-28**, contrato reconferido ao vivo nos dois backends (reiniciados antes e depois). Ficha 16: preparar até o 402 sem exigir 200 (no 8099 vem 403), 13 s antes dos passos, `Thread.sleep` com `throws InterruptedException`. Esperando o teste do dono para revisar |
-| 17 a 22 | ... | 🔲, na ordem da tabela |
+| 16 | PLAN-04 | ✅ `GateCiLimitTest` (2026-12-08), duas rodadas de revisão; verde em cerca de 2 min. Vermelho visto no 8099: passo 1 com 403 `DOMAIN_BLOCKED` em vez de 402, e o passo 2 sozinho também (cópia sem o passo 1) |
+| **17** | **SCAN-12** | **Próximo.** Ficha 17. Reconferir o contrato ao vivo antes de passar |
+| 18 a 22 | ... | 🔲, na ordem da tabela |
 | 23 a 28 | AUTH-05 (Postman), PAY-03, PAY-05, SCAN-04, SCORE-01, SCAN-02 | 🔲 Fichas prontas, contratos conferidos ao vivo em 2026-11-26 |
 | 29 | AUTH-04 (Cypress) | 🔲 Ficha pronta: API conferida, tela lida no código (conferir na tela no dia) |
 | 30 a 33 | PAY-14 (Cypress), UI-01 e UI-02 (Selenium), DOM-02 | 🔲 Começam por decisão do dono (fichas 30 a 33) |
@@ -1602,6 +1605,18 @@ o que a matriz pedia e as fichas não cobriam, no fim da fila e antes do Playwri
   (`chaves-conta.mjs` no scratchpad do Claude).
 - **O 402 tem dois donos** (plano e limite de 10 chaves): a `message` separa os dois.
 
+**O que a revisão do PLAN-04 ensinou (2026-12-08):**
+- **O preparar decide o que o passo prova.** Na 1ª versão o preparar gastava a cota pelo
+  próprio gate. O laço terminava com o mesmo pedido do passo 1, e um gate com contador
+  próprio (10 pelo `/scan` mais 10 pelo gate) passaria. Gastando pelo `/scan`, o passo 1
+  prova a cota dividida, que é o cenário do BUG-19.
+- **Veja em que linha o vermelho cai, não só que caiu.** No 8099 a 1ª versão parou no
+  `assertTrue` do preparar ("Falha ao esgotar a cota… preparação", depois de 30 tentativas)
+  e os passos nem rodaram: parecia ambiente quebrado. A versão final cai no passo 1, com
+  `Expected status code <402> but was <403>`.
+- **Cada afirmação com vermelho próprio.** Numa cópia sem o passo 1, o passo 2 também fica
+  vermelho no 8099. Sem isso, não dá para saber se o passo 2 pega alguma coisa.
+
 **Depois da fila:** Fase 7, Playwright. O plano está em `docs/handoff-playwright.md`, na pasta
 `playwright/`, e começa pela Etapa P0 (decisões).
 
@@ -1661,6 +1676,10 @@ curl http://localhost:8099/actuator/health
 - Os stubs do WireMock que estão em arquivo carregam sozinhos quando o container sobe.
 - Depois de rodar a suíte inteira, reinicie o backend (`docker restart env-backend-1`).
   Isso devolve a cota do qa-free, que fica em memória.
+- **Porta 8081 ocupada (2026-12-08):** se outro app estiver ouvindo na 8081 (aconteceu com
+  o Vitrify rodando), o `up` falha com "ports are not available … 8081" e o 8099 também
+  não sobe. O `curl` na 8081 responde 200 do outro app, então confira com `docker ps` que o
+  `env-backend-1` está de pé. Pare o outro app e rode o `up` de novo.
 - **Máquina nova (sem a imagem antiga do 8099):** o 8099 é o Backend `4ed5f34`, o último commit
   antes do fix do BUG-01. Recrie sem mexer no checkout, a partir de `cyberaudit-qa/`:
   `git -C ../Backend archive 4ed5f34 | docker build -t env-backend-noallowlist -`. Depois suba
@@ -1672,15 +1691,15 @@ curl http://localhost:8099/actuator/health
   público. Nunca rode o octal no 8099 (está na ficha 1).
 - **8099 e metadata de nuvem:** o vermelho do SSRF-07 no 8099 usa só `127.0.0.1:8081` e
   `127.0.0.1#`. O `169.254.169.254:80` faria o servidor antigo tentar conectar de verdade.
-- **Quando refazer a imagem do 8099:** ainda não. Os vermelhos do AUTH-05 e do AUTH-04 já foram
-  vistos (2026-11-26), mas a fila ainda usa a imagem antiga no PLAN-03 (#15, qa-free → 201),
-  no PLAN-04 (#16) e no RATE-01 (#19, 200 nas 8 chamadas). Só depois deles ela é refeita.
+- **Quando refazer a imagem do 8099:** ainda não. Os vermelhos do AUTH-05, do AUTH-04, do PLAN-03
+  e do PLAN-04 já foram vistos (2026-11-26 a 2026-12-08), mas a fila ainda usa a imagem antiga
+  no RATE-01 (#19, 200 nas 8 chamadas). Só depois dele ela é refeita.
 - **Mensagem de commit:** sempre `tipo(escopo): descricao`. O `51cecef` ("ajustes de escrita
   SSRF-07") saiu fora do padrão.
 
 ### Primeira mensagem sugerida para o próximo chat
 
 > Leia o `HANDOFF.md` do `cyberaudit-qa`: as regras da §0 e a §13 (retomar aqui). Vamos
-> seguir a fila das fichas no ritmo da §13. O PLAN-04 (ficha 16) já foi passado em 2026-11-28:
-> se eu disser que escrevi, revise numa cópia; senão, me lembre do caso. Lembre: o código de teste é meu; você faz infra,
+> seguir a fila das fichas no ritmo da §13. O PLAN-04 ficou pronto em 2026-12-08; o próximo é o
+> SCAN-12 (ficha 17): reconfira o contrato ao vivo antes de me passar. Lembre: o código de teste é meu; você faz infra,
 > revisão numa cópia e docs.
