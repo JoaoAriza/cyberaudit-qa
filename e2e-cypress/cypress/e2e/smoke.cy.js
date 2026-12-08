@@ -1,7 +1,7 @@
 // SMOKE TEST DE SCAFFOLD (infra) — NAO e um caso da matriz.
 //
 // So prova que o terreno do Cypress esta de pe: que o Cypress sobe, enxerga o
-// Frontend no baseUrl (8090), que a API responde no apiUrl (8081) e que os
+// Frontend no baseUrl (8090), que a API responde no apiUrl (18081) e que os
 // cy.task de infra (totp e forgeToken) funcionam. Os specs dos casos reais
 // (UI-01, UI-02, UI-03, PAY-11, PAY-12...) sao de autoria do dono (Regra 3).
 

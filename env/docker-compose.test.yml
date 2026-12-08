@@ -101,7 +101,9 @@ services:
       - "interno-metadata.cyberaudit.test:169.254.169.254"
     ports:
       # Publicado pra Cypress/Selenium/RestAssured no host baterem direto na API.
-      - "127.0.0.1:8081:8081"
+      # Host 18081 (desde 2026-12-08): a 8081 do host fica livre para outro projeto
+      # local. Dentro da rede do Docker o backend continua na 8081 (PORT acima).
+      - "127.0.0.1:18081:8081"
     depends_on:
       postgres:
         condition: service_healthy
@@ -183,7 +185,8 @@ services:
         # URL que o JAVASCRIPT DO NAVEGADOR usa — o navegador roda no host, fora
         # da rede do Docker, então tem que ser a porta publicada do backend
         # acima, nunca o nome do serviço "backend".
-        VITE_API_URL: http://localhost:8081
+        # Mudou a porta? Refaça a imagem: docker compose ... build frontend.
+        VITE_API_URL: http://localhost:18081
     ports:
       - "127.0.0.1:8090:80"
     depends_on:

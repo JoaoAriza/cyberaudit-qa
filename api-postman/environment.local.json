@@ -2,7 +2,7 @@
   "id": "cyberaudit-local-env",
   "name": "CyberAudit — Local (docker-compose.test.yml)",
   "values": [
-    { "key": "baseUrl", "value": "http://localhost:8081", "enabled": true },
+    { "key": "baseUrl", "value": "http://localhost:18081", "enabled": true },
     { "key": "password", "value": "Teste@123", "enabled": true },
     { "key": "emailFree", "value": "qa-free@cyberaudit.test", "enabled": true },
     { "key": "emailPro", "value": "qa-pro@cyberaudit.test", "enabled": true },

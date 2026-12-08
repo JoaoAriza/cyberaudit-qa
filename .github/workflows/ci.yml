@@ -67,8 +67,8 @@ jobs:
       - name: Wait for environment to be ready
         run: |
           set -e
-          echo "Backend (8081)..."
-          timeout 360 bash -c 'until curl -fsS http://localhost:8081/actuator/health >/dev/null; do sleep 5; done'
+          echo "Backend (18081)..."
+          timeout 360 bash -c 'until curl -fsS http://localhost:18081/actuator/health >/dev/null; do sleep 5; done'
           echo "Backend-noallowlist (8099)..."
           timeout 180 bash -c 'until curl -fsS http://localhost:8099/actuator/health >/dev/null; do sleep 5; done'
           echo "Frontend (8090)..."

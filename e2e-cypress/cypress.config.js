@@ -24,7 +24,7 @@ module.exports = defineConfig({
     // Valores de teste (Regra 4) — espelham api-restassured/.../config.properties
     // e o env/seed.sql. So de teste, nunca de producao.
     env: {
-      apiUrl: 'http://localhost:8081',
+      apiUrl: 'http://localhost:18081',
       tokenKey: 'cyberaudit.token',
       jwtSecret: 'qa-docker-jwt-secret-32-bytes-minimo-fixo-e-conhecido',
       totpSecret: 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP',
