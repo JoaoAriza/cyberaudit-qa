@@ -40,7 +40,9 @@ não mudam: miram a porta de dentro do container, que continua 8081.
 | RATE-01 | qa-free, `verify-check` de `juice-shop:3000`: 429 na 6ª | **200** nas 8 (BUG-20) |
 
 Rode cada um desses uma vez contra o 8099, veja falhar e volte para o 8081. **Só depois**
-rebuilde o 8099 (`up -d --build backend-noallowlist`): o rebuild apaga esse vermelho. Os
+rebuilde o 8099 (`up -d --build backend-noallowlist`): o rebuild apaga esse vermelho. Em
+2026-12-08 todos esses já foram vistos, mas o AUTH-05 do Postman (ficha 23) ainda usa o 8099
+antigo: o rebuild fica para depois dele. Os
 casos de scan não dão para ver assim: o 8099 não tem allowlist e barra todo alvo local.
 
 Para os casos de scan, quando a ficha diz "imagem do commit X", o vermelho de verdade
@@ -932,7 +934,7 @@ O controle prova que o 402 do passo 1 vem do plano, e não de pedido ou API key 
 **Ver o vermelho.** `base.uri.noAllowlist` (8099, imagem de antes do fix): qa-free → **201**
 com `plainKey`. Esse 201 cria uma chave ativa no qa-free (o 8099 usa o mesmo banco do
 8081). Revogue depois: `DELETE /api-keys/{id}` com o qa-free funciona no 8099, ou me peça
-que eu limpo. **Não rebuildar o 8099** antes do PLAN-04 e do RATE-01.
+que eu limpo. **Não rebuildar o 8099** antes do AUTH-05 do Postman (ficha 23).
 
 **Conferido em 2026-11-17 e de novo ao vivo em 2026-11-28.**
 - 8081, qa-free: 402 `{"message":"API Keys requerem plano PRO ou Empresa.","error":"402
