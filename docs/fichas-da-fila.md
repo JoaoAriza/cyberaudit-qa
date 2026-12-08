@@ -1214,6 +1214,12 @@ de 1 min sem uso (1 ficha a cada 12 s). Dois jeitos, a escolha é sua:
 - esperar 60 s no começo da classe. A ordem das classes no Maven não é garantida, então
   "rodar antes do PLAN-02" não basta sem fixar a ordem.
 
+**Recomendado (2026-12-08): os 60 s no começo da classe**, com `Thread.sleep(60_000)` e
+`throws InterruptedException`. O pom não fixa a ordem (`runOrder`), então o Surefire usa a
+ordem do sistema de arquivos: no Windows é alfabética, e uma classe `RateLimit…` roda depois
+do PLAN-04 e do PLAN-02, que deixam o balde vazio; na CI (Ubuntu) a ordem é outra. Medido:
+com o balde vazio e a cota do dia zerada, 60 s depois vieram 200×5 e o 429 na 6ª.
+
 **Pedido e afirmar.** `GET /scan/verify-check?host=juice-shop:3000`, uma chamada atrás da
 outra. Passe o host com `.queryParam("host", ...)`.
 1. qa-free, chamadas 1 a 5 → **200**, `verified` false.
@@ -1242,6 +1248,13 @@ O `juice-shop:3000` é o mesmo controle do SSRF-07, e é ele que dá o vermelho 
   chega perto.
 - **Visitante não serve para o caso.** O balde dele é por IP, e todo teste sem token sai
   do mesmo IP.
+- **O `verify-check` não tem cota diária.** Com a cota do qa-free zerada pelo PLAN-04 ou pelo
+  PLAN-02, ele continua dando 200 (medido em 2026-12-08). Não precisa reiniciar o backend.
+- **Depois desta classe, o balde do qa-free fica vazio.** Medido: o PLAN-01 (PDF) não sofre,
+  porque a trava de plano vem antes do balde e ele continua dando 402. O SCAN-13 espera 13 s
+  e o PLAN-04 trata o 429. No Windows nenhuma classe depois de "R" usa o qa-free (as
+  `Ssrf*` usam o qa-pro).
+- A resposta 200 do `verify-check` tem `message`, `verified` e `host`. Basta o `verified`.
 
 **Ver o vermelho.** `base.uri.noAllowlist` (8099, imagem antiga): as chamadas seguem 200
 (conferido até a 8ª), e o passo 2 falha com "expected 429 but was 200". O `juice-shop:3000`
@@ -1251,6 +1264,14 @@ precisam rodar lá.
 **Conferido em 2026-11-23.** No 8081, com `juice-shop:3000` e com `wiremock`: 200×5 e 429
 na 6ª. qa-pro logo depois: 200. 13 s depois: 200; a seguinte: 429. No 8099:
 `juice-shop:3000` 200 nas 8.
+
+**Conferido de novo em 2026-12-08** (backend na 18081, reiniciado antes):
+- 200×5 (`verified` false, cada uma em menos de 0,4 s), e 429 na 6ª: `error`
+  `429 TOO_MANY_REQUESTS`, `message` "Muitas requisições. Tente novamente em alguns
+  segundos.", sem `Retry-After`. Com `Accept-Language: en`, a mesma mensagem em português.
+- qa-pro logo depois: 200. 13 s depois: 200; a seguinte: 429.
+- Com 25 s de espera em vez de 13: **200 e 200**, e só a 3ª deu 429. É o teto da armadilha.
+- 8099: o qa-free 200 nas 8, e o qa-pro 200.
 
 ---
 

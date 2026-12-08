@@ -1481,7 +1481,7 @@ o que a matriz pedia e as fichas não cobriam, no fim da fila e antes do Playwri
 | 16 | PLAN-04 | ✅ `GateCiLimitTest` (2026-12-08), duas rodadas de revisão; verde em cerca de 2 min. Vermelho visto no 8099: passo 1 com 403 `DOMAIN_BLOCKED` em vez de 402, e o passo 2 sozinho também (cópia sem o passo 1) |
 | 17 | SCAN-12 | ✅ `CacheScanTest` (2026-12-08), duas rodadas de revisão; 2 de 2 verdes duas vezes. Vermelho visto no Backend `256670f` (imagem `env-backend-scan12red`, 18089): Parte A com a `url` da home, Parte B com 0 itens no histórico. Controle visto com o cache vencido (2 itens) |
 | 18 | SCAN-13 | ✅ `AlvoInexistenteTest` (2026-12-08), aprovado na 1ª rodada; verde duas vezes em 21 s. Vermelho visto no 8099 e no Backend `92303a4` (imagem `env-backend-scan13red`, 18089): 200 em vez de 422. Em cópias, a cota (9 → 8) e a Parte B ficaram vermelhas sozinhas |
-| **19** | **RATE-01** | **Próximo.** Ficha 19. Reconferir o contrato ao vivo antes de passar |
+| **19** | **RATE-01** | **Passado ao dono em 2026-12-08**, contrato reconferido ao vivo na 18081 e no 8099 (200 nas 8). Ficha 19: esperar 60 s no começo da classe (a ordem do Surefire não é fixa), 13 s antes do passo 4 (com 25 s entram 2 fichas), afirmar `error` e o começo da `message`. Esperando o teste do dono para revisar |
 | 20 a 22 | ... | 🔲, na ordem da tabela |
 | 23 a 28 | AUTH-05 (Postman), PAY-03, PAY-05, SCAN-04, SCORE-01, SCAN-02 | 🔲 Fichas prontas, contratos conferidos ao vivo em 2026-11-26 |
 | 29 | AUTH-04 (Cypress) | 🔲 Ficha pronta: API conferida, tela lida no código (conferir na tela no dia) |
@@ -1745,6 +1745,7 @@ curl http://localhost:8099/actuator/health
 ### Primeira mensagem sugerida para o próximo chat
 
 > Leia o `HANDOFF.md` do `cyberaudit-qa`: as regras da §0 e a §13 (retomar aqui). Vamos
-> seguir a fila das fichas no ritmo da §13. O SCAN-13 ficou pronto em 2026-12-08; o próximo é o
-> RATE-01 (ficha 19): reconfira o contrato ao vivo antes de me passar. Lembre: o código de teste é meu; você faz infra,
+> seguir a fila das fichas no ritmo da §13. O RATE-01 (ficha 19) já foi passado em 2026-12-08:
+> se eu disser que escrevi, revise numa cópia (o vermelho é no 8099); senão, me lembre do
+> caso. Lembre: o código de teste é meu; você faz infra,
 > revisão numa cópia e docs.
