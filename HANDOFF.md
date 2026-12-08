@@ -1,6 +1,6 @@
 # HANDOFF — cyberaudit-qa (para colar no próximo chat)
 
-> **Retomar pela §13 (2026-11-24):** estado atual, próximo caso (SCAN-12), como o chat
+> **Retomar pela §13 (2026-11-24):** estado atual, próximo caso (SCAN-13), como o chat
 > trabalha e a primeira mensagem sugerida. As seções 1 a 12 são histórico.
 
 Atualizado em 2026-10-03, porque a janela de contexto do chat anterior encheu.
@@ -1443,7 +1443,9 @@ não mudam: miram a porta de dentro do container, que continua 8081.
     `DnsFalsoTest`, que passa a ter 8), a conta esperada vai a 75 / 1 / 0 (ou 74 / 1 / 1). Com o
     PLAN-03 (um teste a mais no `ApiKeyRevogadaTest`), 76 / 1 / 0 (ou 75 / 1 / 1). O
     `DnsFalsoTest` sozinho: 8 testes verdes (2026-11-28). Com o PLAN-04 (`GateCiLimitTest`, um
-    teste de uns 2 min por causa do rate limit), são 77 testes.
+    teste de uns 2 min por causa do rate limit), são 77 testes. Com o SCAN-12 (`CacheScanTest`,
+    dois testes), 79: **rodada inteira em 2026-12-08, 79 / 0 / 0 em 6,5 min**, sem interferência
+    do cache com o `ScanAtivoJuiceShopTest` (o verde do PLAN-02 continua emprestado, abaixo).
   - **Suíte inteira rodada em 2026-12-08, já na porta 18081: 77 testes, 0 falhas, 0 pulados**,
     em 5 min. O Cypress, menos o UI-02: 10 de 10 verdes em 20 s.
   - **O verde do PLAN-02 na suíte é emprestado.** O Surefire roda as classes em ordem
@@ -1475,8 +1477,9 @@ o que a matriz pedia e as fichas não cobriam, no fim da fila e antes do Playwri
 | 14 | UI-04 | ✅ `ui-04-dmarc.cy.js` (2026-11-28), três rodadas de revisão; 6 de 6 verdes na cópia. Vermelho visto: `pct=100` no card e o campo sem `.clear()` (`github.comhttp://…` no `url` decodificado) |
 | 15 | PLAN-03 | ✅ `ApiKeyRevogadaTest` (2026-11-28), três rodadas de revisão; 2 de 2 verdes duas vezes, sem chave sobrando. Vermelho visto no 8099 (201) e com a mensagem do 402 de limite. O `tokenPara(emailKey, userIdKey)` nasceu aqui |
 | 16 | PLAN-04 | ✅ `GateCiLimitTest` (2026-12-08), duas rodadas de revisão; verde em cerca de 2 min. Vermelho visto no 8099: passo 1 com 403 `DOMAIN_BLOCKED` em vez de 402, e o passo 2 sozinho também (cópia sem o passo 1) |
-| **17** | **SCAN-12** | **Passado ao dono em 2026-12-08**, contrato reconferido ao vivo na 18081 e no backend `256670f` (antes do fix, imagem `env-backend-scan12red` na 18089). Ficha 17: `U` único por execução, contar os itens do histórico com `url` = `U` (no passo 4 a `url` vem certa mesmo no bug). Esperando o teste do dono para revisar |
-| 18 a 22 | ... | 🔲, na ordem da tabela |
+| 17 | SCAN-12 | ✅ `CacheScanTest` (2026-12-08), duas rodadas de revisão; 2 de 2 verdes duas vezes. Vermelho visto no Backend `256670f` (imagem `env-backend-scan12red`, 18089): Parte A com a `url` da home, Parte B com 0 itens no histórico. Controle visto com o cache vencido (2 itens) |
+| **18** | **SCAN-13** | **Próximo.** Ficha 18. Reconferir o contrato ao vivo antes de passar |
+| 19 a 22 | ... | 🔲, na ordem da tabela |
 | 23 a 28 | AUTH-05 (Postman), PAY-03, PAY-05, SCAN-04, SCORE-01, SCAN-02 | 🔲 Fichas prontas, contratos conferidos ao vivo em 2026-11-26 |
 | 29 | AUTH-04 (Cypress) | 🔲 Ficha pronta: API conferida, tela lida no código (conferir na tela no dia) |
 | 30 a 33 | PAY-14 (Cypress), UI-01 e UI-02 (Selenium), DOM-02 | 🔲 Começam por decisão do dono (fichas 30 a 33) |
@@ -1629,6 +1632,23 @@ o que a matriz pedia e as fichas não cobriam, no fim da fila e antes do Playwri
 - **Cada afirmação com vermelho próprio.** Numa cópia sem o passo 1, o passo 2 também fica
   vermelho no 8099. Sem isso, não dá para saber se o passo 2 pega alguma coisa.
 
+**O que a revisão do SCAN-12 ensinou (2026-12-08):**
+- **O RestAssured para no primeiro `.body()` que falha.** Os seguintes nem são conferidos.
+  Com só a flag no passo 2, o vermelho no backend antigo dizia "`dbErrorLeakageSuspected`
+  esperado true, veio false", e parecia o detector de SQLi quebrado. Com a `url` antes, ele
+  diz `Actual: http://juice-shop:3000/`: o cache devolveu a home. Ponha primeiro a
+  afirmação que explica o vermelho.
+- **Nem toda afirmação pega o bug.** No passo 4, a `url` vem certa mesmo antes do fix (o
+  resultado emprestado é do mesmo `U`). Quem pega é a contagem do histórico. Ao ver o
+  vermelho, confira qual linha caiu.
+- **Controle também precisa de vermelho.** Esperando 125 s antes do passo 6 (o cache vence,
+  como se estivesse desligado), o controle dá 2 itens em vez de 1. Sem isso, o "ainda 1"
+  poderia ser só o histórico deduplicando por `url`.
+- **Backend de antes do fix sem mexer no repo:** imagem buildada com `git archive` do
+  commit e um override fora do repo que estende o serviço `backend` em outra porta
+  (`extends` + `ports: !override`). Subir só esse serviço, com `--no-build`, e removê-lo
+  depois.
+
 **Depois da fila:** Fase 7, Playwright. O plano está em `docs/handoff-playwright.md`, na pasta
 `playwright/`, e começa pela Etapa P0 (decisões).
 
@@ -1714,7 +1734,6 @@ curl http://localhost:8099/actuator/health
 ### Primeira mensagem sugerida para o próximo chat
 
 > Leia o `HANDOFF.md` do `cyberaudit-qa`: as regras da §0 e a §13 (retomar aqui). Vamos
-> seguir a fila das fichas no ritmo da §13. O SCAN-12 (ficha 17) já foi passado em 2026-12-08:
-> se eu disser que escrevi, revise numa cópia (o vermelho é no backend `256670f`, ficha 17);
-> senão, me lembre do caso. Lembre: o código de teste é meu; você faz infra,
+> seguir a fila das fichas no ritmo da §13. O SCAN-12 ficou pronto em 2026-12-08; o próximo é o
+> SCAN-13 (ficha 18): reconfira o contrato ao vivo antes de me passar. Lembre: o código de teste é meu; você faz infra,
 > revisão numa cópia e docs.
