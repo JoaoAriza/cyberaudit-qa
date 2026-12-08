@@ -22,6 +22,12 @@ quem escreve é o dono. Os nomes de classe são sugestões.
 - Depois de reiniciar o Docker, `juice-shop` e `backend-noallowlist` não sobem sozinhos:
   `docker compose -f env/docker-compose.test.yml up -d --no-build juice-shop backend-noallowlist`.
 
+**Porta do backend (2026-12-08).** O backend corrigido publica na **18081** do host, não
+mais na 8081, que fica livre para outro projeto local. O `base.uri`, o `apiUrl` do Cypress
+e o Postman já apontam para a 18081. Onde as fichas e os registros antigos dizem "8081",
+leia "o backend corrigido". Os payloads de SSRF com `127.0.0.1:8081` e `localhost:8081`
+não mudam: miram a porta de dentro do container, que continua 8081.
+
 **Ver o vermelho dos cinco casos de segurança.** O `backend-noallowlist` (8099,
 `base.uri.noAllowlist`) roda uma imagem de antes da rodada de bugs. Conferido hoje:
 

@@ -61,8 +61,8 @@ conferido no repositório em 2026-11-23.
 - A sessão fica em `localStorage['cyberaudit.token']`.
 
 **Ambiente** (`docker compose -f env/docker-compose.test.yml up -d`, a partir de `cyberaudit-qa/`):
-- Portas: backend `8081`, frontend `8090`, backend sem allowlist `8099`, Juice Shop `3001`, WireMock `8082`, Postgres `5433`.
-- Health: `GET http://localhost:8081/actuator/health`.
+- Portas: backend `18081`, frontend `8090`, backend sem allowlist `8099`, Juice Shop `3001`, WireMock `8082`, Postgres `5433`.
+- Health: `GET http://localhost:18081/actuator/health`.
 - O daemon do Docker Desktop precisa estar aberto.
 
 **Contas semeadas** (`env/seed.sql`, senha e segredo só de teste):
@@ -92,7 +92,7 @@ conferido no repositório em 2026-11-23.
   - Manifesto `id:<paymentId>;request-id:<reqId>;ts:<ts>;` assinado com HMAC-SHA256 e o `mpWebhookSecret`.
   - Header `x-signature: ts=<ts>,v1=<hex-minúsculo>` (a vírgula importa).
   - Corpo `{type:'payment', data:{id}}`.
-  - Vai para a **8081**, nunca para a 8090.
+  - Vai para a **18081**, nunca para a 8090.
 - **Plano da conta:** está em `GET /auth/me` → `account.plan`, **não** em `/billing/subscription`.
 - **Reset de conta:** `docker exec env-postgres-1 psql ...` volta a conta para FREE e apaga as subscriptions. O accountId é validado como UUID.
 
@@ -129,7 +129,7 @@ conferido no repositório em 2026-11-23.
 | `cy.get` / `cy.contains` | `getByRole`, `getByLabel`, `getByPlaceholder`, `getByText`, `locator` | **Modo estrito:** agir num localizador que casa com mais de um elemento dá erro. Os dois "Entrar" (aba e submit) exigem escopo, por exemplo dentro do `form` |
 | `.should(...)` | `expect(locator).toBeVisible()`, `toHaveText()`... | Tenta de novo por 5 s por padrão; `timeout` por asserção para o scan (10 a 25 s) |
 | `cy.task` (ponte para o Node) | Importar o helper direto | O teste já roda em Node: não existe ponte |
-| `cy.request` | Fixture `request` ou contexto de API com `baseURL` da 8081 | O `request` herda o `baseURL` **8090**. Chamada ao backend precisa da 8081 (a mesma armadilha do PAY-11) |
+| `cy.request` | Fixture `request` ou contexto de API com `baseURL` da 18081 | O `request` herda o `baseURL` **8090**. Chamada ao backend precisa da 18081 (a mesma armadilha do PAY-11) |
 | `cy.intercept` para espiar | `page.waitForResponse` / `page.on('response')` | Começar a esperar **antes** do clique que dispara a requisição |
 | `cy.intercept` para simular | `page.route` / `context.route` | — |
 | `onBeforeLoad` + localStorage | `storageState` por origem, ou `page.addInitScript` | A origem precisa ser exatamente `http://localhost:8090` |
@@ -154,12 +154,12 @@ conferido no repositório em 2026-11-23.
 | Arquivo | O que contém |
 |---|---|
 | `playwright/package.json` | `@playwright/test` (versão estável atual: conferir com `npm view @playwright/test version`), `otplib`, `allure-playwright`. Scripts: `test`, `test:smoke` (`--grep @smoke`), `test:ui`, `report`, `demo` (`--project=demo`), `codegen` |
-| `playwright.config.ts` | `baseURL` de env com padrão `http://localhost:8090`; `apiURL` de env com padrão `8081`. Em `use`: `locale: 'pt-BR'`, `timezoneId: 'America/Sao_Paulo'`, `trace: 'on-first-retry'`, `video: 'retain-on-failure'`, `screenshot: 'only-on-failure'`. `retries` 1 na CI e 0 local; `fullyParallel: false`. Reporters `list`, `html` e `allure-playwright`. Projetos `chromium`, `firefox` (opcional) e `demo` (Chromium com vídeo e trace sempre ligados) |
+| `playwright.config.ts` | `baseURL` de env com padrão `http://localhost:8090`; `apiURL` de env com padrão `18081`. Em `use`: `locale: 'pt-BR'`, `timezoneId: 'America/Sao_Paulo'`, `trace: 'on-first-retry'`, `video: 'retain-on-failure'`, `screenshot: 'only-on-failure'`. `retries` 1 na CI e 0 local; `fullyParallel: false`. Reporters `list`, `html` e `allure-playwright`. Projetos `chromium`, `firefox` (opcional) e `demo` (Chromium com vídeo e trace sempre ligados) |
 | `support/env.ts` | Lê e-mails, IDs, segredos e URLs de `process.env`, com os padrões de teste do `cypress.config.js` |
 | `support/auth.ts` | `totp()` e `forgeToken({email, userId})`: porte das tasks do Cypress |
 | `support/db.ts` | `resetFree(accountId)`, com a mesma validação de UUID |
 | `support/mp.ts` | `signMpWebhook({paymentId})`, que devolve `{headers, body}` |
-| `global-setup.ts` | Espera o health da 8081. Gera `.auth/<conta>.json` (`storageState` com `cyberaudit.token` forjado e `cyberaudit.lang = pt-BR`) para `qa-free`, `qa-pro`, `qa-enterprise` e `qa-pw-pay`. Roda a cada execução, porque o token vale 1 h |
+| `global-setup.ts` | Espera o health da 18081. Gera `.auth/<conta>.json` (`storageState` com `cyberaudit.token` forjado e `cyberaudit.lang = pt-BR`) para `qa-free`, `qa-pro`, `qa-enterprise` e `qa-pw-pay`. Roda a cada execução, porque o token vale 1 h |
 | `tsconfig.json`, `.gitignore`, `README.md` | O `.gitignore` cobre `test-results/`, `playwright-report/`, `.auth/` e `allure-results/` |
 | `env/seed.sql` | Conta `qa-pw-pay@cyberaudit.test` (FREE, com 2FA, IDs próprios), no padrão do `qa-pay-11` |
 
@@ -182,7 +182,7 @@ conferido no repositório em 2026-11-23.
 | 2 | **UI-01** | O login real com 2FA chega ao dashboard | Só no projeto Chromium. Nunca senha errada no `qa-pro` (bloqueio). Não reexecutar em sequência no mesmo intervalo de 30 s, por causa do replay do TOTP |
 | 3 | **UI-03** | Agendamento criado, pausado e removido persiste depois do reload | **Aceitar o diálogo** do Remover. Host único por execução. Depois do reload o grupo vem recolhido: expandir antes de remover |
 | 4 | **UI-02** | Scan iniciado pela tela aparece com nota e no histórico, **com o host digitado** | Afirmar o host exato no histórico (o motivo do verde falso no Cypress). Timeout de 60 s na nota. Com o BUG-16 corrigido, host inexistente leva 422 e não mostra nota |
-| 5 | **PAY-11** | Pix pela tela: QR, copia-e-cola e polling detectando a confirmação sem reload | Conta `qa-pw-pay` com `resetFree` antes de cada execução. Webhook na 8081. Sinal de sucesso: o card Pro vira "Cancelar assinatura" (ver §7, item 6) |
+| 5 | **PAY-11** | Pix pela tela: QR, copia-e-cola e polling detectando a confirmação sem reload | Conta `qa-pw-pay` com `resetFree` antes de cada execução. Webhook na 18081. Sinal de sucesso: o card Pro vira "Cancelar assinatura" (ver §7, item 6) |
 
 Na matriz, cada caso portado ganha "Playwright" na coluna de ferramenta.
 
@@ -197,10 +197,10 @@ antes de virar asserção.**
 |---|---|---|
 | 1. `resetFree(qa-pw-pay)` antes do teste | Hook + helper Node | Rodar de novo dá o mesmo resultado |
 | 2. Sessão pelo `storageState` | Sessão sem tela de login | Sessão reaproveitada sem custo |
-| 3. `GET /auth/me` mostra `account.plan = FREE` | `request` na 8081 | A pré-condição é afirmada, não suposta |
+| 3. `GET /auth/me` mostra `account.plan = FREE` | `request` na 18081 | A pré-condição é afirmada, não suposta |
 | 4. Planos → "Pessoal Pro" → aba Pix → CPF → Gerar Pix; **capturar a resposta do checkout** e tirar o `paymentId` | `waitForResponse` | Teste híbrido: tela e API no mesmo fluxo (conferir o contrato do checkout ao vivo) |
 | 5. QR visível e copia-e-cola não vazio; botão copiar mais leitura da área de transferência | Permissão de clipboard no contexto (só Chromium) | O que o usuário copia é o que a API gerou (conferir o formato real do stub) |
-| 6. Webhook assinado enviado à 8081 responde 200 | `request` + `signMpWebhook` | Simula o retorno assíncrono do gateway |
+| 6. Webhook assinado enviado à 18081 responde 200 | `request` + `signMpWebhook` | Simula o retorno assíncrono do gateway |
 | 7. Sem reload: "Aguardando confirmação..." some e o card vira "Cancelar assinatura" | Asserção que tenta de novo sozinha, sem pausa fixa | O polling da tela funciona |
 | 8. `GET /auth/me` mostra `account.plan = PRO` | `request` | Tela e banco concordam |
 | 9. Scan passivo de alvo permitido (wiremock) → nota → no histórico, PDF habilitado → **download** → arquivo com mais de 0 bytes e com o host no texto | `waitForEvent('download')` (+ `pdf-parse`, se o dono aprovar) | O recurso liberado pelo pagamento entrega o arquivo certo |
@@ -275,7 +275,7 @@ Fica fora deste repositório, que é público.
 
 1. **Diálogos são recusados por padrão** (alta): sem handler, o Remover do UI-03 não remove nada e o teste pode passar pelo motivo errado. Afirmar que o item sumiu.
 2. **Modo estrito** (alta): agir num localizador que casa com 2 elementos é erro. Os dois "Entrar" e "Scanner" × "◈ Scan" pedem escopo ou nome exato.
-3. **O `request` herda o `baseURL` 8090** (alta): webhook e `/auth/me` vão para a 8081.
+3. **O `request` herda o `baseURL` 8090** (alta): webhook e `/auth/me` vão para a 18081.
 4. **`storageState` é por origem** (alta): `http://localhost:8090` exato. Com `127.0.0.1` a sessão não carrega.
 5. **Token forjado expira em 1 h** (alta): o global setup gera de novo a cada execução. Não commitar `.auth/`.
 6. **`toBeVisible` não detecta elemento coberto por overlay** (média-alta): o badge "PRO" atrás do PlansModal pode passar como visível no Playwright, ao contrário do Cypress. O sinal de sucesso continua sendo o card "Cancelar assinatura" (HANDOFF §8).
@@ -294,7 +294,7 @@ Fica fora deste repositório, que é público.
 ```
 # ambiente (a partir de cyberaudit-qa/)
 docker compose -f env/docker-compose.test.yml up -d
-curl http://localhost:8081/actuator/health
+curl http://localhost:18081/actuator/health
 
 # Playwright
 cd playwright

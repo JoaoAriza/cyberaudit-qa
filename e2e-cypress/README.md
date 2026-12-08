@@ -2,7 +2,7 @@
 
 Testes E2E de interface do CyberAudit, rodando contra o ambiente local
 (`../env/docker-compose.test.yml`). O Cypress roda **no host** e aponta pro
-Frontend publicado em `http://localhost:8090` (API em `http://localhost:8081`).
+Frontend publicado em `http://localhost:8090` (API em `http://localhost:18081`).
 
 ## Pré-requisitos
 

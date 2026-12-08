@@ -297,7 +297,7 @@ dono; o Claude só revisou/rodou. Infra nova (Claude): conta FREE dedicada `qa-p
 (seed + chaves no `cypress.config.js`) e dois `cy.task` — `resetFree` (devolve a conta a
 FREE via psql do container, no `beforeEach` → idempotente no re-run) e `signMpWebhook`
 (assina o webhook HMAC-SHA256 com o `mpWebhookSecret` e devolve headers+body prontos). O
-`cy.request` do webhook vai pro `Cypress.env('apiUrl')` (8081), não pro `baseUrl` (8090).
+`cy.request` do webhook vai pro `Cypress.env('apiUrl')` (18081 desde 2026-12-08), não pro `baseUrl` (8090).
 Armadilha registrada: no sucesso o `onSuccess` fecha só o CheckoutModal, o PlansModal
 continua aberto cobrindo o header — por isso a prova de sucesso é o card Pro virar
 "Cancelar assinatura" (visível no modal aberto), não o badge PRO do header (coberto).

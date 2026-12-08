@@ -58,9 +58,9 @@ o `pom.xml` (com o reporter de árvore, §3) e este arquivo podem estar sem comm
 docker compose -f env/docker-compose.test.yml up --build
 ```
 
-Portas locais: backend `8081`, frontend `8090`, Juice Shop `3001`, WireMock `8082`,
+Portas locais: backend `18081` (era `8081` até 2026-12-08), frontend `8090`, Juice Shop `3001`, WireMock `8082`,
 Postgres `5433`. Reset total do banco: `... down -v`. Health: `GET
-http://localhost:8081/actuator/health`.
+http://localhost:18081/actuator/health`.
 
 **Usuários semeados** (`env/seed.sql`; senha e segredo TOTP fixos, só de teste, todos
 com 2FA ligado): `qa-free@`, `qa-pro@`, `qa-enterprise@cyberaudit.test`.
@@ -103,7 +103,7 @@ cyberaudit-qa/
 │   └── src/test/
 │       ├── java/com/qa/TestConfig.java   classe-base: carrega .properties; @BeforeAll fixa RestAssured.baseURI
 │       ├── java/com/qa/AuthTest.java     extends TestConfig
-│       └── resources/config.properties   base.uri=http://localhost:8081, password, emailFree/Pro/Enterprise, cpf
+│       └── resources/config.properties   base.uri=http://localhost:18081, password, emailFree/Pro/Enterprise, cpf
 └── (e2e-cypress/, e2e-selenium/, .github/workflows/ ainda não existem)
 ```
 
@@ -230,7 +230,7 @@ cartão". Isso deixa claro o valor do caso (e ajuda no CV). Mantido pelos próxi
 - **Reset manual rápido** (quando precisar, fora do @BeforeEach):
   `docker exec env-postgres-1 psql -U cyberaudit_qa -d cyberaudit_qa -c "UPDATE accounts SET plan='FREE' WHERE id='<accId>'; DELETE FROM subscriptions WHERE account_id='<accId>';"`
 - **Ambiente caiu / PC reiniciou:** `docker compose -f env/docker-compose.test.yml up -d`
-  (daemon do Docker Desktop precisa estar aberto). Health: `curl http://localhost:8081/actuator/health`.
+  (daemon do Docker Desktop precisa estar aberto). Health: `curl http://localhost:18081/actuator/health`.
 
 ### Pendências
 - **PAY-07** (webhook rejected não derruba Pix ativa), **PAY-09** (em andamento),
@@ -1409,6 +1409,12 @@ posição dele na fila também é decisão do dono.
 Esta seção é o ponto de partida do próximo chat. Ela substitui as listas de pendência das
 seções anteriores, que ficam como histórico. As regras da §0 continuam valendo.
 
+**Porta do backend (2026-12-08).** O backend corrigido publica na **18081** do host, não
+mais na 8081, que fica livre para outro projeto local. O `base.uri`, o `apiUrl` do Cypress
+e o Postman já apontam para a 18081. Onde as fichas e os registros antigos dizem "8081",
+leia "o backend corrigido". Os payloads de SSRF com `127.0.0.1:8081` e `localhost:8081`
+não mudam: miram a porta de dentro do container, que continua 8081.
+
 ### Estado
 
 - **Bugs:** BUG-01 a BUG-22 corrigidos, cada um com regressão no Backend. **Aberto: BUG-23**
@@ -1437,8 +1443,14 @@ seções anteriores, que ficam como histórico. As regras da §0 continuam valen
     `DnsFalsoTest`, que passa a ter 8), a conta esperada vai a 75 / 1 / 0 (ou 74 / 1 / 1). Com o
     PLAN-03 (um teste a mais no `ApiKeyRevogadaTest`), 76 / 1 / 0 (ou 75 / 1 / 1). O
     `DnsFalsoTest` sozinho: 8 testes verdes (2026-11-28). Com o PLAN-04 (`GateCiLimitTest`, um
-    teste de uns 2 min por causa do rate limit), 77 / 1 / 0 (ou 76 / 1 / 1). Ele divide a cota
-    do qa-free só com o PLAN-02, e os dois repetem "até o 402", então a ordem não importa.
+    teste de uns 2 min por causa do rate limit), são 77 testes.
+  - **Suíte inteira rodada em 2026-12-08, já na porta 18081: 77 testes, 0 falhas, 0 pulados**,
+    em 5 min. O Cypress, menos o UI-02: 10 de 10 verdes em 20 s.
+  - **O verde do PLAN-02 na suíte é emprestado.** O Surefire roda as classes em ordem
+    alfabética: o `GateCiLimitTest` (PLAN-04) vem antes do `PlanoCotaScanTest` (PLAN-02) e
+    deixa a cota do qa-free gasta. O PLAN-02 acha o 402 já na 1ª chamada e passa em 0,04 s.
+    Sozinho, num backend reiniciado, ele continua vermelho: 429 na 6ª tentativa. A correção
+    pendente dele (abaixo) continua valendo.
 
 ### A fila: 33 casos, na ordem da tabela "Ordem sugerida" de `docs/fichas-da-fila.md`
 
@@ -1636,7 +1648,8 @@ Os detalhes estão no fim de `docs/fichas-da-fila.md`.
   domínios) e o card "wiremock" já estava lá de execuções anteriores. Para provar, falta
   algo que mude com este scan (a data do "Último scan", ou o histórico do domínio).
 - **PLAN-02** (⚠️): toma 429 na 6ª chamada, pelo rate limit do BUG-20. Falta tratar o 429
-  como "espere e repita".
+  como "espere e repita". Na suíte inteira ele sai verde só porque o PLAN-04 roda antes e
+  gasta a cota (2026-12-08): para ver o vermelho, rode a classe sozinha com o backend reiniciado.
 - **Sugestão, sem pressa:** o gerador de token está copiado no `SsrfGuardTest` (com
   `userId`) e no `SsrfVerifyCheckTest` (sem). As duas cópias já divergiram. Levar o
   `tokenPara(email, userId)` para o `TestConfig`.
@@ -1668,7 +1681,7 @@ Desktop aberto, rode a partir de `cyberaudit-qa/`:
 
 ```
 docker compose -f env/docker-compose.test.yml up -d --no-build postgres coredns wiremock backend backend-noallowlist frontend juice-shop
-curl http://localhost:8081/actuator/health
+curl http://localhost:18081/actuator/health
 curl http://localhost:8099/actuator/health
 ```
 
@@ -1676,10 +1689,11 @@ curl http://localhost:8099/actuator/health
 - Os stubs do WireMock que estão em arquivo carregam sozinhos quando o container sobe.
 - Depois de rodar a suíte inteira, reinicie o backend (`docker restart env-backend-1`).
   Isso devolve a cota do qa-free, que fica em memória.
-- **Porta 8081 ocupada (2026-12-08):** se outro app estiver ouvindo na 8081 (aconteceu com
-  o Vitrify rodando), o `up` falha com "ports are not available … 8081" e o 8099 também
-  não sobe. O `curl` na 8081 responde 200 do outro app, então confira com `docker ps` que o
-  `env-backend-1` está de pé. Pare o outro app e rode o `up` de novo.
+- **Porta do backend no host (2026-12-08):** 18081. Outro projeto local usa a 8081, e com os
+  dois na mesma porta o `up` falhava com "ports are not available" enquanto o `curl` na 8081
+  respondia 200 do outro app. Se mudar a porta de novo, mude também o `VITE_API_URL` no
+  compose e refaça a imagem do frontend (`docker compose -f env/docker-compose.test.yml build
+  frontend`): a URL da API fica embutida no JavaScript.
 - **Máquina nova (sem a imagem antiga do 8099):** o 8099 é o Backend `4ed5f34`, o último commit
   antes do fix do BUG-01. Recrie sem mexer no checkout, a partir de `cyberaudit-qa/`:
   `git -C ../Backend archive 4ed5f34 | docker build -t env-backend-noallowlist -`. Depois suba

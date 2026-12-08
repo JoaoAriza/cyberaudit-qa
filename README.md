@@ -24,7 +24,7 @@ Sobe cinco serviços mais um seeder (roda uma vez e sai):
 | Serviço | Porta local | O que é |
 |---|---|---|
 | `postgres` | 5433 | Banco do backend de teste (schema criado pelo próprio backend via `ddl-auto=update`) |
-| `backend` | 8081 | CyberAudit API, profile `qa-docker` — ver `SsrfTestAllowlistConfig` no repo principal |
+| `backend` | 18081 | CyberAudit API, profile `qa-docker` (dentro da rede do Docker continua na 8081; no host é 18081 desde 2026-12-08, para deixar a 8081 livre) — ver `SsrfTestAllowlistConfig` no repo principal |
 | `frontend` | 8090 | SPA do CyberAudit, servida via nginx |
 | `juice-shop` | 3001 | OWASP Juice Shop — alvo vulnerável pra varredura ativa |
 | `wiremock` | 8082 | Alvo controlado/mockável — ver `env/wiremock/README.md` |
@@ -33,7 +33,7 @@ O `seeder` popula três usuários (Free/Pro/Enterprise), senha e segredo TOTP
 fixos, domínios locais (`juice-shop`, `wiremock`) já verificados — ver
 `env/seed.sql` para os valores exatos.
 
-**Health check:** `curl http://localhost:8081/actuator/health` deve responder
+**Health check:** `curl http://localhost:18081/actuator/health` deve responder
 `{"status":"UP"}` depois que o `backend` sobe. Rodar de novo com o volume do
 Postgres já populado é seguro — tudo no `seed.sql` é idempotente
 (`ON CONFLICT ... DO NOTHING`).
