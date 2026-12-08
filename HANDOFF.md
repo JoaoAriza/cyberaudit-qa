@@ -1478,7 +1478,7 @@ o que a matriz pedia e as fichas não cobriam, no fim da fila e antes do Playwri
 | 15 | PLAN-03 | ✅ `ApiKeyRevogadaTest` (2026-11-28), três rodadas de revisão; 2 de 2 verdes duas vezes, sem chave sobrando. Vermelho visto no 8099 (201) e com a mensagem do 402 de limite. O `tokenPara(emailKey, userIdKey)` nasceu aqui |
 | 16 | PLAN-04 | ✅ `GateCiLimitTest` (2026-12-08), duas rodadas de revisão; verde em cerca de 2 min. Vermelho visto no 8099: passo 1 com 403 `DOMAIN_BLOCKED` em vez de 402, e o passo 2 sozinho também (cópia sem o passo 1) |
 | 17 | SCAN-12 | ✅ `CacheScanTest` (2026-12-08), duas rodadas de revisão; 2 de 2 verdes duas vezes. Vermelho visto no Backend `256670f` (imagem `env-backend-scan12red`, 18089): Parte A com a `url` da home, Parte B com 0 itens no histórico. Controle visto com o cache vencido (2 itens) |
-| **18** | **SCAN-13** | **Próximo.** Ficha 18. Reconferir o contrato ao vivo antes de passar |
+| **18** | **SCAN-13** | **Passado ao dono em 2026-12-08**, contrato reconferido ao vivo na 18081, no 8099 e no backend `92303a4` (antes do fix, imagem `env-backend-scan13red` na 18089). Ficha 18: `Accept-Language: pt-BR`, afirmar o `error` e não só o 422, `message` contendo o host, 13 s antes da Parte A se o balde do qa-free estiver vazio. Esperando o teste do dono para revisar |
 | 19 a 22 | ... | 🔲, na ordem da tabela |
 | 23 a 28 | AUTH-05 (Postman), PAY-03, PAY-05, SCAN-04, SCORE-01, SCAN-02 | 🔲 Fichas prontas, contratos conferidos ao vivo em 2026-11-26 |
 | 29 | AUTH-04 (Cypress) | 🔲 Ficha pronta: API conferida, tela lida no código (conferir na tela no dia) |
@@ -1734,6 +1734,7 @@ curl http://localhost:8099/actuator/health
 ### Primeira mensagem sugerida para o próximo chat
 
 > Leia o `HANDOFF.md` do `cyberaudit-qa`: as regras da §0 e a §13 (retomar aqui). Vamos
-> seguir a fila das fichas no ritmo da §13. O SCAN-12 ficou pronto em 2026-12-08; o próximo é o
-> SCAN-13 (ficha 18): reconfira o contrato ao vivo antes de me passar. Lembre: o código de teste é meu; você faz infra,
+> seguir a fila das fichas no ritmo da §13. O SCAN-13 (ficha 18) já foi passado em 2026-12-08:
+> se eu disser que escrevi, revise numa cópia (o vermelho da Parte B é no backend `92303a4`,
+> ficha 18); senão, me lembre do caso. Lembre: o código de teste é meu; você faz infra,
 > revisão numa cópia e docs.

@@ -1165,14 +1165,33 @@ Controle (qa-pro):
 - Parte A no 8099 (imagem antiga, sem allowlist): o `.invalid` passa pelo SsrfGuard (não
   resolve, então não é interno) e volta **200**, 15/100, `httpStatus` 0.
 - Parte B no 8099: dá 403, porque o 8099 bloqueia o `wiremock` (rede privada). O vermelho
-  da B pede o `backend` buildado no commit `92303a4`, o último antes do fix. Se quiser, eu
-  preparo (é infra).
+  da B pede o `backend` buildado no commit `92303a4`, o último antes do fix. A imagem já
+  existe nesta máquina (`env-backend-scan13red`, 2026-12-08). Para recriar:
+  `git -C ../Backend archive 92303a4 | docker build -t env-backend-scan13red -`. O Claude a
+  sobe na revisão como cópia do serviço `backend`, na 18089, com um override fora do repo
+  (o mesmo jeito do SCAN-12). Nela as duas partes ficam vermelhas, e o controle continua
+  200: ele é o controle.
 - Medido antes do fix: `wiremock:9` → 200 em 21 s, 29/100, HIGH.
 
 **Conferido em 2026-11-22.**
 - A: 422 em 0,28 s, cota 10/10 → 10/10. Com a cota zerada, ainda 422.
 - B: 422 em 0,37 s, `host` wiremock.
 - Controle: 200, `httpStatus` 404, 32/100.
+
+**Conferido de novo em 2026-12-08** (backend na 18081):
+- A: 422 em 0,27 s, cota 10 → 10. Corpo: `message`, `error`, `host` e `timestamp`. Em
+  pt-BR: "O domínio nao-existe-qa.invalid não foi encontrado no DNS…"; em `en`: "The
+  domain nao-existe-qa.invalid was not found in DNS…". O host aparece nas duas.
+- Com a cota do qa-free gasta (73 s até o 402): a A **logo depois** dá 429; com 13 s de
+  espera, 422 com a cota 0 → 0.
+- B: 422 em 0,18 s, `host` wiremock, mensagem sem "null". `/auth/me` do qa-pro:
+  `remainingScans` null.
+- Controle: 200 em 22 s, `httpStatus` 404. A nota fica em `score.score` (o `score` é um
+  objeto); não precisa afirmar.
+- Vermelho no 8099: A → 200 em 19 s, 15/100 CRITICAL, `httpStatus` 0, cota 10 → 9; B e
+  controle → 403 `DOMAIN_BLOCKED`.
+- Vermelho no `92303a4` (18089): A → 200 em 13 s, 17/100 CRITICAL, cota 10 → 9; B → 200 em
+  2,5 s, 29/100 HIGH, `httpStatus` 0; controle → 200, `httpStatus` 404.
 
 ---
 
