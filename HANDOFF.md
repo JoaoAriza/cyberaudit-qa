@@ -1,6 +1,6 @@
 # HANDOFF — cyberaudit-qa (para colar no próximo chat)
 
-> **Retomar pela §13 (2026-11-24):** estado atual, próximo caso (SCAN-13), como o chat
+> **Retomar pela §13 (2026-11-24):** estado atual, próximo caso (RATE-01), como o chat
 > trabalha e a primeira mensagem sugerida. As seções 1 a 12 são histórico.
 
 Atualizado em 2026-10-03, porque a janela de contexto do chat anterior encheu.
@@ -1446,6 +1446,8 @@ não mudam: miram a porta de dentro do container, que continua 8081.
     teste de uns 2 min por causa do rate limit), são 77 testes. Com o SCAN-12 (`CacheScanTest`,
     dois testes), 79: **rodada inteira em 2026-12-08, 79 / 0 / 0 em 6,5 min**, sem interferência
     do cache com o `ScanAtivoJuiceShopTest` (o verde do PLAN-02 continua emprestado, abaixo).
+    Com o SCAN-13 (`AlvoInexistenteTest`, um teste), 80: **rodada inteira em 2026-12-08,
+    80 / 0 / 0 em 6,5 min.**
   - **Suíte inteira rodada em 2026-12-08, já na porta 18081: 77 testes, 0 falhas, 0 pulados**,
     em 5 min. O Cypress, menos o UI-02: 10 de 10 verdes em 20 s.
   - **O verde do PLAN-02 na suíte é emprestado.** O Surefire roda as classes em ordem
@@ -1478,8 +1480,9 @@ o que a matriz pedia e as fichas não cobriam, no fim da fila e antes do Playwri
 | 15 | PLAN-03 | ✅ `ApiKeyRevogadaTest` (2026-11-28), três rodadas de revisão; 2 de 2 verdes duas vezes, sem chave sobrando. Vermelho visto no 8099 (201) e com a mensagem do 402 de limite. O `tokenPara(emailKey, userIdKey)` nasceu aqui |
 | 16 | PLAN-04 | ✅ `GateCiLimitTest` (2026-12-08), duas rodadas de revisão; verde em cerca de 2 min. Vermelho visto no 8099: passo 1 com 403 `DOMAIN_BLOCKED` em vez de 402, e o passo 2 sozinho também (cópia sem o passo 1) |
 | 17 | SCAN-12 | ✅ `CacheScanTest` (2026-12-08), duas rodadas de revisão; 2 de 2 verdes duas vezes. Vermelho visto no Backend `256670f` (imagem `env-backend-scan12red`, 18089): Parte A com a `url` da home, Parte B com 0 itens no histórico. Controle visto com o cache vencido (2 itens) |
-| **18** | **SCAN-13** | **Passado ao dono em 2026-12-08**, contrato reconferido ao vivo na 18081, no 8099 e no backend `92303a4` (antes do fix, imagem `env-backend-scan13red` na 18089). Ficha 18: `Accept-Language: pt-BR`, afirmar o `error` e não só o 422, `message` contendo o host, 13 s antes da Parte A se o balde do qa-free estiver vazio. Esperando o teste do dono para revisar |
-| 19 a 22 | ... | 🔲, na ordem da tabela |
+| 18 | SCAN-13 | ✅ `AlvoInexistenteTest` (2026-12-08), aprovado na 1ª rodada; verde duas vezes em 21 s. Vermelho visto no 8099 e no Backend `92303a4` (imagem `env-backend-scan13red`, 18089): 200 em vez de 422. Em cópias, a cota (9 → 8) e a Parte B ficaram vermelhas sozinhas |
+| **19** | **RATE-01** | **Próximo.** Ficha 19. Reconferir o contrato ao vivo antes de passar |
+| 20 a 22 | ... | 🔲, na ordem da tabela |
 | 23 a 28 | AUTH-05 (Postman), PAY-03, PAY-05, SCAN-04, SCORE-01, SCAN-02 | 🔲 Fichas prontas, contratos conferidos ao vivo em 2026-11-26 |
 | 29 | AUTH-04 (Cypress) | 🔲 Ficha pronta: API conferida, tela lida no código (conferir na tela no dia) |
 | 30 a 33 | PAY-14 (Cypress), UI-01 e UI-02 (Selenium), DOM-02 | 🔲 Começam por decisão do dono (fichas 30 a 33) |
@@ -1649,6 +1652,14 @@ o que a matriz pedia e as fichas não cobriam, no fim da fila e antes do Playwri
   (`extends` + `ports: !override`). Subir só esse serviço, com `--no-build`, e removê-lo
   depois.
 
+**O que a revisão do SCAN-13 ensinou (2026-12-08):**
+- **Um `@Test` só esconde os vermelhos seguintes.** No backend `92303a4` as duas partes
+  têm o bug, mas o teste para na Parte A; o vermelho da B só apareceu numa cópia sem a A.
+  Não é erro: só saiba que "1 vermelho" não quer dizer "só 1 problema".
+- **A afirmação da cota tem vermelho próprio.** Tirando as checagens do 422 numa cópia, no
+  backend antigo o scan acontece e o `assertEquals` pega a cota caindo (9 → 8). O 422 e a
+  cota provam coisas diferentes: a recusa, e que ela vem antes de gastar.
+
 **Depois da fila:** Fase 7, Playwright. O plano está em `docs/handoff-playwright.md`, na pasta
 `playwright/`, e começa pela Etapa P0 (decisões).
 
@@ -1734,7 +1745,6 @@ curl http://localhost:8099/actuator/health
 ### Primeira mensagem sugerida para o próximo chat
 
 > Leia o `HANDOFF.md` do `cyberaudit-qa`: as regras da §0 e a §13 (retomar aqui). Vamos
-> seguir a fila das fichas no ritmo da §13. O SCAN-13 (ficha 18) já foi passado em 2026-12-08:
-> se eu disser que escrevi, revise numa cópia (o vermelho da Parte B é no backend `92303a4`,
-> ficha 18); senão, me lembre do caso. Lembre: o código de teste é meu; você faz infra,
+> seguir a fila das fichas no ritmo da §13. O SCAN-13 ficou pronto em 2026-12-08; o próximo é o
+> RATE-01 (ficha 19): reconfira o contrato ao vivo antes de me passar. Lembre: o código de teste é meu; você faz infra,
 > revisão numa cópia e docs.
