@@ -1068,16 +1068,40 @@ Parte B, conta (passivo, com o `U`):
   qa-enterprise há menos de 2 min. Não muda nada: ele só prepara.
 - Visitante fica fora: visitantes dividem uma entrada entre si, por decisão do dono.
 - Tempo: o passo 1 leva de 4 a 25 s e o 2 cerca de 3 s. Cabe com folga nos 2 minutos.
+- **No passo 4, a `url` não denuncia o bug.** Antes do fix, o qa-pro recebe o resultado
+  guardado do qa-enterprise, que é do mesmo `U`: a `url` vem certa. Quem pega o bug é a
+  contagem do passo 5. Não troque a contagem por uma afirmação na resposta do passo 4.
+- **Para contar:** extraia a lista de `url` do histórico
+  (`.extract().jsonPath().getList("url")`) e conte com `Collections.frequency(lista, U)`
+  num `assertEquals(1, ...)`. A falha mostra o número que veio. O `U` muda a cada execução,
+  então ele não pode ficar fixo no código.
+- Tokens: `tokenPara("emailEnterprise", "userIdEnterprise")` e
+  `tokenPara("emailPro", "userIdPro")`. O qa-enterprise, da equipe da plataforma, não tem
+  limite por minuto; o qa-pro tem 60/min. O caso não esbarra no 429.
 
 **Ver o vermelho.** O 8099 não serve: sem allowlist, ele barra o Juice Shop. O vermelho de
-verdade pede o `backend` buildado no commit `256670f`, o último antes do fix. Se quiser,
-eu preparo (é infra). Medido antes do fix: passo 2 em 0,23 s, com a `url` da home e
+verdade pede o `backend` buildado no commit `256670f`, o último antes do fix. A imagem já
+existe nesta máquina (`env-backend-scan12red`, 2026-12-08). Para recriar:
+`git -C ../Backend archive 256670f | docker build -t env-backend-scan12red -`. O Claude a
+sobe na revisão como uma cópia do serviço `backend` (mesmo profile, allowlist e DNS
+falso), publicada na 18089, com um override que fica fora do repo. O teste roda contra ela
+com `base.uri=http://localhost:18089` numa cópia. Medido antes do fix: passo 2 em 0,23 s, com a `url` da home e
 `dbErrorLeakageSuspected` false; passo 4 em 0,24 s, com o resultado do qa-enterprise, e o
 histórico do qa-pro sem a linha nova (o passo 5 daria 0).
 
 **Conferido em 2026-11-18 e 2026-11-19.** Parte A: passo 2 em 3 s, `url` certa,
 `inputSurfaceDetected` e `dbErrorLeakageSuspected` true. Parte B, com o `U` único: 1 item
 do qa-pro depois do passo 4; ainda 1 depois do controle, que voltou em 0,23 s.
+
+**Conferido de novo em 2026-12-08** (backend na 18081, e `256670f` na 18089):
+- 18081: passo 1 → 200 em 15 s. Passo 2 → 200 em 3,5 s, `url` = a da busca,
+  `dbErrorLeakageSuspected` e `inputSurfaceDetected` true. Passos 3 e 4 → 200 em 2 s cada.
+  Histórico do qa-pro: 1 item com `url` = `U` (13 no total). Controle: 0,01 s (do cache) e
+  ainda 1. O `/history/juice-shop` é um array; cada item tem `id`, `url`, `host`,
+  `scannedAt`, `activeMode`, `score`, `riskLevel`, `origin` e `impact`.
+- 18089 (antes do fix): passo 2 → 200 em 0,02 s com a `url` da home e
+  `dbErrorLeakageSuspected` false. Passo 4 → 200 em 0,02 s, com a `url` = `U` (o resultado do
+  qa-enterprise). Histórico do qa-pro: **0** itens com `url` = `U`, também depois do controle.
 
 ---
 
