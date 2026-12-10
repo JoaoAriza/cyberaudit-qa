@@ -1319,14 +1319,35 @@ recarregado: `curl -X POST http://localhost:8082/__admin/mappings/reset` (ou
 - **`problems` é campo novo e só acrescenta.** O SCAN-09 continua valendo como está.
 - **Cache de scan.** A e B são chaves diferentes (o caminho entra na chave desde o BUG-17).
   Repetir o mesmo endereço em menos de 2 min devolve o resultado guardado, que é o mesmo.
+- **O travessão.** Os textos dos `findings` usam travessão (`—`), não hífen (`-`). Copie
+  da ficha; digitado com hífen, o `hasItem` falha sem bug.
+- **Como achar o Art. 49 (conferido em 2026-12-10):**
+  `compliance.lgpdItems.find { it.reference == 'Art. 49' }.findings` devolve a lista de
+  textos. Afirme com `hasItem(...)` e `not(hasItem(...))`. O `cookieIssues` fica na raiz da
+  resposta: `cookieIssues.size()`, `cookieIssues[0].name` e `cookieIssues[0].problems`.
+- Para o qa-free, a chave `cookieIssues` existe e vem `null`.
 
 **Ver o vermelho.** O 8099 barra o `cookies-mock` (403, sem allowlist). O vermelho de
-verdade pede o `backend` buildado no commit `260074a`, o último antes do fix. Se quiser, eu
-preparo (é infra). Medido antes do fix: A sem o item de SameSite; B com o de HttpOnly e sem
+verdade pede o `backend` buildado no commit `260074a`, o último antes do fix. A imagem já
+existe nesta máquina (`env-backend-scan14red`, 2026-12-10). Para recriar:
+`git -C ../Backend archive 260074a | docker build -t env-backend-scan14red -`. O Claude a
+sobe na revisão como cópia do serviço `backend`, na 18089 (o mesmo jeito do SCAN-12).
+Medido antes do fix: A sem o item de SameSite; B com o de HttpOnly e sem
 o de SameSite.
 
 **Conferido em 2026-11-23.** A: Secure, HttpOnly e SameSite. B: Secure e SameSite, sem
 HttpOnly; `XSRF-TOKEN` com os dois códigos. O mesmo em `en`. qa-free: `compliance` null.
+
+**Conferido de novo em 2026-12-10** (backend na 18081; `260074a` na 18089):
+- A: 200 em 28 s; Art. 49 FAIL com Secure, HttpOnly e SameSite; `overallScore` 60. Os
+  `lgpdItems` vêm na ordem Art. 46, 47, 48, 49, 50, mas procure pelo `reference`.
+- B: 200 em 3 s; Secure e SameSite, sem HttpOnly; `overallScore` 53; `cookieIssues` com um
+  item, `XSRF-TOKEN`, `problems` `[COOKIE_SEM_SECURE, COOKIE_SEM_SAMESITE]`.
+- B em `en`: "Cookies without the Secure flag — sent over plain HTTP" e "Cookies without
+  the SameSite attribute — exposed to CSRF"; o `problems` igual.
+- qa-free: `compliance` null e `cookieIssues` null.
+- `260074a`: A sem o item de SameSite; B com o de HttpOnly e sem o de SameSite; e o
+  `cookieIssues` sem o campo `problems` (ele nasceu no fix). 8099: 403 `DOMAIN_BLOCKED`.
 
 ---
 
