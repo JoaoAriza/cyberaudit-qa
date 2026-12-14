@@ -1,6 +1,6 @@
 # HANDOFF — cyberaudit-qa (para colar no próximo chat)
 
-> **Retomar pela §13 (2026-11-24):** estado atual, próximo caso (SCAN-16), como o chat
+> **Retomar pela §13 (2026-11-24):** estado atual, próximo caso (AUTH-05, Postman), como o chat
 > trabalha e a primeira mensagem sugerida. As seções 1 a 12 são histórico.
 
 Atualizado em 2026-10-03, porque a janela de contexto do chat anterior encheu.
@@ -1451,6 +1451,7 @@ não mudam: miram a porta de dentro do container, que continua 8081.
     81: **rodada inteira em 2026-12-08, 81 / 0 / 0 em 9 min.** Com o SCAN-14
     (`ConformidadeCookiesTest`, um teste), 82: **rodada inteira em 2026-12-10, 82 / 0 / 0 em 8 min.**
     Com o SCAN-15 (`CookieSessaoTest`, um teste), 83: **rodada inteira em 2026-12-14, 83 / 0 / 0 em 9 min.**
+    Com o SCAN-16 (`CookieAnalyticsTest`, um teste), 84: **rodada inteira em 2026-12-14, 84 / 0 / 0 em 6,5 min.**
   - **Suíte inteira rodada em 2026-12-08, já na porta 18081: 77 testes, 0 falhas, 0 pulados**,
     em 5 min. O Cypress, menos o UI-02: 10 de 10 verdes em 20 s.
   - **O verde do PLAN-02 na suíte é emprestado.** O Surefire roda as classes em ordem
@@ -1487,8 +1488,9 @@ o que a matriz pedia e as fichas não cobriam, no fim da fila e antes do Playwri
 | 19 | RATE-01 | ✅ `RateLimitPlanoTest` (2026-12-08), aprovado na 1ª rodada; verde em 84 s. Vermelho visto no 8099 (passo 2: 200 em vez de 429). Em cópias, com 5 s de espera o passo 4 fica vermelho e com 25 s o passo 5 |
 | 20 | SCAN-14 | ✅ `ConformidadeCookiesTest` (2026-12-10), três rodadas de revisão; verde duas vezes. Vermelho visto no Backend `260074a` (imagem `env-backend-scan14red`, 18089): sem o item de SameSite, na A e na B sozinha |
 | 21 | SCAN-15 | ✅ `CookieSessaoTest` (2026-12-14), aprovado na primeira rodada; verde duas vezes. Vermelho visto no Backend `0ee80e9` (imagem `env-backend-scan15red`, 18089): painel `[csrftoken, inside_banner, user_pref]`; sem o painel, `_hjSession_1873402` HIGH; sem os dois, "2 cookie(s)" |
-| **22** | **SCAN-16** | **Passado ao dono em 2026-12-14**, contrato reconferido ao vivo na 18081 e no backend `c4711db` (antes do fix, imagem `env-backend-scan16red` na 18089). Ficha 22: qa-pro com `Accept-Language: pt-BR`, controle primeiro (os três cookies LOW, achados pelo `name`), depois as duas ausências. Esperando o teste do dono para revisar |
-| 23 a 28 | AUTH-05 (Postman), PAY-03, PAY-05, SCAN-04, SCORE-01, SCAN-02 | 🔲 Fichas prontas, contratos conferidos ao vivo em 2026-11-26 |
+| 22 | SCAN-16 | ✅ `CookieAnalyticsTest` (2026-12-14), aprovado na primeira rodada; verde duas vezes. Vermelho visto no Backend `c4711db` (imagem `env-backend-scan16red`, 18089): `AMP_TOKEN` HIGH; sem o controle, `INSECURE_COOKIES` presente; sem os dois, painel `[COOKIES, COOKIES, COOKIES]`. Sem stub e sem controle, verde falso; com o controle, vermelho |
+| **23** | **AUTH-05 (Postman)** | **Próximo.** Ficha 23. Reconferir o contrato ao vivo antes de passar. O vermelho é no 8099 com a imagem antiga |
+| 24 a 28 | PAY-03, PAY-05, SCAN-04, SCORE-01, SCAN-02 | 🔲 Fichas prontas, contratos conferidos ao vivo em 2026-11-26 |
 | 29 | AUTH-04 (Cypress) | 🔲 Ficha pronta: API conferida, tela lida no código (conferir na tela no dia) |
 | 30 a 33 | PAY-14 (Cypress), UI-01 e UI-02 (Selenium), DOM-02 | 🔲 Começam por decisão do dono (fichas 30 a 33) |
 
@@ -1699,6 +1701,16 @@ o que a matriz pedia e as fichas não cobriam, no fim da fila e antes do Playwri
   com o Postgres healthy, os dois backends, o frontend e o juice-shop. Não precisa de
   `compose up`, e o seeder não roda de novo.
 
+**O que a revisão do SCAN-16 ensinou (2026-12-14), aprovado na primeira rodada:**
+- **Uma afirmação de ausência precisa de um controle antes.** Medido na revisão: com o
+  endereço trocado por um caminho sem stub, o teste sem o controle ficou **verde** (não há
+  cookie, logo não há achado nem painel). Com o controle, fica vermelho em `Actual: null`.
+- **`not(hasItem(...))` numa lista de ids mostra o contexto no vermelho.** O `score.issues.id`
+  imprime todos os achados; o `impactIndicators.source` imprime `[COOKIES, COOKIES, COOKIES]`.
+- **O controle também é um vermelho do bug.** No backend antigo os três cookies saem HIGH,
+  então o primeiro vermelho já explica o defeito (`Expected: LOW`, `Actual: HIGH`).
+- **Fim do bloco 1:** as 22 primeiras fichas estão ✅.
+
 **Depois da fila:** Fase 7, Playwright. O plano está em `docs/handoff-playwright.md`, na pasta
 `playwright/`, e começa pela Etapa P0 (decisões).
 
@@ -1778,14 +1790,16 @@ curl http://localhost:8099/actuator/health
 - **Quando refazer a imagem do 8099:** ainda não. Os vermelhos do AUTH-05, do AUTH-04, do PLAN-03,
   do PLAN-04 e do RATE-01 já foram vistos (2026-11-26 a 2026-12-08), mas o AUTH-05 do Postman
   (#23, bloco 2) ainda usa a imagem antiga para o vermelho (chave válida → 401). Só depois dele
-  ela é refeita. Os casos de scan (#20 a #22) não usam o 8099: lá o `cookies-mock` dá 403.
+  ela é refeita. Os casos de scan (#20 a #22, todos ✅ em 2026-12-14) não usam o 8099: lá o `cookies-mock` dá
+  403. As imagens antes do fix ficam nesta máquina: `env-backend-scan12red`, `-scan13red`,
+  `-scan14red`, `-scan15red` e `-scan16red`.
 - **Mensagem de commit:** sempre `tipo(escopo): descricao`. O `51cecef` ("ajustes de escrita
   SSRF-07") saiu fora do padrão.
 
 ### Primeira mensagem sugerida para o próximo chat
 
 > Leia o `HANDOFF.md` do `cyberaudit-qa`: as regras da §0 e a §13 (retomar aqui). Vamos
-> seguir a fila das fichas no ritmo da §13. O SCAN-16 (ficha 22) já foi passado em 2026-12-14:
-> se eu disser que escrevi, revise numa cópia (o vermelho é no backend `c4711db`, ficha 22);
-> senão, me lembre do caso. Lembre: o código de teste é meu; você faz infra,
+> seguir a fila das fichas no ritmo da §13. O bloco 1 (22 fichas) terminou em 2026-12-14
+> com o SCAN-16; o próximo é o #23 AUTH-05 do Postman (ficha 23): reconfira o contrato ao vivo
+> antes de me passar. O vermelho dele é no 8099 com a imagem antiga, que só se refaz depois. Lembre: o código de teste é meu; você faz infra,
 > revisão numa cópia e docs.
