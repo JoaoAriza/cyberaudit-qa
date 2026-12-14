@@ -1485,7 +1485,7 @@ o que a matriz pedia e as fichas não cobriam, no fim da fila e antes do Playwri
 | 18 | SCAN-13 | ✅ `AlvoInexistenteTest` (2026-12-08), aprovado na 1ª rodada; verde duas vezes em 21 s. Vermelho visto no 8099 e no Backend `92303a4` (imagem `env-backend-scan13red`, 18089): 200 em vez de 422. Em cópias, a cota (9 → 8) e a Parte B ficaram vermelhas sozinhas |
 | 19 | RATE-01 | ✅ `RateLimitPlanoTest` (2026-12-08), aprovado na 1ª rodada; verde em 84 s. Vermelho visto no 8099 (passo 2: 200 em vez de 429). Em cópias, com 5 s de espera o passo 4 fica vermelho e com 25 s o passo 5 |
 | 20 | SCAN-14 | ✅ `ConformidadeCookiesTest` (2026-12-10), três rodadas de revisão; verde duas vezes. Vermelho visto no Backend `260074a` (imagem `env-backend-scan14red`, 18089): sem o item de SameSite, na A e na B sozinha |
-| **21** | **SCAN-15** | **Próximo.** Ficha 21. Reconferir o contrato ao vivo antes de passar |
+| **21** | **SCAN-15** | **Passado ao dono em 2026-12-10**, contrato reconferido ao vivo na 18081 e no backend `0ee80e9` (antes do fix, imagem `env-backend-scan15red` na 18089). Ficha 21: qa-pro com `Accept-Language: pt-BR`, painel filtrado por `source`, cookies achados pelo `name`, título pelo começo. Esperando o teste do dono para revisar |
 | 22 | ... | 🔲, na ordem da tabela |
 | 23 a 28 | AUTH-05 (Postman), PAY-03, PAY-05, SCAN-04, SCORE-01, SCAN-02 | 🔲 Fichas prontas, contratos conferidos ao vivo em 2026-11-26 |
 | 29 | AUTH-04 (Cypress) | 🔲 Ficha pronta: API conferida, tela lida no código (conferir na tela no dia) |
@@ -1771,6 +1771,7 @@ curl http://localhost:8099/actuator/health
 ### Primeira mensagem sugerida para o próximo chat
 
 > Leia o `HANDOFF.md` do `cyberaudit-qa`: as regras da §0 e a §13 (retomar aqui). Vamos
-> seguir a fila das fichas no ritmo da §13. O SCAN-14 ficou pronto em 2026-12-10; o próximo é o
-> SCAN-15 (ficha 21): reconfira o contrato ao vivo antes de me passar. Lembre: o código de teste é meu; você faz infra,
+> seguir a fila das fichas no ritmo da §13. O SCAN-15 (ficha 21) já foi passado em 2026-12-10:
+> se eu disser que escrevi, revise numa cópia (o vermelho é no backend `0ee80e9`, ficha 21);
+> senão, me lembre do caso. Lembre: o código de teste é meu; você faz infra,
 > revisão numa cópia e docs.

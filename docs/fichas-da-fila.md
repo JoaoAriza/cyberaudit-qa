@@ -1391,12 +1391,13 @@ conferir, `curl -i -H "Host: cookies-mock:8080" http://localhost:8082/nomes` dev
 
 **Armadilhas.**
 - **Use o qa-pro.** Para o qa-free e o visitante, o `impactIndicators` vem só com a origem
-  (`detail` null) e o `cookieIssues` vem null. É a trava de plano, não bug.
+  (`detail` null), o `cookieIssues` vem null e o `title` do `INSECURE_COOKIES` também vem
+  null. É a trava de plano, não bug.
 - **Filtre o `impactIndicators` por `source`.** Ele também junta JWT, documentação de API
   e GraphQL. Neste alvo só há cookie, mas não conte com a posição.
-- **Não afirme `overallScore`.** A nota é 22 antes e depois. O `laravel_session` já custa
-  os 10, e o desconto é o do pior cookie, não a soma. O que muda é o título do achado
-  ("2 cookie(s)" → "1 cookie(s)").
+- **Não afirme a nota.** Ela fica em `score.score` (aqui não existe `overallScore`) e é 22
+  antes e depois. O `laravel_session` já custa os 10, e o desconto é o do pior cookie,
+  não a soma. O que muda é o título do achado ("2 cookie(s)" → "1 cookie(s)").
 - **O nível (`impact`) não muda:** é `SHOWCASE` antes e depois, porque o nível vem só dos
   campos de formulário.
 - **Idioma.** O título do achado sai no idioma pedido: em `en` é "1 cookie(s) with
@@ -1405,10 +1406,18 @@ conferir, `curl -i -H "Host: cookies-mock:8080" http://localhost:8082/nomes` dev
   mudou foi o `risk` do Hotjar e o painel.
 - **Cache de scan.** Repetir o mesmo endereço em menos de 2 min devolve o resultado
   guardado, que é o mesmo.
+- **Como achar (conferido em 2026-12-10):**
+  - painel: `impactIndicators.findAll { it.source == 'COOKIES' }.detail` devolve a lista
+    de nomes. `contains("laravel_session")` afirma de uma vez que é um só e qual é;
+  - card: `cookieIssues.find { it.name == '_hjSession_1873402' }.risk`, e o mesmo para os
+    outros nomes;
+  - achado: `score.issues.find { it.id == 'INSECURE_COOKIES' }.title`, com `startsWith`.
 
 **Ver o vermelho.** O 8099 barra o `cookies-mock` (403, sem allowlist). Para ver o vermelho
-de verdade, é preciso o `backend` buildado no commit `0ee80e9`, o último antes do fix. Se
-quiser, eu preparo (é infra). Medido antes do fix:
+de verdade, é preciso o `backend` buildado no commit `0ee80e9`, o último antes do fix. A
+imagem já existe nesta máquina (`env-backend-scan15red`, 2026-12-10). Para recriar:
+`git -C ../Backend archive 0ee80e9 | docker build -t env-backend-scan15red -`. O Claude a
+sobe na revisão como cópia do serviço `backend`, na 18089. Medido antes do fix:
 - o painel listava `csrftoken`, `inside_banner` e `user_pref`, sem o `laravel_session`;
 - `_hjSession_1873402` HIGH;
 - "2 cookie(s)".
@@ -1420,6 +1429,16 @@ quiser, eu preparo (é infra). Medido antes do fix:
 - O mesmo em `en`.
 - Visitante: `detail` null.
 - Na tela (qa-pro), o painel mostra "Cookies de sessão: laravel_session".
+
+**Conferido de novo em 2026-12-10** (backend na 18081; `0ee80e9` na 18089):
+- qa-pro em pt-BR: 200 em 23 s. Painel com um item, `COOKIES` / `laravel_session`.
+  `laravel_session` HIGH e os outros quatro LOW. Título "1 cookie(s) com problemas de
+  segurança". `score.score` 22; `impact` SHOWCASE.
+- Em `en`: "1 cookie(s) with security problems"; o resto igual.
+- qa-free e visitante: `detail` null, `cookieIssues` null e o `title` do achado null.
+- `0ee80e9`: painel com três itens (`csrftoken`, `inside_banner`, `user_pref`), sem o
+  `laravel_session`; `_hjSession_1873402` HIGH; "2 cookie(s)"; nota 22. O `problems` já
+  existe nessa versão. 8099: 403 `DOMAIN_BLOCKED`.
 
 ---
 
