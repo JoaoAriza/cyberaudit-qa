@@ -1474,23 +1474,37 @@ afirmação de ausência também passa quando o scan não leu cookie nenhum. Por
 WireMock não foi recarregado, o `/analytics` devolve 404 sem cookie: não há achado, o
 painel fica vazio, e o teste fica verde sem provar nada. O passo 1 garante que os cookies
 foram lidos. Só então "sem achado" quer dizer "não é sessão".
+Medido em 2026-12-14: um caminho sem stub (`/analytics-nao-existe`) responde 200 com
+`cookieIssues` `[]`, sem `INSECURE_COOKIES` e com o painel `[]`. Os passos 2 e 3 passariam;
+o controle falha, porque o `find` pelo nome devolve null.
 
 **Armadilhas.**
 - **Use o qa-pro.** Para o qa-free e o visitante, `cookieIssues` vem null (trava de
   plano), e o controle falha.
 - **Os cookies continuam no card.** O `problems` de cada um continua listando Secure,
   HttpOnly e SameSite. O que muda é o `risk`.
-- **Não afirme `overallScore`.** Medido: 22 antes e 32 depois. Mas a nota depende dos
-  outros módulos; o que este caso prova é o achado de cookies.
+- **Não afirme a nota.** Ela fica em `score.score` (aqui não existe `overallScore`).
+  Medido: 22 antes e 32 depois. Mas a nota depende dos outros módulos; o que este caso
+  prova é o achado de cookies.
 - **Cache de scan.** Repetir o mesmo endereço em menos de 2 min devolve o resultado
   guardado, que é o mesmo.
+- **Como achar (conferido em 2026-12-14):**
+  - controle: `cookieIssues.find { it.name == 'AMP_TOKEN' }.risk`, e o mesmo para
+    `s_sess` e `_pin_unauth`;
+  - achado: `score.issues.id` devolve a lista de ids. Afirme com
+    `not(hasItem("INSECURE_COOKIES"))`; no vermelho, a mensagem mostra a lista inteira;
+  - painel: `impactIndicators.source`, com `not(hasItem("COOKIES"))`. Depois do fix o
+    `impactIndicators` vem `[]` (lista vazia, não null).
 - **Fora do caso:** o `intercom-session-*` (chat) continua sendo sessão, por decisão do
   dono (dá acesso às conversas do visitante). Isso está no teste do Backend.
 
 **Ver o vermelho.** O 8099 barra o `cookies-mock` (403, sem allowlist). Para ver o
 vermelho de verdade, é preciso o `backend` buildado no commit `c4711db`, o último antes do
-fix. Se quiser, eu preparo (é infra). Medido antes do fix: os três HIGH, "3 cookie(s)",
--10 na nota, e o painel com `AMP_TOKEN`, `s_sess` e `_pin_unauth`.
+fix. A imagem já existe nesta máquina
+(`env-backend-scan16red`, 2026-12-14). Para recriar:
+`git -C ../Backend archive c4711db | docker build -t env-backend-scan16red -`. O Claude a
+sobe na revisão como cópia do serviço `backend`, na 18089. Medido antes do fix: os três
+HIGH, "3 cookie(s)", -10 na nota, e o painel com `AMP_TOKEN`, `s_sess` e `_pin_unauth`.
 
 **Conferido em 2026-11-23.**
 - Os três LOW, com os três códigos em `problems`.
@@ -1498,6 +1512,15 @@ fix. Se quiser, eu preparo (é infra). Medido antes do fix: os três HIGH, "3 co
 - `impactIndicators` vazio.
 - O mesmo em `en`.
 - Na tela (qa-pro), o painel não mostra "Cookies de sessão", e os três cards estão LOW.
+
+**Conferido de novo em 2026-12-14** (backend na 18081; `c4711db` na 18089):
+- qa-pro em pt-BR: 200 em 3 s. Os três LOW, com os três códigos em `problems`. Sem
+  `INSECURE_COOKIES` em `score.issues`. `impactIndicators` `[]`. `score.score` 32.
+- Em `en`: o mesmo.
+- qa-free: `cookieIssues` null e `impactIndicators` `[]`.
+- `c4711db`: os três HIGH; "3 cookie(s) com problemas de segurança" (em `en`, "3 cookie(s)
+  with security problems"); painel com `AMP_TOKEN`, `s_sess` e `_pin_unauth`; nota 22.
+- 8099: 403 `DOMAIN_BLOCKED`.
 
 ---
 
