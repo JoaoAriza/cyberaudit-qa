@@ -1604,7 +1604,11 @@ do environment, e a collection atual passa inteira nos dois backends (14 asserç
 antes de falar com o Mercado Pago. O `cardTokenId` é o que o SDK do MP gera no navegador:
 sem ele não há o que cobrar, e o backend não pode seguir.
 
-**Preparar.** Nada. Token do qa-free ou do qa-pro (os dois dão o mesmo 400).
+**Preparar.** Nada no ambiente. **Use o qa-pro.** O qa-free dá o mesmo 400 hoje, mas:
+- se a checagem sumir, o qa-free vira PRO e estraga os outros casos; o qa-pro leva 409 e nada
+  muda (medido em 2026-12-15);
+- o qa-free já gasta o limite de checkout no PAY-02 e no PAY-13. Nenhum outro teste da suíte
+  faz checkout com o qa-pro.
 
 **Pedido.** `POST /billing/checkout/card`, corpo `{"plan":"PRO"}`, Bearer.
 
@@ -1615,15 +1619,30 @@ sem ele não há o que cobrar, e o backend não pode seguir.
   vira PRO, o que quebra os casos que contam com ela FREE. Os casos de upgrade têm conta
   própria (PAY-01, PAY-06, PAY-14).
 - **Checkout tem rate limit próprio:** 5 por minuto por usuário (PAY-09). Cada 400 conta.
-  O PAY-03 e o PAY-05 juntos fazem 2 ou 3 chamadas; laço não cabe aqui.
+  O PAY-03 e o PAY-05 juntos fazem 2 ou 3 chamadas; laço não cabe aqui. A collection faz mais
+  2 com o mesmo qa-pro, e na CI o Newman roda logo depois do RestAssured: no máximo 3 aqui.
+- **Sem `contentType(ContentType.JSON)` a resposta é 401,** `Autenticação necessária.`, com o
+  token certo (medido em 2026-12-15). Se aparecer esse 401, confira o `Content-Type` antes do
+  token.
+- **O status sozinho não basta.** Plano inválido também dá 400 com o mesmo `error`. É a
+  `message` que prova o motivo.
 - A `message` sai em português mesmo com `Accept-Language: en`. Afirme o trecho, não o
   texto inteiro.
 
-**Ver o vermelho.** Inverta uma expectativa uma vez (por exemplo, espere 200). Não há
-imagem antiga com outro comportamento.
+**Ver o vermelho.** Não há imagem antiga com outro comportamento. Por isso o Claude montou um
+mutante, uma cópia do Backend `11fd610` sem a checagem do `cardTokenId` (imagem
+`env-backend-pay03mut`, 2026-12-15), e roda o teste contra ela na revisão, na 18089. Medido:
+- qa-pro: **409** "Sua conta já está no plano PRO." no lugar do 400, sem chamar o MP;
+- conta FREE: **200** `AUTHORIZED`, uma chamada ao MP, e a conta vira PRO sem cartão nenhum.
+
+Para ver sozinho, inverta uma expectativa uma vez (por exemplo, espere 200).
 
 **Conferido em 2026-11-26.** qa-pro e qa-free: 400, `400 BAD_REQUEST`, "cardTokenId ausente —
 gere o token no navegador antes de chamar este endpoint.". O mesmo com `en`.
+
+**Conferido de novo em 2026-12-15** (18081): o mesmo 400 no qa-pro e no qa-free, em pt-BR e em
+`en`. `cardTokenId` vazio ou só com espaços dá o mesmo 400. Nenhuma chamada ao MP (contado no
+WireMock) e nenhuma assinatura criada. Sem Bearer: 401.
 
 ---
 
