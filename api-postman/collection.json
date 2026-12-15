@@ -200,6 +200,172 @@
           }
         }
       ]
+    },
+    {
+      "name": "AUTH-05 - API key revogada",
+      "item": [
+        {
+          "name": "1. Criar API key", 
+          "request": {
+            "method": "POST",
+            "header":[
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwtPro}}"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "url": "{{baseUrl}}/api-keys",
+            "body": {
+              "mode": "raw",
+              "raw": "{\"name\":\"auth05-pm-{{$timestamp}}\"}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"AUTH-05 - Passo 1: Status 201\", function (){",
+                  "    pm.response.to.have.status(201);",
+                  "});",
+                  "",
+                  "pm.test(\"AUTH-05 - Passo 1: plainKey começa com ca_ e salva variáveis\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.id).to.exist",
+                  "    pm.expect(body.plainKey).to.be.a(\"string\").and.match(/^ca_/);",
+                  "    pm.collectionVariables.set(\"auth05ApiKeyId\", body.id);",
+                  "    pm.collectionVariables.set(\"auth05PlainKey\", body.plainKey);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2. Controle - Usar API key ativa no GET /api-keys",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "X-Api-Key", 
+                "value": "{{auth05PlainKey}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api-keys"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"AUTH-05 - Passo 2: Status 200 com X-Api-Key\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "3. Revogar API key via DELETE",
+          "request": {
+            "method": "DELETE", 
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwtPro}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api-keys/{{auth05ApiKeyId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"AUTH-05 - Passo 3: Status 204\", function () {",
+                  "    pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "4. Usar API key revogada no GET /api-keys",
+          "request":{
+            "method":"GET",
+            "header": [
+              {
+                "key": "X-Api-Key",
+                "value": "{{auth05PlainKey}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api-keys"
+          }, 
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"AUTH-05 - Passo 4: Status 401\", function () {",
+                  "    pm.response.to.have.status(401);",
+                  "});",
+                  "",
+                  "pm.test(\"AUTH-05 - Passo 4: error igual a Autenticação necessária.\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.error).to.eql(\"Autenticação necessária.\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "5. Revogar API key já revogada via DELETE",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwtPro}}"
+              }
+            ],
+            "url": "{{baseUrl}}/api-keys/{{auth05ApiKeyId}}"
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"AUTH-05 - Passo 5: Status 409\", function () {",
+                  "    pm.response.to.have.status(409);",
+                  "});",
+                  "",
+                  "pm.test(\"AUTH-05 - Passo 5: message igual a API key já revogada.\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.message).to.eql(\"API key já revogada.\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
     }
 ],
 "event": [
