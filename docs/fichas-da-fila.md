@@ -29,7 +29,8 @@ leia "o backend corrigido". Os payloads de SSRF com `127.0.0.1:8081` e `localhos
 não mudam: miram a porta de dentro do container, que continua 8081.
 
 **Ver o vermelho dos cinco casos de segurança.** O `backend-noallowlist` (8099,
-`base.uri.noAllowlist`) roda uma imagem de antes da rodada de bugs. Conferido hoje:
+`base.uri.noAllowlist`) rodava, até 2026-12-15, uma imagem de antes da rodada de bugs (Backend
+`4ed5f34`). Conferido em 2026-11-15:
 
 | Caso | No 8081 (corrigido) | No 8099 (imagem antiga) |
 |---|---|---|
@@ -39,11 +40,10 @@ não mudam: miram a porta de dentro do container, que continua 8081.
 | AUTH-04 | código repetido → 422 | código repetido → **200** (BUG-04) |
 | RATE-01 | qa-free, `verify-check` de `juice-shop:3000`: 429 na 6ª | **200** nas 8 (BUG-20) |
 
-Rode cada um desses uma vez contra o 8099, veja falhar e volte para o 8081. **Só depois**
-rebuilde o 8099 (`up -d --build backend-noallowlist`): o rebuild apaga esse vermelho. Em
-2026-12-08 todos esses já foram vistos, mas o AUTH-05 do Postman (ficha 23) ainda usa o 8099
-antigo: o rebuild fica para depois dele. Os
-casos de scan não dão para ver assim: o 8099 não tem allowlist e barra todo alvo local.
+**O 8099 foi refeito em 2026-12-15 com o Backend atual,** depois que todos esses vermelhos foram
+vistos. Hoje ele dá as respostas da coluna do 8081, menos para alvo local, que continua barrado
+com 403. Onde uma ficha diz "vermelho no 8099", é na imagem antiga, guardada como
+`env-backend-noallowlist:4ed5f34`. Como trazer de volta está na §13 do HANDOFF. Os casos de scan não dão para ver assim: o 8099 não tem allowlist e barra todo alvo local.
 
 Para os casos de scan, quando a ficha diz "imagem do commit X", o vermelho de verdade
 pede o `backend` buildado no commit de antes do fix. Isso é trabalhoso: dar checkout do

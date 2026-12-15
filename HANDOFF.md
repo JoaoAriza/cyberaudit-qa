@@ -1452,6 +1452,7 @@ não mudam: miram a porta de dentro do container, que continua 8081.
     (`ConformidadeCookiesTest`, um teste), 82: **rodada inteira em 2026-12-10, 82 / 0 / 0 em 8 min.**
     Com o SCAN-15 (`CookieSessaoTest`, um teste), 83: **rodada inteira em 2026-12-14, 83 / 0 / 0 em 9 min.**
     Com o SCAN-16 (`CookieAnalyticsTest`, um teste), 84: **rodada inteira em 2026-12-14, 84 / 0 / 0 em 6,5 min.**
+    Com o 8099 refeito: **2026-12-15, 84 / 0 / 0 em 9 min.**
   - **Suíte inteira rodada em 2026-12-08, já na porta 18081: 77 testes, 0 falhas, 0 pulados**,
     em 5 min. O Cypress, menos o UI-02: 10 de 10 verdes em 20 s.
   - **O verde do PLAN-02 na suíte é emprestado.** O Surefire roda as classes em ordem
@@ -1787,22 +1788,28 @@ curl http://localhost:8099/actuator/health
   respondia 200 do outro app. Se mudar a porta de novo, mude também o `VITE_API_URL` no
   compose e refaça a imagem do frontend (`docker compose -f env/docker-compose.test.yml build
   frontend`): a URL da API fica embutida no JavaScript.
-- **Máquina nova (sem a imagem antiga do 8099):** o 8099 é o Backend `4ed5f34`, o último commit
-  antes do fix do BUG-01. Recrie sem mexer no checkout, a partir de `cyberaudit-qa/`:
-  `git -C ../Backend archive 4ed5f34 | docker build -t env-backend-noallowlist -`. Depois suba
-  sempre com `--no-build`: um `up --build` sem nomear o serviço refaz o 8099 do HEAD.
+- **O 8099 desde 2026-12-15 é o Backend atual sem allowlist** (`11fd610`), igual ao que a CI sobe.
+  A imagem antiga (`4ed5f34`, o último commit antes do fix do BUG-01) ficou guardada nesta
+  máquina como `env-backend-noallowlist:4ed5f34`. Para rever um vermelho antigo, a partir de
+  `cyberaudit-qa/` (ida e volta testadas em 2026-12-15):
+  1. `docker tag env-backend-noallowlist:4ed5f34 env-backend-noallowlist:latest`
+  2. `docker compose -f env/docker-compose.test.yml up -d --no-build --no-deps backend-noallowlist`
+  3. Para voltar à atual: `docker compose -f env/docker-compose.test.yml build backend-noallowlist` e repita o passo 2.
+- **Máquina nova (sem a imagem antiga):** recrie sem mexer no checkout:
+  `git -C ../Backend archive 4ed5f34 | docker build -t env-backend-noallowlist:4ed5f34 -`.
 
 ### Armadilhas novas (2026-11-24)
 
-- **8099 e endereço de fora:** a imagem antiga lê `0177.0.0.1` como 177.0.0.1, que é
-  público. Nunca rode o octal no 8099 (está na ficha 1).
-- **8099 e metadata de nuvem:** o vermelho do SSRF-07 no 8099 usa só `127.0.0.1:8081` e
+- **Imagem antiga (`4ed5f34`) e endereço de fora:** ela lê `0177.0.0.1` como 177.0.0.1, que é
+  público. Nunca rode o octal com a imagem antiga no 8099 (está na ficha 1).
+- **Imagem antiga e metadata de nuvem:** o vermelho do SSRF-07 nela usa só `127.0.0.1:8081` e
   `127.0.0.1#`. O `169.254.169.254:80` faria o servidor antigo tentar conectar de verdade.
-- **Quando refazer a imagem do 8099:** liberado desde 2026-12-15, ainda não feito. O último
-  vermelho que usava a imagem antiga era o do AUTH-05 do Postman (#23), já visto. Nenhuma ficha
-  do 24 em diante pede o 8099 antigo. Antes de refazer, guarde a imagem antiga com outra tag; o
-  `SsrfGuardTest` usa o 8099, então rode a suíte depois. Os casos de scan (#20 a #22, todos ✅ em 2026-12-14) não usam o 8099: lá o `cookies-mock` dá
-  403. As imagens antes do fix ficam nesta máquina: `env-backend-scan12red`, `-scan13red`,
+- **8099 refeito em 2026-12-15,** depois do último vermelho que usava a imagem antiga (#23,
+  AUTH-05 do Postman). Conferido no novo: API key válida → 200; `cookies-mock`, `juice-shop` e
+  `wiremock` → 403 `DOMAIN_BLOCKED`; domínio inexistente → 422; collection inteira 22 / 0; suíte
+  84 / 0 / 0. Onde a fila e os bugs dizem "vermelho no 8099", leia "na imagem `4ed5f34`".
+  Nenhuma ficha do 24 em diante pede a antiga. Os casos de scan não usam o 8099: lá o
+  `cookies-mock` dá 403. As imagens antes do fix ficam nesta máquina: `env-backend-scan12red`, `-scan13red`,
   `-scan14red`, `-scan15red` e `-scan16red`.
 - **Mensagem de commit:** sempre `tipo(escopo): descricao`. O `51cecef` ("ajustes de escrita
   SSRF-07") saiu fora do padrão.
