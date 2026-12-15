@@ -1,6 +1,6 @@
 # HANDOFF — cyberaudit-qa (para colar no próximo chat)
 
-> **Retomar pela §13 (2026-11-24):** estado atual, próximo caso (AUTH-05, Postman), como o chat
+> **Retomar pela §13 (2026-11-24):** estado atual, próximo caso (PAY-03, RestAssured), como o chat
 > trabalha e a primeira mensagem sugerida. As seções 1 a 12 são histórico.
 
 Atualizado em 2026-10-03, porque a janela de contexto do chat anterior encheu.
@@ -1489,8 +1489,9 @@ o que a matriz pedia e as fichas não cobriam, no fim da fila e antes do Playwri
 | 20 | SCAN-14 | ✅ `ConformidadeCookiesTest` (2026-12-10), três rodadas de revisão; verde duas vezes. Vermelho visto no Backend `260074a` (imagem `env-backend-scan14red`, 18089): sem o item de SameSite, na A e na B sozinha |
 | 21 | SCAN-15 | ✅ `CookieSessaoTest` (2026-12-14), aprovado na primeira rodada; verde duas vezes. Vermelho visto no Backend `0ee80e9` (imagem `env-backend-scan15red`, 18089): painel `[csrftoken, inside_banner, user_pref]`; sem o painel, `_hjSession_1873402` HIGH; sem os dois, "2 cookie(s)" |
 | 22 | SCAN-16 | ✅ `CookieAnalyticsTest` (2026-12-14), aprovado na primeira rodada; verde duas vezes. Vermelho visto no Backend `c4711db` (imagem `env-backend-scan16red`, 18089): `AMP_TOKEN` HIGH; sem o controle, `INSECURE_COOKIES` presente; sem os dois, painel `[COOKIES, COOKIES, COOKIES]`. Sem stub e sem controle, verde falso; com o controle, vermelho |
-| **23** | **AUTH-05 (Postman)** | **Passado ao dono em 2026-12-14**, contrato reconferido ao vivo na 18081 e no 8099 com o JWT do pre-request; Newman conferido com `--env-var` e `--folder`. Ficha 23: pasta sem auth, Bearer só nos passos 1, 3 e 5, variáveis de coleção. Esperando a collection do dono para revisar. O vermelho é no 8099 com a imagem antiga |
-| 24 a 28 | PAY-03, PAY-05, SCAN-04, SCORE-01, SCAN-02 | 🔲 Fichas prontas, contratos conferidos ao vivo em 2026-11-26 |
+| 23 | AUTH-05 (Postman) | ✅ Pasta `AUTH-05 - API key revogada` (2026-12-15), aprovada na primeira rodada; 8 asserções verdes duas vezes, collection inteira 22 / 0. Vermelho visto no 8099: só o passo 2 (401 em vez de 200) |
+| **24** | **PAY-03 (RestAssured)** | **Próximo.** Ficha 24. Reconferir o contrato ao vivo antes de passar |
+| 25 a 28 | PAY-05, SCAN-04, SCORE-01, SCAN-02 | 🔲 Fichas prontas, contratos conferidos ao vivo em 2026-11-26 |
 | 29 | AUTH-04 (Cypress) | 🔲 Ficha pronta: API conferida, tela lida no código (conferir na tela no dia) |
 | 30 a 33 | PAY-14 (Cypress), UI-01 e UI-02 (Selenium), DOM-02 | 🔲 Começam por decisão do dono (fichas 30 a 33) |
 
@@ -1711,6 +1712,16 @@ o que a matriz pedia e as fichas não cobriam, no fim da fila e antes do Playwri
   então o primeiro vermelho já explica o defeito (`Expected: LOW`, `Actual: HIGH`).
 - **Fim do bloco 1:** as 22 primeiras fichas estão ✅.
 
+**O que a revisão do AUTH-05 no Postman ensinou (2026-12-15), aprovado na primeira rodada:**
+- **Sem o controle, o bug passa.** Numa cópia sem o passo 2, a pasta fica toda verde no 8099,
+  onde nenhuma API key funciona: o 401 do passo 4 vem da chave quebrada, não da revogação.
+- **O 401 depende mesmo da revogação.** Com o passo 4 antes do `DELETE`, ele dá 200 na 18081
+  e as duas asserções falham.
+- **Bearer na pasta é herdado.** Medido: os passos 2 e 4 passam a levar o Bearer, e o passo 4
+  dá 200 no backend certo. A auth fica no header de cada request que precisa dela.
+- **No Newman a limpeza sobrevive à falha.** O passo 2 falhou no 8099, o `DELETE` rodou assim
+  mesmo, e o qa-pro ficou com 0 chaves ativas.
+
 **Depois da fila:** Fase 7, Playwright. O plano está em `docs/handoff-playwright.md`, na pasta
 `playwright/`, e começa pela Etapa P0 (decisões).
 
@@ -1787,10 +1798,10 @@ curl http://localhost:8099/actuator/health
   público. Nunca rode o octal no 8099 (está na ficha 1).
 - **8099 e metadata de nuvem:** o vermelho do SSRF-07 no 8099 usa só `127.0.0.1:8081` e
   `127.0.0.1#`. O `169.254.169.254:80` faria o servidor antigo tentar conectar de verdade.
-- **Quando refazer a imagem do 8099:** ainda não. Os vermelhos do AUTH-05, do AUTH-04, do PLAN-03,
-  do PLAN-04 e do RATE-01 já foram vistos (2026-11-26 a 2026-12-08), mas o AUTH-05 do Postman
-  (#23, bloco 2) ainda usa a imagem antiga para o vermelho (chave válida → 401). Só depois dele
-  ela é refeita. Os casos de scan (#20 a #22, todos ✅ em 2026-12-14) não usam o 8099: lá o `cookies-mock` dá
+- **Quando refazer a imagem do 8099:** liberado desde 2026-12-15, ainda não feito. O último
+  vermelho que usava a imagem antiga era o do AUTH-05 do Postman (#23), já visto. Nenhuma ficha
+  do 24 em diante pede o 8099 antigo. Antes de refazer, guarde a imagem antiga com outra tag; o
+  `SsrfGuardTest` usa o 8099, então rode a suíte depois. Os casos de scan (#20 a #22, todos ✅ em 2026-12-14) não usam o 8099: lá o `cookies-mock` dá
   403. As imagens antes do fix ficam nesta máquina: `env-backend-scan12red`, `-scan13red`,
   `-scan14red`, `-scan15red` e `-scan16red`.
 - **Mensagem de commit:** sempre `tipo(escopo): descricao`. O `51cecef` ("ajustes de escrita
@@ -1799,7 +1810,6 @@ curl http://localhost:8099/actuator/health
 ### Primeira mensagem sugerida para o próximo chat
 
 > Leia o `HANDOFF.md` do `cyberaudit-qa`: as regras da §0 e a §13 (retomar aqui). Vamos
-> seguir a fila das fichas no ritmo da §13. O #23 AUTH-05 do Postman (ficha 23) já foi
-> passado em 2026-12-14: se eu disser que escrevi, revise numa cópia da collection com o
-> Newman (o vermelho é no 8099, com `--env-var`); senão, me lembre do caso. Lembre: o código de teste é meu; você faz infra,
-> revisão numa cópia e docs.
+> seguir a fila das fichas no ritmo da §13. O #23 AUTH-05 do Postman ficou pronto em
+> 2026-12-15; o próximo é o #24 PAY-03 do RestAssured (ficha 24): reconfira o contrato ao vivo
+> antes de me passar. Lembre: o código de teste é meu; você faz infra, revisão numa cópia e docs.
