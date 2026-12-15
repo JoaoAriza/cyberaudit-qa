@@ -1555,20 +1555,46 @@ já usa nos PAY:
 5. Opcional: `DELETE` de novo → 409 e `message` = `API key já revogada.`.
 
 **Armadilhas.**
-- **Os passos 2 e 4 não podem levar o Bearer.** Se o `Authorization` for junto, ele autentica
-  sozinho: o passo 2 dá 200 mesmo com a API key quebrada (verde falso do BUG-01), e o 4 dá
-  200 no lugar do 401. A collection não tem auth na raiz hoje; mantenha o header só nos
-  requests 1, 3 e 5.
+- **Os passos 2 e 4 não podem levar o Bearer.** Medido em 2026-12-14 com a chave e o Bearer
+  juntos: no passo 4 o Bearer autentica sozinho e dá **200** no lugar do 401, um vermelho
+  falso no backend certo. No passo 2 ele também esconde o que o caso prova: o 200 passa a
+  vir do Bearer, não da chave. A collection não tem auth na raiz hoje; mantenha o header só
+  nos requests 1, 3 e 5.
+- **Cuidado com a auth herdada da pasta.** No Postman, cada request novo vem com a aba Auth em
+  "Inherit auth from parent". Se a pasta ganhar Bearer, os passos 2 e 4 herdam e caem na
+  armadilha acima. Deixe a pasta sem auth e ponha o `Authorization: Bearer {{jwtPro}}` como
+  header nos passos 1, 3 e 5, como os PAY já fazem.
+- **O 204 não tem corpo.** No passo 3, afirme só o status; `pm.response.json()` ali quebra o
+  script.
 - **O 401 só tem `error`**, sem `message`. Os 409 têm o texto em `message`.
 - **Diferença boa de saber para o JUnit:** no Newman, um `pm.test` que falha não para a
   execução. O `DELETE` do passo 3 roda mesmo se o passo 2 falhou, então a chave não fica
   ativa. No RestAssured, o teste para na primeira falha (ficha 5).
 - O qa-pro é o mesmo do RestAssured: o limite de 10 chaves ativas é um só para os dois.
+- **Antes do commit, olhe o diff do `collection.json`.** Se o Postman exportar um bloco
+  `variable` com a `plainKey` ou o `id` da última execução, apague esses valores. É chave de
+  teste e já revogada, mas não precisa ir para o repo.
+- **O nome da pasta é o que o `--folder` procura,** com acento e tudo. Nome que não existe dá
+  `Unable to find a folder or request`.
 
-**Ver o vermelho.** Rode a pasta com o `baseUrl` apontando para o 8099
-(`http://localhost:8099`, num environment à parte ou trocando na hora): o passo 2 dá 401.
+**Como rodar só a pasta** (em `api-postman/`):
+`npx newman run collection.json -e environment.local.json --folder "<nome da pasta>"`. O
+`npm test` roda a collection inteira, como a CI.
+
+**Ver o vermelho.** O mesmo comando com `--env-var "baseUrl=http://localhost:8099"` no fim.
+O passo 2 dá 401 e o seu `pm.test` dele falha. Os outros passam: o `DELETE` roda mesmo
+assim, e a chave não fica ativa. Conferido em 2026-12-14: o `--env-var` troca o `baseUrl`
+do environment, e a collection atual passa inteira nos dois backends (14 asserções).
 
 **Conferido em 2026-11-25** (ficha 5, mesmo contrato, 8081 e 8099).
+
+**Conferido de novo em 2026-12-14,** com o JWT forjado igual ao pre-request da collection:
+- 18081: 201 (`plainKey` `ca_` + 32 hex) → 200 (array) → 204 sem corpo → 401
+  `{"error":"Autenticação necessária."}` → 409 "API key já revogada.". Nenhuma chave
+  ativa no fim.
+- 8099: 201 → **401** no passo 2 → 204 → 401 → 409. Nenhuma chave ativa no fim.
+- Com a chave revogada e o Bearer juntos, o passo 4 dá 200 na 18081.
+
 
 ---
 

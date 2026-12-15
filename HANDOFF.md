@@ -1489,7 +1489,7 @@ o que a matriz pedia e as fichas não cobriam, no fim da fila e antes do Playwri
 | 20 | SCAN-14 | ✅ `ConformidadeCookiesTest` (2026-12-10), três rodadas de revisão; verde duas vezes. Vermelho visto no Backend `260074a` (imagem `env-backend-scan14red`, 18089): sem o item de SameSite, na A e na B sozinha |
 | 21 | SCAN-15 | ✅ `CookieSessaoTest` (2026-12-14), aprovado na primeira rodada; verde duas vezes. Vermelho visto no Backend `0ee80e9` (imagem `env-backend-scan15red`, 18089): painel `[csrftoken, inside_banner, user_pref]`; sem o painel, `_hjSession_1873402` HIGH; sem os dois, "2 cookie(s)" |
 | 22 | SCAN-16 | ✅ `CookieAnalyticsTest` (2026-12-14), aprovado na primeira rodada; verde duas vezes. Vermelho visto no Backend `c4711db` (imagem `env-backend-scan16red`, 18089): `AMP_TOKEN` HIGH; sem o controle, `INSECURE_COOKIES` presente; sem os dois, painel `[COOKIES, COOKIES, COOKIES]`. Sem stub e sem controle, verde falso; com o controle, vermelho |
-| **23** | **AUTH-05 (Postman)** | **Próximo.** Ficha 23. Reconferir o contrato ao vivo antes de passar. O vermelho é no 8099 com a imagem antiga |
+| **23** | **AUTH-05 (Postman)** | **Passado ao dono em 2026-12-14**, contrato reconferido ao vivo na 18081 e no 8099 com o JWT do pre-request; Newman conferido com `--env-var` e `--folder`. Ficha 23: pasta sem auth, Bearer só nos passos 1, 3 e 5, variáveis de coleção. Esperando a collection do dono para revisar. O vermelho é no 8099 com a imagem antiga |
 | 24 a 28 | PAY-03, PAY-05, SCAN-04, SCORE-01, SCAN-02 | 🔲 Fichas prontas, contratos conferidos ao vivo em 2026-11-26 |
 | 29 | AUTH-04 (Cypress) | 🔲 Ficha pronta: API conferida, tela lida no código (conferir na tela no dia) |
 | 30 a 33 | PAY-14 (Cypress), UI-01 e UI-02 (Selenium), DOM-02 | 🔲 Começam por decisão do dono (fichas 30 a 33) |
@@ -1799,7 +1799,7 @@ curl http://localhost:8099/actuator/health
 ### Primeira mensagem sugerida para o próximo chat
 
 > Leia o `HANDOFF.md` do `cyberaudit-qa`: as regras da §0 e a §13 (retomar aqui). Vamos
-> seguir a fila das fichas no ritmo da §13. O bloco 1 (22 fichas) terminou em 2026-12-14
-> com o SCAN-16; o próximo é o #23 AUTH-05 do Postman (ficha 23): reconfira o contrato ao vivo
-> antes de me passar. O vermelho dele é no 8099 com a imagem antiga, que só se refaz depois. Lembre: o código de teste é meu; você faz infra,
+> seguir a fila das fichas no ritmo da §13. O #23 AUTH-05 do Postman (ficha 23) já foi
+> passado em 2026-12-14: se eu disser que escrevi, revise numa cópia da collection com o
+> Newman (o vermelho é no 8099, com `--env-var`); senão, me lembre do caso. Lembre: o código de teste é meu; você faz infra,
 > revisão numa cópia e docs.
