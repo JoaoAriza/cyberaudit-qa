@@ -1,1 +1,0 @@
-{"token":"eyJhbGciOiJIUzM4NCJ9.eyJzdWIiOiJxYS1wcm9AY3liZXJhdWRpdC50ZXN0IiwidXNlcklkIjoiYjAwMDAwMDAtMDAwMC0wMDAwLTAwMDAtMDAwMDAwMDAwMDkwIiwidHdvRmFjdG9yUGVuZGluZyI6dHJ1ZSwiaWF0IjoxNzk3NDIzMzY0LCJleHAiOjE3OTc0MjM2NjR9.rP-Dk2X7LTJyYkFC1NlP5Y57TvSv0VcFkWsq1xzjBJ9rxi7E_GGbDnj5Rx1g5cQ7","tokenType":"Bearer","user":null,"requires2fa":true,"twoFactorMethods":["TOTP"]}
