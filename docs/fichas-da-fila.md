@@ -1792,13 +1792,31 @@ Secure, HttpOnly e SameSite, para não dar achado de cookie.
   o controle é MEDIUM, e não LOW ou SECURE.
 - Não confunda com o rótulo do achado (BUG-11, `HstsAusenteRotuloTest`): ali o assunto era
   o HIGH acionando o piso. Aqui é o CRITICAL.
+- **O campo é `score.riskLevel`.** Existe também `compliance.riskLevel`, que é outra conta: no
+  `critico-mock` ele sai `MEDIUM`. `riskLevel` na raiz não existe (`null`).
+- **Compare com `45`, não com `45.0`.** O campo é inteiro, e `greaterThanOrEqualTo(45.0)` fica
+  vermelho com a nota 50 (medido em 2026-12-16).
 
-**Ver o vermelho.** Não há imagem sem o piso. Para ver a asserção falhar, espere `MEDIUM`
-no passo 3 uma vez.
+**Ver o vermelho.** Não há imagem antiga sem o piso. O Claude montou três cópias do Backend
+`11fd610` (2026-12-16) e roda o teste contra elas na revisão. Cada uma cai num passo diferente:
+
+| Imagem | O que muda | `critico-mock` | `limpo-mock` | Passo que acusa |
+|---|---|---|---|---|
+| `env-backend-score01sempiso` | sem o piso do CRITICAL | 50, **MEDIUM** | 65, MEDIUM | 3 |
+| `env-backend-score01pisoalto` | o piso HIGH vale para qualquer achado HIGH | 50, HIGH | 65, **HIGH** | 4 |
+| `env-backend-score01notabaixa` | sem o piso, e o JWT custa 25 | **40**, HIGH | 65, MEDIUM | 2 |
+
+Sozinho, espere `MEDIUM` no passo 3 uma vez.
+
+**Por que importa:** não achei no Backend teste unitário do piso do CRITICAL (busca por
+`RiskLevel` em `src/test`, 2026-12-16; o do HIGH tem, no `HstsAusenteRotuloTest`).
 
 **Conferido em 2026-11-26.** `critico-mock`: 50, HIGH, issues `SSL_INVALID/HIGH` e
 `JWT_CRITICAL/CRITICAL`, notas "Certificado SSL inválido/erro: -35" e "JWT inseguro
 detectado: -15", `jwtSecurity` = `auth_token`, `none`, CRITICAL. `limpo-mock`: 65, MEDIUM.
+
+**Conferido de novo em 2026-12-16** (18081): os mesmos números em pt-BR, e o `critico-mock` também
+em `en`. Cada scan levou uns 5 s; com vários backends no ar, até 22 s.
 
 ---
 
@@ -1820,13 +1838,19 @@ dizer que não verificou, e não que está tudo certo. É o lado "lento" do SCAN
 - `moduleStatus.HTTP_FETCH` = `ERROR`.
 - `headers.error` contém `não respondeu a tempo`.
 - Em `score.issues`, `HEADERS_UNVERIFIED` com `severity` MEDIUM.
-- Em `score.notes`, uma nota começando com `⚠ Resultado parcial` e contendo
-  `Busca da página / headers`.
+- Em `score.notes`, **a mesma nota** contém `Resultado parcial` e `Busca da página / headers`
+  (`hasItem` com `allOf`).
 
 **Armadilhas.**
 - **Correção do escopo na matriz:** ela dizia "módulo marcado como timeout". O contrato é
   `ERROR`. O `TIMEOUT` só aparece quando um módulo não termina nos 120 s da fase inteira, e
   nenhuma sonda isolada chega perto disso.
+- **Só `Resultado parcial` na nota não prova nada.** O Certificate Transparency às vezes falha no
+  Docker e gera a mesma nota: num backend que esconde a falha da busca, essa asserção ora fica verde,
+  ora vermelha (medido em 2026-12-16). Afirme também o nome do módulo, no mesmo item.
+- **Não precisa do símbolo `⚠`.** `containsString("Resultado parcial")` basta e evita erro de cópia.
+- **Não afirme a nota do score nem a lista exata de `id`.** O `SECURITY_TXT_MISSING` também aparece,
+  porque este stub não tem `security.txt`.
 - **O nome na nota depende do idioma** ("Busca da página / headers" em pt-BR). Mande
   `Accept-Language: pt-BR`. O `HTTP_FETCH` do `moduleStatus` é código e não muda.
 - **Timeout do RestAssured:** se tiver configurado algum abaixo de 60 s, o teste cai por ele.
@@ -1835,14 +1859,25 @@ dizer que não verificou, e não que está tudo certo. É o lado "lento" do SCAN
 - **Fora do caso, por enquanto: BUG-23.** Atraso no `security.txt` ou no `robots.txt` (e
   não na raiz) hoje sai como "arquivo ausente", com o módulo `OK`. Achado lateral desta
   conferência, aberto. Depois do fix, vira parte deste caso.
+- **Fora do caso: BUG-24 (P3, aberto, 2026-12-16).** Com `Accept-Language: en`, o `headers.error`
+  continua em português. Com pt-BR, a frase que o caso afirma está certa.
 
-**Ver o vermelho.** Troque o alvo uma vez por `http://limpo-mock:8080/`: o `HTTP_FETCH` sai
-`OK` e o passo do `ERROR` falha.
+**Ver o vermelho.** Sozinho, troque o alvo uma vez por `http://limpo-mock:8080/`: o `httpStatus` sai
+200 e o `HTTP_FETCH` sai `OK`. Na revisão, o Claude roda o teste contra duas cópias do Backend
+`11fd610` que escondem a falha (2026-12-16):
+
+| Imagem | O que esconde | `HTTP_FETCH` | `headers.error` | `HEADERS_UNVERIFIED` | Nota do score |
+|---|---|---|---|---|---|
+| `env-backend-scan02modulook` | marca o módulo como `OK` | **`OK`** | certo | certo | 29 |
+| `env-backend-scan02vazio` | descarta o erro dos headers | `ERROR` | **ausente** | **ausente** | **64** |
 
 **Conferido em 2026-11-26.** 200 em 53 s, `httpStatus` 0, `HTTP_FETCH` `ERROR`, `headers` =
 `{"error":"Erro ao conectar: o servidor aceitou a conexão, mas não respondeu a tempo"}`,
 `HEADERS_UNVERIFIED/MEDIUM`, "⚠ Resultado parcial — não concluíram: Busca da página /
 headers, Certificate Transparency.".
+
+**Conferido de novo em 2026-12-16** (18081): o mesmo laudo em 54 s; a segunda chamada, do cache, em
+0,1 s. Nota 29 HIGH. Em `en`, 53 s.
 
 ---
 

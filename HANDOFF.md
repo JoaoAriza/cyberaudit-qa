@@ -1,6 +1,6 @@
 # HANDOFF — cyberaudit-qa (para colar no próximo chat)
 
-> **Retomar pela §13 (2026-11-24):** estado atual, próximo caso (SCORE-01, RestAssured), como o chat
+> **Retomar pela §13 (2026-11-24):** estado atual, próximo caso (AUTH-04, Cypress), como o chat
 > trabalha e a primeira mensagem sugerida. As seções 1 a 12 são histórico.
 
 Atualizado em 2026-10-03, porque a janela de contexto do chat anterior encheu.
@@ -1417,10 +1417,13 @@ não mudam: miram a porta de dentro do container, que continua 8081.
 
 ### Estado
 
-- **Bugs:** BUG-01 a BUG-22 corrigidos, cada um com regressão no Backend. **Aberto: BUG-23**
+- **Bugs:** BUG-01 a BUG-22 corrigidos, cada um com regressão no Backend. **Abertos: BUG-23 e
+  BUG-24.** BUG-23
   (P2, 2026-11-26): `security.txt` e `robots.txt` lentos saem como "não encontrado", com o
   módulo `OK`. Achado na conferência do SCAN-02. **Decisão do dono (2026-11-26): corrigir
-  depois da fila**, isto é, depois do caso 33 e antes do Playwright.
+  depois da fila**, isto é, depois do caso 33 e antes do Playwright. BUG-24 (P3, 2026-12-16): a
+  mensagem de falha da busca (`headers.error`) sai em português no laudo em inglês. Sem data para
+  o fix.
 - **Repositórios:**
   - Backend `11fd610` (suíte 987, verde);
   - Frontend `a88d471`;
@@ -1456,7 +1459,9 @@ não mudam: miram a porta de dentro do container, que continua 8081.
     Com o PAY-03 (um teste) e o `AuthLoginTest` (três testes que o Maven pulava), 88:
     **rodada inteira em 2026-12-15, 88 / 0 / 0 em 10 min.** Com o PAY-05 (duas execuções), 90:
     **rodada inteira em 2026-12-16, 90 / 0 / 0 em 9 min.** Com o SCAN-04 (um teste), 91:
-    **rodada inteira em 2026-12-16, 91 / 0 / 0 em 10 min.**
+    **rodada inteira em 2026-12-16, 91 / 0 / 0 em 10 min.** Com o SCORE-01 (um teste), 92:
+    **rodada inteira em 2026-12-16, 92 / 0 / 0 em 9 min.** Com o SCAN-02 (um teste), 93:
+    **rodada inteira em 2026-12-16, 93 / 0 / 0 em 10 min.**
   - **Suíte inteira rodada em 2026-12-08, já na porta 18081: 77 testes, 0 falhas, 0 pulados**,
     em 5 min. O Cypress, menos o UI-02: 10 de 10 verdes em 20 s.
   - **O verde do PLAN-02 na suíte é emprestado.** O Surefire roda as classes em ordem
@@ -1498,9 +1503,9 @@ o que a matriz pedia e as fichas não cobriam, no fim da fila e antes do Playwri
 | 24 | PAY-03 (RestAssured) | ✅ `PagamentoValidacaoTest` (2026-12-15), duas rodadas: o conteúdo passou na primeira, faltava o sufixo `Test` no nome da classe. Vermelho visto num mutante do Backend sem a checagem (imagem `env-backend-pay03mut`, 18089): 409 em vez de 400 |
 | 25 | PAY-05 (RestAssured) | ✅ `PagamentoValidacaoTest` (2026-12-16), aprovado na primeira rodada; dois tamanhos, verde. Vermelho visto em três cópias do Backend: sem a checagem de tamanho, os dois valores falham na `message`; só recusando CPF curto, falha só o de 12 dígitos; sem nenhuma checagem, 409 nos dois |
 | 26 | SCAN-04 | ✅ `LaudoStubsTest` (2026-12-16), aprovado na primeira rodada; verde. Vermelho visto em duas cópias do Backend: sem reconhecer `DENY`, só a asserção do header acusa (`UNKNOWN (DENY)`); lendo 404 como método aceito, a lista de `id` ganha três `DANGEROUS_HTTP_METHOD` |
-| **27** | **SCORE-01 (P0)** | 🔲 **Próximo** (ficha 27, `LaudoStubsTest`, stubs `critico-mock` e `limpo-mock`). Contrato conferido em 2026-11-26: reconferir ao vivo antes de passar |
-| 28 | SCAN-02 | 🔲 Ficha pronta, contrato conferido ao vivo em 2026-11-26 |
-| 29 | AUTH-04 (Cypress) | 🔲 Ficha pronta: API conferida, tela lida no código (conferir na tela no dia) |
+| 27 | SCORE-01 (P0) | ✅ `LaudoStubsTest` (2026-12-16), aprovado na primeira rodada; verde. Vermelho visto em três cópias do Backend, cada uma num passo: sem o piso, o 3 (MEDIUM); piso para qualquer HIGH, o 4 (`limpo-mock` HIGH); nota 40, o 2 |
+| 28 | SCAN-02 | ✅ `LaudoStubsTest` (2026-12-16), aprovado na primeira rodada; verde em 55 s. Vermelho visto em duas cópias do Backend: módulo marcado como `OK`, falha o `HTTP_FETCH`; erro dos headers descartado, falha o `headers.error`. Lateral: BUG-24 (P3, aberto) |
+| **29** | **AUTH-04 (Cypress, P0)** | 🔲 **Próximo** (ficha 29, `auth-04-replay.cy.js`). API conferida, tela lida no código: reconferir na tela antes de passar |
 | 30 a 33 | PAY-14 (Cypress), UI-01 e UI-02 (Selenium), DOM-02 | 🔲 Começam por decisão do dono (fichas 30 a 33) |
 
 **O que a revisão do SCAN-01 ensinou (vale para os próximos SCAN):**
@@ -1753,6 +1758,20 @@ o que a matriz pedia e as fichas não cobriam, no fim da fila e antes do Playwri
   `score.issues`: só a linha do header ficou vermelha.
 - **Hífen sem aspas no caminho funciona no RestAssured:** `headers.X-Frame-Options` lê o valor certo.
 
+**O que a revisão do SCORE-01 ensinou (2026-12-16), aprovado na primeira rodada:**
+- **O resultado certo pode vir pelo motivo errado.** Com a nota em 40, o `riskLevel` dá HIGH sem
+  piso nenhum. Sem o passo da nota (≥ 45), o teste ficou verde num backend sem o piso.
+- **O controle separa o alvo do ambiente.** Com o piso valendo para qualquer achado HIGH, o
+  `critico-mock` sai igual ao certo. Só o `limpo-mock` acusa: sem o passo 4, verde falso.
+
+**O que a revisão do SCAN-02 ensinou (2026-12-16), aprovado na primeira rodada:**
+- **O status do módulo certo não garante o laudo certo.** Num backend que descarta o erro dos
+  headers, o `HTTP_FETCH` continua `ERROR`, mas a nota sobe de 29 para 64. Sem os passos do
+  `headers.error` e do `HEADERS_UNVERIFIED`, o teste ficou verde nele.
+- **Asserção que depende de serviço de fora vira sorteio.** A nota "Resultado parcial" também sai
+  quando o Certificate Transparency falha, e isso muda de uma rodada para outra. Afirmar o nome do
+  módulo no mesmo item (`allOf`) tira o sorteio.
+
 **Depois da fila:** Fase 7, Playwright. O plano está em `docs/handoff-playwright.md`, na pasta
 `playwright/`, e começa pela Etapa P0 (decisões).
 
@@ -1850,6 +1869,7 @@ curl http://localhost:8099/actuator/health
 
 > Leia o `HANDOFF.md` do `cyberaudit-qa`: as regras da §0 e a §13 (retomar aqui). Vamos
 > seguir a fila das fichas no ritmo da §13. O #25 PAY-05 do RestAssured ficou pronto em
-> 2026-12-16, e o #26 SCAN-04 também. O próximo é o #27 SCORE-01 (P0, ficha 27), no
-> `LaudoStubsTest`: reconfira o contrato ao vivo e me passe o caso. Lembre: o código de teste é
-> meu; você faz infra, revisão numa cópia e docs.
+> 2026-12-16, e o #26 SCAN-04 também. O #27 SCORE-01 ficou pronto no
+> mesmo dia. O #28 SCAN-02 também. O próximo é o #29 AUTH-04 (ficha 29, Cypress,
+> `auth-04-replay.cy.js`): reconfira na tela e me passe o caso.
+> Lembre: o código de teste é meu; você faz infra, revisão numa cópia e docs.
