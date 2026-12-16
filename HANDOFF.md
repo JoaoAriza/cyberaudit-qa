@@ -1,6 +1,6 @@
 # HANDOFF — cyberaudit-qa (para colar no próximo chat)
 
-> **Retomar pela §13 (2026-11-24):** estado atual, próximo caso (PAY-05, RestAssured), como o chat
+> **Retomar pela §13 (2026-11-24):** estado atual, próximo caso (SCAN-04, RestAssured), como o chat
 > trabalha e a primeira mensagem sugerida. As seções 1 a 12 são histórico.
 
 Atualizado em 2026-10-03, porque a janela de contexto do chat anterior encheu.
@@ -1454,7 +1454,8 @@ não mudam: miram a porta de dentro do container, que continua 8081.
     Com o SCAN-16 (`CookieAnalyticsTest`, um teste), 84: **rodada inteira em 2026-12-14, 84 / 0 / 0 em 6,5 min.**
     Com o 8099 refeito: **2026-12-15, 84 / 0 / 0 em 9 min.**
     Com o PAY-03 (um teste) e o `AuthLoginTest` (três testes que o Maven pulava), 88:
-    **rodada inteira em 2026-12-15, 88 / 0 / 0 em 10 min.**
+    **rodada inteira em 2026-12-15, 88 / 0 / 0 em 10 min.** Com o PAY-05 (duas execuções), 90:
+    **rodada inteira em 2026-12-16, 90 / 0 / 0 em 9 min.**
   - **Suíte inteira rodada em 2026-12-08, já na porta 18081: 77 testes, 0 falhas, 0 pulados**,
     em 5 min. O Cypress, menos o UI-02: 10 de 10 verdes em 20 s.
   - **O verde do PLAN-02 na suíte é emprestado.** O Surefire roda as classes em ordem
@@ -1494,8 +1495,9 @@ o que a matriz pedia e as fichas não cobriam, no fim da fila e antes do Playwri
 | 22 | SCAN-16 | ✅ `CookieAnalyticsTest` (2026-12-14), aprovado na primeira rodada; verde duas vezes. Vermelho visto no Backend `c4711db` (imagem `env-backend-scan16red`, 18089): `AMP_TOKEN` HIGH; sem o controle, `INSECURE_COOKIES` presente; sem os dois, painel `[COOKIES, COOKIES, COOKIES]`. Sem stub e sem controle, verde falso; com o controle, vermelho |
 | 23 | AUTH-05 (Postman) | ✅ Pasta `AUTH-05 - API key revogada` (2026-12-15), aprovada na primeira rodada; 8 asserções verdes duas vezes, collection inteira 22 / 0. Vermelho visto no 8099: só o passo 2 (401 em vez de 200) |
 | 24 | PAY-03 (RestAssured) | ✅ `PagamentoValidacaoTest` (2026-12-15), duas rodadas: o conteúdo passou na primeira, faltava o sufixo `Test` no nome da classe. Vermelho visto num mutante do Backend sem a checagem (imagem `env-backend-pay03mut`, 18089): 409 em vez de 400 |
-| **25** | **PAY-05 (RestAssured)** | **Passado ao dono em 2026-12-16**, contrato reconferido ao vivo na 18081. Ficha 25: dois tamanhos (`123` e 12 dígitos), qa-pro, só a `message` prova o caso. Vermelho em três cópias do Backend (imagens `env-backend-pay05semtamanho`, `-pay05socurto` e `-pay05semcpf`). Esperando o teste do dono para revisar |
-| 26 a 28 | SCAN-04, SCORE-01, SCAN-02 | 🔲 Fichas prontas, contratos conferidos ao vivo em 2026-11-26 |
+| 25 | PAY-05 (RestAssured) | ✅ `PagamentoValidacaoTest` (2026-12-16), aprovado na primeira rodada; dois tamanhos, verde. Vermelho visto em três cópias do Backend: sem a checagem de tamanho, os dois valores falham na `message`; só recusando CPF curto, falha só o de 12 dígitos; sem nenhuma checagem, 409 nos dois |
+| **26** | **SCAN-04** | 🔲 **Próximo** (ficha 26, `LaudoStubsTest`, stub `limpo-mock`). Contrato conferido em 2026-11-26: reconferir ao vivo antes de passar |
+| 27 e 28 | SCORE-01, SCAN-02 | 🔲 Fichas prontas, contratos conferidos ao vivo em 2026-11-26 |
 | 29 | AUTH-04 (Cypress) | 🔲 Ficha pronta: API conferida, tela lida no código (conferir na tela no dia) |
 | 30 a 33 | PAY-14 (Cypress), UI-01 e UI-02 (Selenium), DOM-02 | 🔲 Começam por decisão do dono (fichas 30 a 33) |
 
@@ -1736,6 +1738,12 @@ o que a matriz pedia e as fichas não cobriam, no fim da fila e antes do Playwri
   zera com o login certo do AUTH-01; o e-mail inexistente do AUTH-02 não zera. Depois de
   umas 5 rodadas locais seguidas, `docker restart env-backend-1`.
 
+**O que a revisão do PAY-05 ensinou (2026-12-16), aprovado na primeira rodada:**
+- **Duas checagens com o mesmo status: só a `message` separa.** Sem a checagem de tamanho, o
+  `123` ainda dá 400 com o mesmo `error`, porque a do dígito verificador o barra.
+- **Teste os dois lados do limite.** Com o backend recusando só CPF curto, o `123` fica verde e
+  só o de 12 dígitos acusa. O PAY-05 do Postman usa só o curto e não veria esse defeito.
+
 **Depois da fila:** Fase 7, Playwright. O plano está em `docs/handoff-playwright.md`, na pasta
 `playwright/`, e começa pela Etapa P0 (decisões).
 
@@ -1832,8 +1840,7 @@ curl http://localhost:8099/actuator/health
 ### Primeira mensagem sugerida para o próximo chat
 
 > Leia o `HANDOFF.md` do `cyberaudit-qa`: as regras da §0 e a §13 (retomar aqui). Vamos
-> seguir a fila das fichas no ritmo da §13. O #24 PAY-03 do RestAssured ficou pronto em
-> 2026-12-15; o #25 PAY-05 (ficha 25, mesma classe `PagamentoValidacaoTest`) foi passado em
-> 2026-12-16: se eu disser que escrevi, revise numa cópia (o vermelho é nas três imagens da
-> ficha 25); senão, me lembre do caso. Lembre: o código de teste é meu; você faz infra, revisão
-> numa cópia e docs.
+> seguir a fila das fichas no ritmo da §13. O #25 PAY-05 do RestAssured ficou pronto em
+> 2026-12-16. O próximo é o #26 SCAN-04 (ficha 26), no `LaudoStubsTest`: reconfira o contrato
+> ao vivo e me passe o caso. Lembre: o código de teste é meu; você faz infra, revisão numa
+> cópia e docs.
