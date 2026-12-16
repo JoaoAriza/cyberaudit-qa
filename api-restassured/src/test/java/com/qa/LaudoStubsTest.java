@@ -13,7 +13,6 @@ import static io.restassured.RestAssured.given;
 import static io.restassured.RestAssured.withArgs;
 import static org.hamcrest.Matchers.*;
 
-import org.junit.jupiter.api.Assumptions;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 
@@ -193,5 +192,39 @@ public class LaudoStubsTest extends TestConfig {
                 .body("score.issues.find { it.id == '%s' }.severity", withArgs(issueId), equalTo("LOW"))
 
                 .body("score.notes", hasItem(allOf(startsWith(notePrefix), endsWith(noteSuffix))));
+    }
+
+    @Test
+    @DisplayName("SCAN-04: Alvo limpo não gera achado falso e valida headers, security.txt e coleções vazias")
+    void deveValidarAlvoLimpoSemAchadosFalsos() {
+        String proToken = tokenQaPro();
+        String targetUrl = "http://limpo-mock:8080/";
+
+        given()
+                .header("Authorization", "Bearer " + proToken)
+                .header("Accept-Language", "pt-BR")
+                .queryParam("url", targetUrl)
+                .queryParam("active", false)
+                .when()
+                .get("/scan")
+                .then()
+                .statusCode(200)
+                .body("httpStatus", equalTo(200))
+
+                .body("headers.Strict-Transport-Security", startsWith("OK"))
+                .body("headers.Content-Security-Policy", startsWith("OK"))
+                .body("headers.X-Frame-Options", startsWith("OK"))
+                .body("headers.X-Content-Type-Options", startsWith("OK"))
+                .body("headers.Referrer-Policy", startsWith("OK"))
+                .body("headers.Permissions-Policy", startsWith("OK"))
+
+                .body("securityTxtPresent", equalTo(true))
+                .body("serverVersionExposed", equalTo(false))
+
+                .body("score.issues.id", contains("SSL_INVALID"))
+
+                .body("cookieIssues", empty())
+                .body("jwtSecurity", empty())
+                .body("dangerousHttpMethods", empty());
     }
 }
