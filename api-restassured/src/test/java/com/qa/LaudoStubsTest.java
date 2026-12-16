@@ -227,4 +227,67 @@ public class LaudoStubsTest extends TestConfig {
                 .body("jwtSecurity", empty())
                 .body("dangerousHttpMethods", empty());
     }
+
+    @Test
+    @DisplayName("SCORE-01: Achado CRITICAL impõe piso HIGH em score.riskLevel mesmo com nota >= 45 e controle em MEDIUM")
+    void deveImporPisoHighParaAchadoCriticoComControleMedium() {
+        String proToken = tokenQaPro();
+        String criticoUrl = "http://critico-mock:8080";
+        String limpoUrl = "http://limpo-mock:8080/";
+
+                given()
+                        .header("Authorization", "Bearer " + proToken)
+                        .header("Accept-Language", "pt-BR")
+                        .queryParam("url", criticoUrl)
+                        .queryParam("active", false)
+                        .when()
+                        .get("/scan")
+                        .then()
+                        .statusCode(200)
+                        .body("score.issues.find { it.id == 'JWT_CRITICAL' }.severity", equalTo("CRITICAL"))
+
+                        .body("score.score", greaterThanOrEqualTo(45))
+
+                        .body("score.riskLevel", equalTo("HIGH"));
+
+        given()
+                .header("Authorization", "Bearer " + proToken)
+                .header("Accept-Language", "pt-BR")
+                .queryParam("url", limpoUrl)
+                .queryParam("active", false)
+                .when()
+                .get("/scan")
+                .then()
+                .statusCode(200)
+                .body("score.riskLevel", equalTo("MEDIUM"));
+    }
+
+    @Test
+    @DisplayName("SCAN-02: Alvo lento que estoura o timeout de leitura retorna 200 parcial sem mascarar HTTP_FETCH como OK")
+    void deveRegistrarFalhaDeTimeoutEmAlvoLentoSemMascararComoOK() {
+        String proToken = tokenQaPro();
+        String lentoUrl = "http://lento-mock:8080";
+
+        given()
+                .header("Authorization", "Bearer " + proToken)
+                .header("Accept-Language", "pt-BR")
+                .queryParam("url", lentoUrl)
+                .queryParam("active", false)
+                .when()
+                .get("/scan")
+                .then()
+                .statusCode(200)
+                .body("httpStatus", equalTo(0))
+
+                .body("moduleStatus.HTTP_FETCH", equalTo("ERROR"))
+
+                .body("headers.error", containsString("não respondeu a tempo"))
+
+                .body("score.issues.find { it.id == 'HEADERS_UNVERIFIED' }.severity", equalTo("MEDIUM"))
+
+                .body("score.notes", hasItem(allOf(
+                        containsString("Resultado parcial"),
+                        containsString("Busca da página / headers")
+                )));
+    }
 }
