@@ -1496,7 +1496,7 @@ o que a matriz pedia e as fichas não cobriam, no fim da fila e antes do Playwri
 | 23 | AUTH-05 (Postman) | ✅ Pasta `AUTH-05 - API key revogada` (2026-12-15), aprovada na primeira rodada; 8 asserções verdes duas vezes, collection inteira 22 / 0. Vermelho visto no 8099: só o passo 2 (401 em vez de 200) |
 | 24 | PAY-03 (RestAssured) | ✅ `PagamentoValidacaoTest` (2026-12-15), duas rodadas: o conteúdo passou na primeira, faltava o sufixo `Test` no nome da classe. Vermelho visto num mutante do Backend sem a checagem (imagem `env-backend-pay03mut`, 18089): 409 em vez de 400 |
 | 25 | PAY-05 (RestAssured) | ✅ `PagamentoValidacaoTest` (2026-12-16), aprovado na primeira rodada; dois tamanhos, verde. Vermelho visto em três cópias do Backend: sem a checagem de tamanho, os dois valores falham na `message`; só recusando CPF curto, falha só o de 12 dígitos; sem nenhuma checagem, 409 nos dois |
-| **26** | **SCAN-04** | 🔲 **Próximo** (ficha 26, `LaudoStubsTest`, stub `limpo-mock`). Contrato conferido em 2026-11-26: reconferir ao vivo antes de passar |
+| **26** | **SCAN-04** | **Passado ao dono em 2026-12-16**, contrato reconferido ao vivo na 18081. Ficha 26, `LaudoStubsTest`, stub `limpo-mock`: lista exata de `id` e os seis headers afirmados à parte. Vermelho em duas cópias do Backend (imagens `env-backend-scan04xframe` e `-scan04metodo`). Esperando o teste do dono para revisar |
 | 27 e 28 | SCORE-01, SCAN-02 | 🔲 Fichas prontas, contratos conferidos ao vivo em 2026-11-26 |
 | 29 | AUTH-04 (Cypress) | 🔲 Ficha pronta: API conferida, tela lida no código (conferir na tela no dia) |
 | 30 a 33 | PAY-14 (Cypress), UI-01 e UI-02 (Selenium), DOM-02 | 🔲 Começam por decisão do dono (fichas 30 a 33) |
@@ -1841,6 +1841,6 @@ curl http://localhost:8099/actuator/health
 
 > Leia o `HANDOFF.md` do `cyberaudit-qa`: as regras da §0 e a §13 (retomar aqui). Vamos
 > seguir a fila das fichas no ritmo da §13. O #25 PAY-05 do RestAssured ficou pronto em
-> 2026-12-16. O próximo é o #26 SCAN-04 (ficha 26), no `LaudoStubsTest`: reconfira o contrato
-> ao vivo e me passe o caso. Lembre: o código de teste é meu; você faz infra, revisão numa
-> cópia e docs.
+> 2026-12-16; o #26 SCAN-04 (ficha 26, `LaudoStubsTest`) foi passado no mesmo dia: se eu disser
+> que escrevi, revise numa cópia (o vermelho é nas duas imagens da ficha 26); senão, me lembre do
+> caso. Lembre: o código de teste é meu; você faz infra, revisão numa cópia e docs.

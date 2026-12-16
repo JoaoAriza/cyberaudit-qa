@@ -1708,33 +1708,50 @@ Falso positivo custa a confiança no laudo tanto quanto falso negativo.
 
 **Preparar.** Nada (stub `limpo-mock`, infra do bloco 2).
 
-**Pedido.** `GET /scan?url=http://limpo-mock:8080/&active=false`, qa-pro, pt-BR.
+**Pedido.** `GET /scan?url=http://limpo-mock:8080/&active=false`, qa-pro, pt-BR. Com ou sem a
+barra no fim dá o mesmo laudo; o campo `url` repete o que foi enviado.
 
-**Afirmar.**
-- `httpStatus` = 200 (controle: o alvo respondeu, ver SCAN-01).
-- Em `headers`, os seis com valor começando por `OK`: `Strict-Transport-Security`,
-  `Content-Security-Policy`, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`,
-  `Permissions-Policy`.
-- `securityTxtPresent` true.
-- Em `score.issues`, a lista de `id` é exatamente `["SSL_INVALID"]`.
-- `cookieIssues`, `jwtSecurity` e `dangerousHttpMethods` vazios; `serverVersionExposed` false.
+**Afirmar,** nesta ordem:
+1. Controle: `httpStatus` = 200 (o alvo respondeu, ver SCAN-01).
+2. Em `headers`, os seis com valor começando por `OK`: `Strict-Transport-Security`,
+   `Content-Security-Policy`, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`,
+   `Permissions-Policy`.
+3. `securityTxtPresent` true e `serverVersionExposed` false.
+4. Em `score.issues`, a lista de `id` é exatamente `["SSL_INVALID"]`.
+5. `cookieIssues`, `jwtSecurity` e `dangerousHttpMethods` vazios.
 
 **Armadilhas.**
+- **Lista exata, não `hasItem`.** No `critico-mock`, que tem um achado a mais, `hasItem("SSL_INVALID")`
+  fica verde e `contains("SSL_INVALID")` fica vermelho (medido em 2026-12-16). Neste caso, o
+  que importa é o que **não** pode estar na lista.
+- **Os headers precisam de asserção própria.** `X-Frame-Options` `UNKNOWN` e
+  `X-Content-Type-Options` `WEAK` não viram item em `score.issues`: a lista de `id` continua certa
+  com o header errado (medido, tabela abaixo).
 - **O `SSL_INVALID` (HIGH, -35) é do ambiente, não do alvo.** Nenhum stub tem HTTPS válido.
   É o único achado esperado.
-- **"Vazio" precisa do controle.** Lista vazia também passa se o campo não existir
-  (`Actual: null`, lição do SCAN-03). O `httpStatus` 200 e os headers `OK` vêm antes e
-  provam que a página foi lida.
+- **Para lista vazia, `empty()` ou `hasSize(0)`.** Os dois ficam vermelhos se o nome do campo
+  estiver errado (`null`). `nullValue()` e `not(hasItem(...))` ficam verdes nesse caso (medido).
+- **O `cookieIssues` vazio prova pouco aqui:** o `limpo-mock` não manda cookie nenhum. Vale contra
+  cookie inventado, não contra cookie certo tratado como errado.
 - O `CERT_TRANSPARENCY` pode sair `ERROR` e entrar na nota de resultado parcial (crt.sh no
   Docker, ver SCAN-01). Não afirme a lista de notas nem a contagem dela.
 - Não afirme `score.score`. Hoje é 65 (100 menos os 35 do SSL), mas o SCORE-01 é quem usa a
   nota, e com motivo.
 
-**Ver o vermelho.** Troque o alvo uma vez por `http://critico-mock:8080/` (o caso 27): a
-lista de `id` ganha `JWT_CRITICAL`.
+**Ver o vermelho.** Sozinho, troque o alvo uma vez por `http://critico-mock:8080/` (o caso 27): a
+lista de `id` ganha `JWT_CRITICAL` e o `jwtSecurity` deixa de ser vazio. Na revisão, o Claude roda o
+teste contra duas cópias do Backend `11fd610` que inventam um achado neste alvo (2026-12-16):
+
+| Imagem | O que inventa | `headers` | `score.issues` | `dangerousHttpMethods` |
+|---|---|---|---|---|
+| `env-backend-scan04xframe` | não reconhece `DENY` | `UNKNOWN (DENY)` | **igual ao certo** | vazio |
+| `env-backend-scan04metodo` | lê o 404 como método aceito | os seis `OK` | 3 `DANGEROUS_HTTP_METHOD` a mais | TRACE, PUT e DELETE |
 
 **Conferido em 2026-11-26.** 200 em 5 s, `httpStatus` 200, os seis `OK`, `securityTxtPresent`
 true, `score.issues` = só `SSL_INVALID/HIGH`, nota 65 MEDIUM, listas vazias.
+
+**Conferido de novo em 2026-12-16** (18081): o mesmo laudo em pt-BR e em `en`, com e sem a barra;
+scan de 5 a 14 s. Num caminho sem stub (`/nada`), `httpStatus` 404 e os seis headers `MISSING`.
 
 ---
 
