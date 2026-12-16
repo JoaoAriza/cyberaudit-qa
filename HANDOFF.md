@@ -1,6 +1,6 @@
 # HANDOFF — cyberaudit-qa (para colar no próximo chat)
 
-> **Retomar pela §13 (2026-11-24):** estado atual, próximo caso (PAY-03, RestAssured), como o chat
+> **Retomar pela §13 (2026-11-24):** estado atual, próximo caso (PAY-05, RestAssured), como o chat
 > trabalha e a primeira mensagem sugerida. As seções 1 a 12 são histórico.
 
 Atualizado em 2026-10-03, porque a janela de contexto do chat anterior encheu.
@@ -1453,6 +1453,8 @@ não mudam: miram a porta de dentro do container, que continua 8081.
     Com o SCAN-15 (`CookieSessaoTest`, um teste), 83: **rodada inteira em 2026-12-14, 83 / 0 / 0 em 9 min.**
     Com o SCAN-16 (`CookieAnalyticsTest`, um teste), 84: **rodada inteira em 2026-12-14, 84 / 0 / 0 em 6,5 min.**
     Com o 8099 refeito: **2026-12-15, 84 / 0 / 0 em 9 min.**
+    Com o PAY-03 (um teste) e o `AuthLoginTest` (três testes que o Maven pulava), 88:
+    **rodada inteira em 2026-12-15, 88 / 0 / 0 em 10 min.**
   - **Suíte inteira rodada em 2026-12-08, já na porta 18081: 77 testes, 0 falhas, 0 pulados**,
     em 5 min. O Cypress, menos o UI-02: 10 de 10 verdes em 20 s.
   - **O verde do PLAN-02 na suíte é emprestado.** O Surefire roda as classes em ordem
@@ -1491,8 +1493,9 @@ o que a matriz pedia e as fichas não cobriam, no fim da fila e antes do Playwri
 | 21 | SCAN-15 | ✅ `CookieSessaoTest` (2026-12-14), aprovado na primeira rodada; verde duas vezes. Vermelho visto no Backend `0ee80e9` (imagem `env-backend-scan15red`, 18089): painel `[csrftoken, inside_banner, user_pref]`; sem o painel, `_hjSession_1873402` HIGH; sem os dois, "2 cookie(s)" |
 | 22 | SCAN-16 | ✅ `CookieAnalyticsTest` (2026-12-14), aprovado na primeira rodada; verde duas vezes. Vermelho visto no Backend `c4711db` (imagem `env-backend-scan16red`, 18089): `AMP_TOKEN` HIGH; sem o controle, `INSECURE_COOKIES` presente; sem os dois, painel `[COOKIES, COOKIES, COOKIES]`. Sem stub e sem controle, verde falso; com o controle, vermelho |
 | 23 | AUTH-05 (Postman) | ✅ Pasta `AUTH-05 - API key revogada` (2026-12-15), aprovada na primeira rodada; 8 asserções verdes duas vezes, collection inteira 22 / 0. Vermelho visto no 8099: só o passo 2 (401 em vez de 200) |
-| **24** | **PAY-03 (RestAssured)** | **Passado ao dono em 2026-12-15**, contrato reconferido ao vivo na 18081. Ficha 24: usar o qa-pro, `contentType` JSON, a `message` prova o motivo. Vermelho num mutante do Backend sem a checagem (imagem `env-backend-pay03mut`, 18089): qa-pro 409. Esperando o teste do dono para revisar |
-| 25 a 28 | PAY-05, SCAN-04, SCORE-01, SCAN-02 | 🔲 Fichas prontas, contratos conferidos ao vivo em 2026-11-26 |
+| 24 | PAY-03 (RestAssured) | ✅ `PagamentoValidacaoTest` (2026-12-15), duas rodadas: o conteúdo passou na primeira, faltava o sufixo `Test` no nome da classe. Vermelho visto num mutante do Backend sem a checagem (imagem `env-backend-pay03mut`, 18089): 409 em vez de 400 |
+| **25** | **PAY-05 (RestAssured)** | 🔲 **Próximo.** Entra na mesma `PagamentoValidacaoTest`. Contrato conferido em 2026-11-26: reconferir ao vivo antes de passar |
+| 26 a 28 | SCAN-04, SCORE-01, SCAN-02 | 🔲 Fichas prontas, contratos conferidos ao vivo em 2026-11-26 |
 | 29 | AUTH-04 (Cypress) | 🔲 Ficha pronta: API conferida, tela lida no código (conferir na tela no dia) |
 | 30 a 33 | PAY-14 (Cypress), UI-01 e UI-02 (Selenium), DOM-02 | 🔲 Começam por decisão do dono (fichas 30 a 33) |
 
@@ -1723,6 +1726,16 @@ o que a matriz pedia e as fichas não cobriam, no fim da fila e antes do Playwri
 - **No Newman a limpeza sobrevive à falha.** O passo 2 falhou no 8099, o `DELETE` rodou assim
   mesmo, e o qa-pro ficou com 0 chaves ativas.
 
+**O que a revisão do PAY-03 ensinou (2026-12-15), duas rodadas:**
+- **O nome da classe decide se a CI roda o teste.** O Surefire só pega `Test*`, `*Test`, `*Tests` e
+  `*TestCase`, e pula o resto sem avisar: `PagamentoValidacao` dava BUILD SUCCESS sem rodar.
+  O botão da IDE e o `-Dtest` rodam qualquer nome, por isso o erro não aparece neles.
+- **Havia outra classe assim:** a `AuthTest2`, com o AUTH-01 e o AUTH-02 (P0), ficou fora do
+  `mvn test` de 2026-10-03 a 2026-12-15. Virou `AuthLoginTest`. O AUTH-02 só existe ali.
+- **Login errado trava por e-mail:** 5 falhas bloqueiam o e-mail por 15 minutos (429). O qa-pro
+  zera com o login certo do AUTH-01; o e-mail inexistente do AUTH-02 não zera. Depois de
+  umas 5 rodadas locais seguidas, `docker restart env-backend-1`.
+
 **Depois da fila:** Fase 7, Playwright. O plano está em `docs/handoff-playwright.md`, na pasta
 `playwright/`, e começa pela Etapa P0 (decisões).
 
@@ -1762,6 +1775,8 @@ Os detalhes estão no fim de `docs/fichas-da-fila.md`.
    scratchpad e roda a classe:
    - contra o 8081, para o verde;
    - numa variação da cópia, contra o 8099 ou um alvo quebrado, para o vermelho.
+
+   Confere também, num `mvn test` sem `-Dtest`, que a classe nova aparece no relatório (PAY-03).
 
    Depois responde em duas partes: "corrija antes do commit" e "sugestões". Ele explica o
    porquê de cada uma, porque o dono é iniciante em Java.
@@ -1817,7 +1832,7 @@ curl http://localhost:8099/actuator/health
 ### Primeira mensagem sugerida para o próximo chat
 
 > Leia o `HANDOFF.md` do `cyberaudit-qa`: as regras da §0 e a §13 (retomar aqui). Vamos
-> seguir a fila das fichas no ritmo da §13. O #23 AUTH-05 do Postman ficou pronto em
-> 2026-12-15; o #24 PAY-03 do RestAssured (ficha 24) já foi passado no mesmo dia: se eu
-> disser que escrevi, revise numa cópia (o vermelho é no mutante da ficha 24); senão, me lembre
-> do caso. Lembre: o código de teste é meu; você faz infra, revisão numa cópia e docs.
+> seguir a fila das fichas no ritmo da §13. O #24 PAY-03 do RestAssured ficou pronto em
+> 2026-12-15. O próximo é o #25 PAY-05 (ficha 25), na mesma classe `PagamentoValidacaoTest`:
+> reconfira o contrato ao vivo e me passe o caso. Lembre: o código de teste é meu; você faz
+> infra, revisão numa cópia e docs.
