@@ -5,6 +5,8 @@ import io.jsonwebtoken.security.Keys;
 import io.restassured.http.ContentType;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Date;
@@ -49,5 +51,23 @@ public class PagamentoValidacaoTest extends TestConfig{
                 .statusCode(400)
                 .body("error", equalTo("400 BAD_REQUEST"))
                 .body("message", containsString("cardTokenId ausente"));
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"123", "123456789012"})
+    @DisplayName("PAY-05: Checkout Pix com CPF fora de 11 dígitos retorna 400 BAD_REQUEST com mensagem de tamanho")
+    void deveRecusarCheckoutPixComCpfDeTamanhoInvalido(String cpfInvalido) {
+        String proToken = tokenQaPro();
+
+        given()
+                .header("Authorization", "Bearer " + proToken)
+                .contentType(ContentType.JSON)
+                .body(Map.of("plan", "PRO", "cpf", cpfInvalido))
+                .when()
+                .post("/billing/checkout/pix")
+                .then()
+                .statusCode(400)
+                .body("error", equalTo("400 BAD_REQUEST"))
+                .body("message", containsString("informe os 11 dígitos"));
     }
 }
