@@ -1649,19 +1649,53 @@ WireMock) e nenhuma assinatura criada. Sem Bearer: 401.
 ### 25. PAY-05 (P1) · RestAssured · `PagamentoValidacaoTest`
 
 **O que prova e por quê.** Que o checkout Pix recusa CPF com quantidade errada de dígitos
-antes de gerar a cobrança. O Pix exige o CPF do pagador.
+antes de gerar a cobrança. O Pix exige o CPF do pagador. O vizinho é o PAY-13: CPF com 11
+dígitos e dígito verificador errado.
 
-**Pedido.** `POST /billing/checkout/pix`, corpo `{"plan":"PRO","cpf":"123"}`, Bearer.
+**Preparar.** Nada no ambiente. **Use o qa-pro.** Se as checagens sumirem, ele leva 409 e nada
+muda; uma conta FREE ganha uma cobrança Pix pendente. O qa-free também já gasta o limite de
+checkout no PAY-02 e no PAY-13. O método entra na mesma classe e reaproveita o `tokenQaPro()`.
 
-**Afirmar.** 400; `error` = `400 BAD_REQUEST`; `message` contém `informe os 11 dígitos`.
-Opcional, como `@ParameterizedTest`: `123` (curto) e `123456789012` (12 dígitos) dão o
-mesmo 400.
+**Pedido.** `POST /billing/checkout/pix`, corpo `{"plan":"PRO","cpf":"123"}`, Bearer,
+`contentType(ContentType.JSON)`. Dois tamanhos, com `@ParameterizedTest`: `123` (curto) e
+`123456789012` (12 dígitos).
 
-**Armadilhas.** As mesmas do PAY-03: rate limit de checkout, `message` em português, e
-nunca um CPF válido com a qa-free (gera Pix de verdade no mock e muda estado).
+**Afirmar.** Nos dois: 400; `error` = `400 BAD_REQUEST`; `message` contém
+`informe os 11 dígitos`.
+
+**Armadilhas.**
+- **Só a `message` prova este caso.** O backend tem duas checagens seguidas, tamanho e dígito
+  verificador, e as duas dão 400 com o mesmo `error`. Sem a de tamanho, a outra recusa o `123`
+  e o status continua 400 (medido em 2026-12-16).
+- **Afirmar só `CPF inválido` não basta:** as duas mensagens começam assim.
+- **Os dois tamanhos são necessários.** Se a checagem virar "menor que 11", o `123` continua
+  verde, e só o de 12 dígitos fica vermelho (medido).
+- **Rate limit de checkout:** 5 por minuto por usuário. A classe faz 3 chamadas (1 do PAY-03 e
+  2 daqui) e a collection mais 2 com o mesmo qa-pro: 5 no total, o limite. Não some outro valor.
+  Rodar a classe duas vezes seguidas pode dar 429, `Muitas tentativas de checkout.`: espere 1 minuto.
+- Sem `contentType` JSON, o 401 enganoso da ficha 24. A `message` sai em português mesmo com `en`.
+- Nunca um CPF válido com a qa-free: gera cobrança Pix no mock e muda o estado da conta.
+
+**Ver o vermelho.** Não há imagem antiga com outro comportamento. O Claude montou três cópias
+do Backend `11fd610` (2026-12-16) e roda o teste contra elas na revisão. Medido com o qa-pro:
+
+| Imagem | O que muda | `123` | `123456789012` |
+|---|---|---|---|
+| `env-backend-pay05semtamanho` | sem a checagem de tamanho | 400, "dígito verificador não confere" | igual |
+| `env-backend-pay05socurto` | só recusa menos de 11 | 400, a mensagem certa | 400, "dígito verificador não confere" |
+| `env-backend-pay05semcpf` | sem nenhuma das duas | 409 | 409 |
+
+Na última, uma conta FREE (`qa-pay-pix`) com `123` recebe **200** e um QR code: cobrança gerada
+com CPF inválido, uma chamada ao MP.
+
+Para ver sozinho, troque o trecho esperado da `message` uma vez.
 
 **Conferido em 2026-11-26.** `123` e `123456789012`: 400, "CPF inválido: informe os 11
 dígitos, com ou sem pontuação.". `plan` aceita `PRO` e `Pro`.
+
+**Conferido de novo em 2026-12-16** (18081): o mesmo 400 no qa-pro (pt-BR) e no qa-free (`en`).
+`123.456.789`, CPF vazio e corpo sem `cpf` dão o mesmo 400. Nenhuma chamada ao MP (contado no
+WireMock) e nenhuma assinatura criada. A 6ª chamada no mesmo minuto: 429. Sem Bearer: 401.
 
 ---
 

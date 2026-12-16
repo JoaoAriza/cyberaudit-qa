@@ -1494,7 +1494,7 @@ o que a matriz pedia e as fichas não cobriam, no fim da fila e antes do Playwri
 | 22 | SCAN-16 | ✅ `CookieAnalyticsTest` (2026-12-14), aprovado na primeira rodada; verde duas vezes. Vermelho visto no Backend `c4711db` (imagem `env-backend-scan16red`, 18089): `AMP_TOKEN` HIGH; sem o controle, `INSECURE_COOKIES` presente; sem os dois, painel `[COOKIES, COOKIES, COOKIES]`. Sem stub e sem controle, verde falso; com o controle, vermelho |
 | 23 | AUTH-05 (Postman) | ✅ Pasta `AUTH-05 - API key revogada` (2026-12-15), aprovada na primeira rodada; 8 asserções verdes duas vezes, collection inteira 22 / 0. Vermelho visto no 8099: só o passo 2 (401 em vez de 200) |
 | 24 | PAY-03 (RestAssured) | ✅ `PagamentoValidacaoTest` (2026-12-15), duas rodadas: o conteúdo passou na primeira, faltava o sufixo `Test` no nome da classe. Vermelho visto num mutante do Backend sem a checagem (imagem `env-backend-pay03mut`, 18089): 409 em vez de 400 |
-| **25** | **PAY-05 (RestAssured)** | 🔲 **Próximo.** Entra na mesma `PagamentoValidacaoTest`. Contrato conferido em 2026-11-26: reconferir ao vivo antes de passar |
+| **25** | **PAY-05 (RestAssured)** | **Passado ao dono em 2026-12-16**, contrato reconferido ao vivo na 18081. Ficha 25: dois tamanhos (`123` e 12 dígitos), qa-pro, só a `message` prova o caso. Vermelho em três cópias do Backend (imagens `env-backend-pay05semtamanho`, `-pay05socurto` e `-pay05semcpf`). Esperando o teste do dono para revisar |
 | 26 a 28 | SCAN-04, SCORE-01, SCAN-02 | 🔲 Fichas prontas, contratos conferidos ao vivo em 2026-11-26 |
 | 29 | AUTH-04 (Cypress) | 🔲 Ficha pronta: API conferida, tela lida no código (conferir na tela no dia) |
 | 30 a 33 | PAY-14 (Cypress), UI-01 e UI-02 (Selenium), DOM-02 | 🔲 Começam por decisão do dono (fichas 30 a 33) |
@@ -1833,6 +1833,7 @@ curl http://localhost:8099/actuator/health
 
 > Leia o `HANDOFF.md` do `cyberaudit-qa`: as regras da §0 e a §13 (retomar aqui). Vamos
 > seguir a fila das fichas no ritmo da §13. O #24 PAY-03 do RestAssured ficou pronto em
-> 2026-12-15. O próximo é o #25 PAY-05 (ficha 25), na mesma classe `PagamentoValidacaoTest`:
-> reconfira o contrato ao vivo e me passe o caso. Lembre: o código de teste é meu; você faz
-> infra, revisão numa cópia e docs.
+> 2026-12-15; o #25 PAY-05 (ficha 25, mesma classe `PagamentoValidacaoTest`) foi passado em
+> 2026-12-16: se eu disser que escrevi, revise numa cópia (o vermelho é nas três imagens da
+> ficha 25); senão, me lembre do caso. Lembre: o código de teste é meu; você faz infra, revisão
+> numa cópia e docs.
