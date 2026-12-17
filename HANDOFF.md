@@ -1505,7 +1505,7 @@ o que a matriz pedia e as fichas não cobriam, no fim da fila e antes do Playwri
 | 26 | SCAN-04 | ✅ `LaudoStubsTest` (2026-12-16), aprovado na primeira rodada; verde. Vermelho visto em duas cópias do Backend: sem reconhecer `DENY`, só a asserção do header acusa (`UNKNOWN (DENY)`); lendo 404 como método aceito, a lista de `id` ganha três `DANGEROUS_HTTP_METHOD` |
 | 27 | SCORE-01 (P0) | ✅ `LaudoStubsTest` (2026-12-16), aprovado na primeira rodada; verde. Vermelho visto em três cópias do Backend, cada uma num passo: sem o piso, o 3 (MEDIUM); piso para qualquer HIGH, o 4 (`limpo-mock` HIGH); nota 40, o 2 |
 | 28 | SCAN-02 | ✅ `LaudoStubsTest` (2026-12-16), aprovado na primeira rodada; verde em 55 s. Vermelho visto em duas cópias do Backend: módulo marcado como `OK`, falha o `HTTP_FETCH`; erro dos headers descartado, falha o `headers.error`. Lateral: BUG-24 (P3, aberto) |
-| **29** | **AUTH-04 (Cypress, P0)** | 🔲 **Próximo** (ficha 29, `auth-04-replay.cy.js`). API conferida, tela lida no código: reconferir na tela antes de passar |
+| **29** | **AUTH-04 (Cypress, P0)** | **Passado ao dono em 2026-12-16**, fluxo reconferido na tela (8090). Ficha 29, `auth-04-replay.cy.js`, conta `emailAuth04Ui`. Depois de "Sair" a tela fica no Scanner; o token provisório usa a mesma chave do `localStorage`. Vermelho em três ambientes alterados (imagens na ficha). Esperando o teste do dono para revisar |
 | 30 a 33 | PAY-14 (Cypress), UI-01 e UI-02 (Selenium), DOM-02 | 🔲 Começam por decisão do dono (fichas 30 a 33) |
 
 **O que a revisão do SCAN-01 ensinou (vale para os próximos SCAN):**
@@ -1870,6 +1870,7 @@ curl http://localhost:8099/actuator/health
 > Leia o `HANDOFF.md` do `cyberaudit-qa`: as regras da §0 e a §13 (retomar aqui). Vamos
 > seguir a fila das fichas no ritmo da §13. O #25 PAY-05 do RestAssured ficou pronto em
 > 2026-12-16, e o #26 SCAN-04 também. O #27 SCORE-01 ficou pronto no
-> mesmo dia. O #28 SCAN-02 também. O próximo é o #29 AUTH-04 (ficha 29, Cypress,
-> `auth-04-replay.cy.js`): reconfira na tela e me passe o caso.
+> mesmo dia. O #28 SCAN-02 também. O #29 AUTH-04 (ficha 29, Cypress,
+> `auth-04-replay.cy.js`) foi passado no mesmo dia: se eu disser que escrevi, revise numa cópia
+> (o vermelho é nos três ambientes da ficha 29); senão, me lembre do caso.
 > Lembre: o código de teste é meu; você faz infra, revisão numa cópia e docs.

@@ -1895,12 +1895,18 @@ prova que a tela mostra a recusa em vez de travar ou entrar.
 **Passos e afirmar.**
 1. Abrir o login, e-mail e senha → tela do 2FA.
 2. Gerar o código com `cy.task('totp')` e **guardar** (alias ou variável). Digitar e
-   confirmar → dashboard. É o controle positivo: o código vale na primeira vez.
-3. Sair (ou limpar o token do `localStorage`) e fazer o login de novo → tela do 2FA.
-4. Digitar o **mesmo** código guardado → a caixa de erro mostra
-   `Código TOTP já utilizado`, e a tela do 2FA continua (o dashboard não aparece).
+   confirmar → "Histórico" visível no menu. É o controle positivo: o código vale na primeira vez.
+3. Clicar em "Sair" e fazer o login de novo → tela do 2FA.
+4. Digitar o **mesmo** código guardado e afirmar, nesta ordem: o aviso `Código TOTP já utilizado`
+   visível; o campo do código ainda visível; "Histórico" não existe.
 
 **Armadilhas.**
+- **Depois de "Sair", a tela fica no Scanner, não na Home.** O botão "Entrar ou criar conta" do
+  UI-01 não existe lá; o do cabeçalho se chama só "Entrar".
+- **O token no `localStorage` não prova que entrou.** A tela guarda o token provisório, de antes do
+  2FA, na mesma chave. Ele já existe na tela do código e continua lá depois da recusa.
+- **A ausência do "Histórico" sozinha pode dar verde falso.** O `not.exist` passa na hora, antes de a
+  resposta chegar. Por isso o aviso vem primeiro: ele só aparece com a resposta na tela.
 - **Não chame o `cy.task('totp')` de novo no passo 4.** Se a janela virou, ele devolve outro
   código, que vale. O teste entra no dashboard, e o replay não foi testado.
 - **A janela pode virar entre o passo 2 e o 4.** Não muda nada: o código guardado continua
@@ -1912,14 +1918,28 @@ prova que a tela mostra a recusa em vez de travar ou entrar.
 - Throttle do 2FA: 5 falhas → 429 por 15 min. Cada execução tem um sucesso antes da falha,
   e o sucesso zera a contagem. O login só conta falhas de senha.
 
-**Ver o vermelho.** O 8099 não tem tela própria. Para ver a asserção falhar, troque o
-passo 4 uma vez para esperar o dashboard.
+**Ver o vermelho.** O 8099 não tem tela própria. Sozinho, troque o aviso do passo 4 uma vez por outro
+texto. Na revisão, o Claude roda o spec contra três ambientes alterados (medido em 2026-12-16, com
+um spec de diagnóstico fora do repo):
+
+| O que muda | Passo 4 completo | Só o aviso | Só a ausência do "Histórico" |
+|---|---|---|---|
+| Backend aceita o código repetido | 🔴 no aviso | 🔴 | 🔴; com a resposta 800 ms mais lenta, 🟢 falso |
+| Tela engole o aviso | 🔴 no aviso | 🔴 | 🟢 falso |
+| Tela mostra o aviso e volta para o login | 🔴 no campo do código | 🟢 falso | 🟢 falso |
+
+Imagens: `env-backend-auth04replay`, `fe-auth04-normal`, `fe-auth04-semaviso` e
+`fe-auth04-voltalogin`.
 
 **Conferido em 2026-11-26** (API, conta nova): login → `requires2fa` true, métodos
 `["TOTP"]`; código N → 200 com token; login de novo, o mesmo N → 422, `message` "Código TOTP
 já utilizado. Aguarde o próximo código no aplicativo.". **Tela conferida no código**
 (`App.tsx`, `handle2faSubmit` mostra a `message` do backend na caixa de erro e não sai da
-tela do 2FA). Confiro na tela no dia em que passar o caso.
+tela do 2FA).
+
+**Conferido na tela em 2026-12-16** (8090 + 18081): primeiro código → 200, menu com "Histórico" e
+"Sair"; "Sair" → Scanner com "Entrar"; mesmo código → 422, aviso "Código TOTP já utilizado. Aguarde o
+próximo código no aplicativo.", o campo continua com o código digitado. Uns 5 s no total.
 
 ---
 
