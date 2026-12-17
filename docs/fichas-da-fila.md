@@ -131,7 +131,7 @@ ferramenta, três casos liberados pelo BUG-03 que nunca ganharam ficha, e o DOM-
 | 27 | SCORE-01 | P0 | RestAssured · `LaudoStubsTest` | Stub novo `critico-mock`, com o `limpo-mock` de controle. |
 | 28 | SCAN-02 | P1 | RestAssured · `LaudoStubsTest` | Stub novo `lento-mock`. Um scan de ~55 s. |
 | 29 | AUTH-04 | P0 | Cypress · `auth-04-replay.cy.js` (nova) | Login real pela tela, conta nova `qa-auth04-ui`. Depois do AUTH-04 da API (caso 6). |
-| 30 | PAY-14 | P1 | Cypress → **decisão** | Bate na mesma parede do PAY-12. Proposta: fechar como coberto por API. |
+| 30 | PAY-14 | P1 | Cypress → **decidido: API + manual** (2026-12-17) | Bate na mesma parede do PAY-12. Fechado como coberto por API, com roteiro manual. |
 | 31 | UI-01 | P1 | Selenium → **começa pela Fase 5** | Selenium nunca foi montado: decisões e scaffold antes do caso. |
 | 32 | UI-02 | P1 | Selenium | Depois do 31 e da correção do UI-02 no Cypress. |
 | 33 | DOM-02 | P1 | **decisão** (manual × automatizado) | Caso novo, pedido em 2026-10-28. O automatizado pede HTTPS confiável no ambiente. |
@@ -1961,6 +1961,9 @@ paga".
 **Proposta:** fechar o PAY-14 na tela como "coberto por API + manual", igual ao PAY-12, com
 o motivo na matriz. Alternativa: um teste só da validação de CPF parcial (curto, sem MP).
 A decisão é do dono.
+
+**Decisão do dono (2026-12-17): API + manual.** Registrado na matriz, com o roteiro manual (o do
+PAY-12, com o CPF em branco) na nota de 2026-12-17 de `casos-de-teste.md`.
 
 ---
 

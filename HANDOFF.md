@@ -1,6 +1,6 @@
 # HANDOFF — cyberaudit-qa (para colar no próximo chat)
 
-> **Retomar pela §13 (2026-11-24):** estado atual, próximo caso (PAY-14, decisão do dono), como o chat
+> **Retomar pela §13 (2026-11-24):** estado atual, próximo caso (UI-01 no Selenium, decisões da Fase 5), como o chat
 > trabalha e a primeira mensagem sugerida. As seções 1 a 12 são histórico.
 
 Atualizado em 2026-10-03, porque a janela de contexto do chat anterior encheu.
@@ -1507,8 +1507,9 @@ o que a matriz pedia e as fichas não cobriam, no fim da fila e antes do Playwri
 | 27 | SCORE-01 (P0) | ✅ `LaudoStubsTest` (2026-12-16), aprovado na primeira rodada; verde. Vermelho visto em três cópias do Backend, cada uma num passo: sem o piso, o 3 (MEDIUM); piso para qualquer HIGH, o 4 (`limpo-mock` HIGH); nota 40, o 2 |
 | 28 | SCAN-02 | ✅ `LaudoStubsTest` (2026-12-16), aprovado na primeira rodada; verde em 55 s. Vermelho visto em duas cópias do Backend: módulo marcado como `OK`, falha o `HTTP_FETCH`; erro dos headers descartado, falha o `headers.error`. Lateral: BUG-24 (P3, aberto) |
 | 29 | AUTH-04 (Cypress, P0) | ✅ `auth-04-replay.cy.js` (2026-12-17), duas rodadas: na primeira faltava clicar em "Entrar" depois da senha, e o teste ficava vermelho até no ambiente certo. Verde duas vezes; vermelho nos três ambientes alterados, cada um no passo esperado, e nas três inversões |
-| **30** | **PAY-14 (Cypress)** | 🔲 **Próximo: decisão do dono** (ficha 30). Proposta: fechar na tela como "API + manual", igual ao PAY-12; alternativa, só a validação de CPF parcial |
-| 31 a 33 | UI-01 e UI-02 (Selenium), DOM-02 | 🔲 Começam por decisão do dono (fichas 31 a 33) |
+| 30 | PAY-14 (Cypress) | ⚠️ Decisão do dono (2026-12-17): coberto por API + manual, igual ao PAY-12. Roteiro manual na nota de 2026-12-17 da matriz |
+| **31** | **UI-01 (Selenium)** | 🔲 **Próximo: decisões da Fase 5** (ficha 31): fazer ou não, linguagem, driver. Se for fazer, eu monto o scaffold e a conta |
+| 32 e 33 | UI-02 (Selenium), DOM-02 | 🔲 Fichas 32 e 33 (o 33 começa por decisão do dono) |
 
 **O que a revisão do SCAN-01 ensinou (vale para os próximos SCAN):**
 - **Mande o esquema da ficha.** Com `https://juice-shop:3000/` o teste ficava verde mesmo assim:
@@ -1882,6 +1883,6 @@ curl http://localhost:8099/actuator/health
 > seguir a fila das fichas no ritmo da §13. O #25 PAY-05 do RestAssured ficou pronto em
 > 2026-12-16, e o #26 SCAN-04 também. O #27 SCORE-01 ficou pronto no
 > mesmo dia. O #28 SCAN-02 também. O #29 AUTH-04 do Cypress ficou pronto em
-> 2026-12-17. O próximo é o #30 PAY-14 (ficha 30), que começa por uma decisão minha: me mostre
-> a proposta da ficha e as opções.
+> 2026-12-17. O #30 PAY-14 foi decidido no mesmo dia: API + manual. O próximo é o #31
+> UI-01 no Selenium (ficha 31), que começa pelas decisões da Fase 5: me mostre as opções.
 > Lembre: o código de teste é meu; você faz infra, revisão numa cópia e docs.

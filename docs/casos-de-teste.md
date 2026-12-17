@@ -114,7 +114,7 @@ ambiente de teste local (nunca contra produção — Regra 1).
 | PAY-11 | Interface | Fluxo completo Pix na tela: QR aparece, copia-e-cola funciona, polling detecta confirmação | Tela mostra "plano ativo" sem reload manual | Cypress | P1 | ✅ Passou — Cypress (2026-10-26; conta dedicada qa-pay-11 + resetFree, webhook simulado via signMpWebhook, sucesso = card Pro vira "Cancelar assinatura"; idempotente no re-run) |
 | PAY-12 | Interface | Fluxo completo cartão na tela: Secure Fields do MP carregam, submit gera token, checkout confirma | Tela mostra "plano ativo" | Cypress / Manual | P1 | ⚠️ Coberto por API (PAY-01/02/14) + verificação manual — E2E no Cypress inviável (Secure Fields em iframe cross-origin + tokenização no MP real); decisão 2026-10-26 (ver nota) |
 | PAY-13 | Pagamento | Checkout Pix com CPF de 11 dígitos mas dígito verificador inválido | 400 (`CpfUtil` rejeita desde 2026-09-29) | RestAssured | P1 | ✅ Passou — RestAssured (2026-10-16; "dígito verificador não confere") |
-| PAY-14 | Pagamento | Checkout cartão sem CPF nenhum (cliente estrangeiro) | 200/token gerado — CPF é opcional desde 2026-09-30, backend nunca recebeu CPF nesse fluxo | RestAssured, Cypress | P1 | ⚠️ Parcial — RestAssured ✅ (2026-10-16, conta qa-pay-nocpf); Cypress pendente — Cypress na ficha 30: mesma parede do PAY-12 (Secure Fields + SDK do MP real), proposta de fechar como coberto por API; decisão do dono. |
+| PAY-14 | Pagamento | Checkout cartão sem CPF nenhum (cliente estrangeiro) | 200/token gerado — CPF é opcional desde 2026-09-30, backend nunca recebeu CPF nesse fluxo | RestAssured, Cypress | P1 | ⚠️ Coberto por API + verificação manual — RestAssured ✅ (2026-10-16, conta qa-pay-nocpf). Na tela, Cypress inviável pelo mesmo motivo do PAY-12 (Secure Fields em iframe cross-origin + tokenização no MP real); decisão do dono em 2026-12-17 (ver nota). |
 | PAY-15 | Pagamento | `GET /billing/subscription` com um Pix AUTHORIZED mais antigo e um Pix PENDING mais novo na mesma conta | Devolve o AUTHORIZED, não o mais recente por data — regressão do bug corrigido em 2026-09-30 (`currentSubscription()`) | RestAssured | P0 | ✅ Passou — RestAssured (2026-10-20; cenário semeado, GET devolve AUTHORIZED) |
 
 ## Notas de status (2026-09-30)
@@ -657,3 +657,21 @@ demoram mais que o timeout da sonda saem como "não encontrado", e o módulo fic
 Outro achado lateral, de 2026-12-16, ao reconferir o SCAN-02: BUG-24 (P3, aberto,
 `bugs/BUG-24-erro-da-busca-so-em-portugues.md`). O motivo da falha da busca (`headers.error`)
 sai em português no laudo em inglês.
+
+## 2026-12-17 — PAY-14 na tela: coberto por API + manual
+
+Decisão do dono (2026-12-17), igual à do PAY-12 (2026-10-26): o PAY-14 não ganha teste de tela.
+O número e o CVV ficam nos Secure Fields do Mercado Pago, em iframe de outro domínio, e o token
+sai do SDK do MP de verdade. A alternativa de testar só o aviso de CPF incompleto
+(`checkout.cpfInvalido`) foi descartada: prova a validação do formulário, não o "sem CPF paga".
+
+**Cobertura efetiva:** o RestAssured (✅, conta `qa-pay-nocpf`) prova que o checkout de cartão
+sem CPF é aceito. Lido no `App.tsx` (`CardCheckoutPanel`): o CPF nunca vai ao Backend. O
+`POST /billing/checkout/card` leva só `plan` e `cardTokenId`. O CPF só entra na tokenização
+do MP, e em branco ela sai sem `identification`.
+
+**Roteiro manual:** o do PAY-12 (nota de 2026-10-26), com a mesma exigência da chave sandbox
+(`TEST-…`) no build. No passo 4, deixe o campo "CPF (opcional)" em branco. Antes de pagar, abra
+as DevTools na aba Network: o pedido de token ao Mercado Pago (`card_tokens`) não leva
+`identification`. O fim é o mesmo: plano ativo. Registrar print. Nunca com cartão real nem com
+chave de produção (Regra 1).
