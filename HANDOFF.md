@@ -1,6 +1,6 @@
 # HANDOFF — cyberaudit-qa (para colar no próximo chat)
 
-> **Retomar pela §13 (2026-11-24):** estado atual, próximo caso (AUTH-04, Cypress), como o chat
+> **Retomar pela §13 (2026-11-24):** estado atual, próximo caso (PAY-14, decisão do dono), como o chat
 > trabalha e a primeira mensagem sugerida. As seções 1 a 12 são histórico.
 
 Atualizado em 2026-10-03, porque a janela de contexto do chat anterior encheu.
@@ -1462,6 +1462,7 @@ não mudam: miram a porta de dentro do container, que continua 8081.
     **rodada inteira em 2026-12-16, 91 / 0 / 0 em 10 min.** Com o SCORE-01 (um teste), 92:
     **rodada inteira em 2026-12-16, 92 / 0 / 0 em 9 min.** Com o SCAN-02 (um teste), 93:
     **rodada inteira em 2026-12-16, 93 / 0 / 0 em 10 min.**
+  - **Cypress inteiro em 2026-12-17, com o AUTH-04:** 8 specs, 12 testes, 11 verdes em 1 min 52 s. O vermelho é o UI-02 commitado, o mesmo de antes (estoura os 60 s no `/100`; ver "Correções pendentes").
   - **Suíte inteira rodada em 2026-12-08, já na porta 18081: 77 testes, 0 falhas, 0 pulados**,
     em 5 min. O Cypress, menos o UI-02: 10 de 10 verdes em 20 s.
   - **O verde do PLAN-02 na suíte é emprestado.** O Surefire roda as classes em ordem
@@ -1505,8 +1506,9 @@ o que a matriz pedia e as fichas não cobriam, no fim da fila e antes do Playwri
 | 26 | SCAN-04 | ✅ `LaudoStubsTest` (2026-12-16), aprovado na primeira rodada; verde. Vermelho visto em duas cópias do Backend: sem reconhecer `DENY`, só a asserção do header acusa (`UNKNOWN (DENY)`); lendo 404 como método aceito, a lista de `id` ganha três `DANGEROUS_HTTP_METHOD` |
 | 27 | SCORE-01 (P0) | ✅ `LaudoStubsTest` (2026-12-16), aprovado na primeira rodada; verde. Vermelho visto em três cópias do Backend, cada uma num passo: sem o piso, o 3 (MEDIUM); piso para qualquer HIGH, o 4 (`limpo-mock` HIGH); nota 40, o 2 |
 | 28 | SCAN-02 | ✅ `LaudoStubsTest` (2026-12-16), aprovado na primeira rodada; verde em 55 s. Vermelho visto em duas cópias do Backend: módulo marcado como `OK`, falha o `HTTP_FETCH`; erro dos headers descartado, falha o `headers.error`. Lateral: BUG-24 (P3, aberto) |
-| **29** | **AUTH-04 (Cypress, P0)** | **Passado ao dono em 2026-12-16**, fluxo reconferido na tela (8090). Ficha 29, `auth-04-replay.cy.js`, conta `emailAuth04Ui`. Depois de "Sair" a tela fica no Scanner; o token provisório usa a mesma chave do `localStorage`. Vermelho em três ambientes alterados (imagens na ficha). Esperando o teste do dono para revisar |
-| 30 a 33 | PAY-14 (Cypress), UI-01 e UI-02 (Selenium), DOM-02 | 🔲 Começam por decisão do dono (fichas 30 a 33) |
+| 29 | AUTH-04 (Cypress, P0) | ✅ `auth-04-replay.cy.js` (2026-12-17), duas rodadas: na primeira faltava clicar em "Entrar" depois da senha, e o teste ficava vermelho até no ambiente certo. Verde duas vezes; vermelho nos três ambientes alterados, cada um no passo esperado, e nas três inversões |
+| **30** | **PAY-14 (Cypress)** | 🔲 **Próximo: decisão do dono** (ficha 30). Proposta: fechar na tela como "API + manual", igual ao PAY-12; alternativa, só a validação de CPF parcial |
+| 31 a 33 | UI-01 e UI-02 (Selenium), DOM-02 | 🔲 Começam por decisão do dono (fichas 31 a 33) |
 
 **O que a revisão do SCAN-01 ensinou (vale para os próximos SCAN):**
 - **Mande o esquema da ficha.** Com `https://juice-shop:3000/` o teste ficava verde mesmo assim:
@@ -1772,6 +1774,15 @@ o que a matriz pedia e as fichas não cobriam, no fim da fila e antes do Playwri
   quando o Certificate Transparency falha, e isso muda de uma rodada para outra. Afirmar o nome do
   módulo no mesmo item (`allOf`) tira o sorteio.
 
+**O que a revisão do AUTH-04 na tela ensinou (2026-12-17), duas rodadas:**
+- **Rode o spec sozinho antes de pedir a revisão.** Na primeira rodada faltava o clique em "Entrar"
+  depois da senha, e o teste parava antes do 2FA até no ambiente certo.
+- **Clique no botão de dentro do formulário.** A tela tem três "Entrar": a aba, o botão do
+  formulário e, depois de "Sair", o do cabeçalho. O `within` no `form` resolve.
+- **Na tela, cada asserção pega um defeito diferente.** O aviso pega o Backend que aceita o código e
+  a tela que esconde o aviso; o campo do código pega a tela que volta para o login. Só a ausência
+  do "Histórico" não pega nenhum dos três com certeza.
+
 **Depois da fila:** Fase 7, Playwright. O plano está em `docs/handoff-playwright.md`, na pasta
 `playwright/`, e começa pela Etapa P0 (decisões).
 
@@ -1870,7 +1881,7 @@ curl http://localhost:8099/actuator/health
 > Leia o `HANDOFF.md` do `cyberaudit-qa`: as regras da §0 e a §13 (retomar aqui). Vamos
 > seguir a fila das fichas no ritmo da §13. O #25 PAY-05 do RestAssured ficou pronto em
 > 2026-12-16, e o #26 SCAN-04 também. O #27 SCORE-01 ficou pronto no
-> mesmo dia. O #28 SCAN-02 também. O #29 AUTH-04 (ficha 29, Cypress,
-> `auth-04-replay.cy.js`) foi passado no mesmo dia: se eu disser que escrevi, revise numa cópia
-> (o vermelho é nos três ambientes da ficha 29); senão, me lembre do caso.
+> mesmo dia. O #28 SCAN-02 também. O #29 AUTH-04 do Cypress ficou pronto em
+> 2026-12-17. O próximo é o #30 PAY-14 (ficha 30), que começa por uma decisão minha: me mostre
+> a proposta da ficha e as opções.
 > Lembre: o código de teste é meu; você faz infra, revisão numa cópia e docs.
