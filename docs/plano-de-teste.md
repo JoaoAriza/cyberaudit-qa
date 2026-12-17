@@ -8,7 +8,7 @@ a matriz completa e `docs/template-bug.md` para o formato de bug report.
 ## Objetivo
 
 Entregar um repositório público `cyberaudit-qa` que prove, com código executável e
-CI verde, domínio de Postman/Newman, RestAssured, Cypress e Selenium sobre um
+CI verde, domínio de Postman/Newman, RestAssured e Cypress sobre um
 sistema real em produção (o próprio CyberAudit).
 
 O que o recrutador precisa encontrar no repositório:
@@ -86,6 +86,9 @@ JavaScript.
 
 Selenium fica por último porque duplica a cobertura do Cypress — só vale se as
 vagas-alvo pedirem Selenium.
+
+**Decisão do dono (2026-12-17): a Fase 5 fica fora.** O Cypress cobre os fluxos de tela, e o
+Playwright (Fase 7, `handoff-playwright.md`) porta os mesmos casos.
 
 **Status em 2026-10-03** (detalhes e armadilhas aprendidas em `../HANDOFF.md`):
 

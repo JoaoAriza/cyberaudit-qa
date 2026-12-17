@@ -1,6 +1,6 @@
 # HANDOFF — cyberaudit-qa (para colar no próximo chat)
 
-> **Retomar pela §13 (2026-11-24):** estado atual, próximo caso (UI-01 no Selenium, decisões da Fase 5), como o chat
+> **Retomar pela §13 (2026-11-24):** estado atual, próximo passo (fila do bloco 2 fechada; UI-02 corrigido; próximo: PLAN-02), como o chat
 > trabalha e a primeira mensagem sugerida. As seções 1 a 12 são histórico.
 
 Atualizado em 2026-10-03, porque a janela de contexto do chat anterior encheu.
@@ -1463,6 +1463,8 @@ não mudam: miram a porta de dentro do container, que continua 8081.
     **rodada inteira em 2026-12-16, 92 / 0 / 0 em 9 min.** Com o SCAN-02 (um teste), 93:
     **rodada inteira em 2026-12-16, 93 / 0 / 0 em 10 min.**
   - **Cypress inteiro em 2026-12-17, com o AUTH-04:** 8 specs, 12 testes, 11 verdes em 1 min 52 s. O vermelho é o UI-02 commitado, o mesmo de antes (estoura os 60 s no `/100`; ver "Correções pendentes").
+  - **Cypress inteiro em 2026-12-17, com o UI-02 corrigido:** 8 specs, 12 de 12 verdes em 45 s. É a
+    primeira rodada toda verde do Cypress.
   - **Suíte inteira rodada em 2026-12-08, já na porta 18081: 77 testes, 0 falhas, 0 pulados**,
     em 5 min. O Cypress, menos o UI-02: 10 de 10 verdes em 20 s.
   - **O verde do PLAN-02 na suíte é emprestado.** O Surefire roda as classes em ordem
@@ -1508,8 +1510,11 @@ o que a matriz pedia e as fichas não cobriam, no fim da fila e antes do Playwri
 | 28 | SCAN-02 | ✅ `LaudoStubsTest` (2026-12-16), aprovado na primeira rodada; verde em 55 s. Vermelho visto em duas cópias do Backend: módulo marcado como `OK`, falha o `HTTP_FETCH`; erro dos headers descartado, falha o `headers.error`. Lateral: BUG-24 (P3, aberto) |
 | 29 | AUTH-04 (Cypress, P0) | ✅ `auth-04-replay.cy.js` (2026-12-17), duas rodadas: na primeira faltava clicar em "Entrar" depois da senha, e o teste ficava vermelho até no ambiente certo. Verde duas vezes; vermelho nos três ambientes alterados, cada um no passo esperado, e nas três inversões |
 | 30 | PAY-14 (Cypress) | ⚠️ Decisão do dono (2026-12-17): coberto por API + manual, igual ao PAY-12. Roteiro manual na nota de 2026-12-17 da matriz |
-| **31** | **UI-01 (Selenium)** | 🔲 **Próximo: decisões da Fase 5** (ficha 31): fazer ou não, linguagem, driver. Se for fazer, eu monto o scaffold e a conta |
-| 32 e 33 | UI-02 (Selenium), DOM-02 | 🔲 Fichas 32 e 33 (o 33 começa por decisão do dono) |
+| 31 e 32 | UI-01 e UI-02 (Selenium) | Decisão do dono (2026-12-17): **Selenium fora do escopo**. O UI-01 fica ✅ com o Cypress; do UI-02 resta só a correção do Cypress |
+| 33 | DOM-02 | ✅ Manual (2026-12-17): rodado pelo dono na conta PRO dele, host `www.cyberauditapp.com`, conta fora da lista da equipe; os oito passos do roteiro deram o esperado. Sem prints. O automatizado fica para depois (HTTPS confiável no ambiente) |
+
+**Fila do bloco 2 fechada em 2026-12-17.** O que vem depois, nesta ordem: a correção pendente do dono (PLAN-02; o UI-02 ficou ✅ em 2026-12-17); o fix do BUG-23 (decisão de
+2026-11-26); a Fase 7, Playwright. O BUG-24 (P3) está aberto, sem data.
 
 **O que a revisão do SCAN-01 ensinou (vale para os próximos SCAN):**
 - **Mande o esquema da ficha.** Com `https://juice-shop:3000/` o teste ficava verde mesmo assim:
@@ -1784,13 +1789,23 @@ o que a matriz pedia e as fichas não cobriam, no fim da fila e antes do Playwri
   a tela que esconde o aviso; o campo do código pega a tela que volta para o login. Só a ausência
   do "Histórico" não pega nenhum dos três com certeza.
 
+**O que a revisão do UI-02 ensinou (2026-12-17), três rodadas:**
+- **Ver o nome na tela não prova o registro.** Quando o dado já existe de rodadas anteriores (51
+  scans do `wiremock` no `qa-pro`), a prova é algo que muda com esta execução: aqui, a hora do
+  "Último scan".
+- **Cada metade da afirmação pega um defeito.** O `url` da requisição pega a tela que muda o alvo;
+  a hora pega o Backend que não grava. Uma sem a outra deixou passar um dos dois.
+- **Erro de JavaScript aparece na primeira execução.** `toLocalDateString`, o método de data
+  usado para a hora e o `${...}` entre aspas simples apareceriam rodando o spec sozinho uma vez.
+  A mensagem no `expect` mostrou o defeito da rodada 2 sem precisar de diagnóstico.
+
 **Depois da fila:** Fase 7, Playwright. O plano está em `docs/handoff-playwright.md`, na pasta
 `playwright/`, e começa pela Etapa P0 (decisões).
 
 ### Correções pendentes nos testes já escritos (do dono)
 
 Os detalhes estão no fim de `docs/fichas-da-fila.md`.
-- **UI-02** (⚠️, verde falso): o campo abre com "github.com" e o `.type()` acrescenta ao
+- **UI-02** ✅ **corrigido em 2026-12-17** (era ⚠️, verde falso). Histórico: o campo abre com "github.com" e o `.type()` acrescenta ao
   texto. Falta `.clear()` e afirmar o host exato.
   Pela revisão do UI-04 (2026-11-28), o UI-02 também digita logo depois do `visit` e pode
   pegar o campo da Home antes da troca para o Scanner: falta esperar o Scanner (botão PDF)
@@ -1802,6 +1817,17 @@ Os detalhes estão no fim de `docs/fichas-da-fila.md`.
   Histórico não prova o registro deste scan:** a tela lista o último scan por domínio (23
   domínios) e o card "wiremock" já estava lá de execuções anteriores. Para provar, falta
   algo que mude com este scan (a data do "Último scan", ou o histórico do domínio).
+  **Correção passada em 2026-12-17** (fim de `fichas-da-fila.md`): esperar o botão PDF, afirmar
+  o `url` da requisição interceptada e a hora do "Último scan" no card do host exato `wiremock`.
+  O spec local do dono (com `.clear()`, sem a espera) falhou 3 de 3 no ambiente bom. Os
+  ambientes alterados para a revisão são o 8091 (Backend que não grava o Histórico) e o 8092
+  (tela que manda o alvo sem o caminho), em `compose-ui02.yml` no scratchpad.
+  **Rodada 1 da revisão (2026-12-17): vermelho** por três erros na função que formata a hora
+  (`toLocalDateString`, a hora com o método de data, e `'${...}'` entre aspas simples). Numa
+  cópia com as três correções, tudo passou: verde no bom, vermelho no 8091 e no 8092, e três
+  inversões vermelhas. **Rodada 2: vermelho**, porque a hora ainda usa `toLocaleDateString`;
+  é a única linha diferente da cópia que passou. **Rodada 3: ✅** (verde 2 de 2, vermelho no 8091
+  e no 8092, três inversões vermelhas; Cypress inteiro 12 de 12).
 - **PLAN-02** (⚠️): toma 429 na 6ª chamada, pelo rate limit do BUG-20. Falta tratar o 429
   como "espere e repita". Na suíte inteira ele sai verde só porque o PLAN-04 roda antes e
   gasta a cota (2026-12-08): para ver o vermelho, rode a classe sozinha com o backend reiniciado.
@@ -1883,6 +1909,8 @@ curl http://localhost:8099/actuator/health
 > seguir a fila das fichas no ritmo da §13. O #25 PAY-05 do RestAssured ficou pronto em
 > 2026-12-16, e o #26 SCAN-04 também. O #27 SCORE-01 ficou pronto no
 > mesmo dia. O #28 SCAN-02 também. O #29 AUTH-04 do Cypress ficou pronto em
-> 2026-12-17. O #30 PAY-14 foi decidido no mesmo dia: API + manual. O próximo é o #31
-> UI-01 no Selenium (ficha 31), que começa pelas decisões da Fase 5: me mostre as opções.
+> 2026-12-17. O #30 PAY-14 foi decidido no mesmo dia: API + manual. O Selenium (#31 e #32) ficou fora por
+> decisão minha. O #33 DOM-02 foi rodado manual e passou. A fila
+> acabou. O UI-02 corrigido ficou ✅ no mesmo dia. Agora: passe a
+> correção do PLAN-02; depois vem o fix do BUG-23, antes do Playwright.
 > Lembre: o código de teste é meu; você faz infra, revisão numa cópia e docs.

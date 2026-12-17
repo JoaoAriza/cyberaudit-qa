@@ -132,9 +132,9 @@ ferramenta, três casos liberados pelo BUG-03 que nunca ganharam ficha, e o DOM-
 | 28 | SCAN-02 | P1 | RestAssured · `LaudoStubsTest` | Stub novo `lento-mock`. Um scan de ~55 s. |
 | 29 | AUTH-04 | P0 | Cypress · `auth-04-replay.cy.js` (nova) | Login real pela tela, conta nova `qa-auth04-ui`. Depois do AUTH-04 da API (caso 6). |
 | 30 | PAY-14 | P1 | Cypress → **decidido: API + manual** (2026-12-17) | Bate na mesma parede do PAY-12. Fechado como coberto por API, com roteiro manual. |
-| 31 | UI-01 | P1 | Selenium → **começa pela Fase 5** | Selenium nunca foi montado: decisões e scaffold antes do caso. |
-| 32 | UI-02 | P1 | Selenium | Depois do 31 e da correção do UI-02 no Cypress. |
-| 33 | DOM-02 | P1 | **decisão** (manual × automatizado) | Caso novo, pedido em 2026-10-28. O automatizado pede HTTPS confiável no ambiente. |
+| 31 | UI-01 | P1 | Selenium → **fora do escopo** (decisão do dono, 2026-12-17) | O Cypress já cobre; o Playwright (Fase 7) porta o caso. |
+| 32 | UI-02 | P1 | Selenium → **fora do escopo** (decisão do dono, 2026-12-17) | Falta só a correção do UI-02 no Cypress. |
+| 33 | DOM-02 | P1 | **decidido: manual primeiro** (2026-12-17) | Caso novo, pedido em 2026-10-28. Roteiro na matriz; o automatizado pede HTTPS confiável no ambiente. |
 
 ---
 
@@ -1987,6 +1987,9 @@ foi marcada como "opcional conforme vagas-alvo" (HANDOFF §8).
 **Conta.** Precisa de uma conta própria, pelo mesmo motivo do caso 29 (replay de TOTP entre
 suítes na CI). Eu crio no scaffold.
 
+**Decisão do dono (2026-12-17): pular o Selenium.** A Fase 5 não será feita; o UI-01 fica ✅ só
+com o Cypress. Nenhum scaffold, conta ou CI foi criado.
+
 ---
 
 ### 32. UI-02 (P1) · Selenium
@@ -1997,6 +2000,9 @@ documento), para não portar o verde falso.
 
 **Armadilha já conhecida:** o campo abre com "github.com". O `sendKeys` do Selenium também
 acrescenta no fim; precisa do `clear()` antes, como no Cypress.
+
+**Fechada sem caso (2026-12-17),** junto com a ficha 31. Do UI-02 resta só a correção do spec do
+Cypress (fim deste documento).
 
 ---
 
@@ -2028,6 +2034,13 @@ com conferência dos SCAN já escritos.
 2. **Automatizado depois**, com a infra de HTTPS acima. Fica como a última etapa do bloco,
    ou depois do Playwright.
 
+**Decisão do dono (2026-12-17): manual primeiro.** O roteiro, com oito passos, está na nota de
+2026-12-17 de `casos-de-teste.md`. Ao montá-lo, o código mostrou duas regras que a ficha não tinha:
+o redirecionamento não é seguido, e todo scan ativo relê o arquivo.
+
+**Rodado pelo dono em 2026-12-17: ✅ manual**, no `www.cyberauditapp.com`. Os oito passos deram o
+esperado; sem prints. Detalhes na nota da matriz.
+
 ---
 
 ## Revisão: o UI-02 está verde sem testar o que diz (achado 2026-11-15)
@@ -2049,6 +2062,90 @@ Achado ao montar a ficha do UI-04. **É o seu teste, não o produto.** Não mexi
   O spec como está deve falhar no `cy.contains('/100')` (linha 17), depois dos 60 s do
   timeout. É o vermelho verdadeiro, e a correção continua a mesma. Não rodei o spec. O
   aviso eu conferi na tela com `nao-existe-qa.invalid`.
+
+### Passagem da correção (2026-12-17)
+
+Medido no ambiente local (Backend `11fd610`, Frontend `a88d471`) com o `qa-pro`. O seu spec
+local já tem o `.clear()`; faltam a espera do Scanner e a prova de que o Histórico registrou
+**este** scan.
+
+**O que prova.** Um usuário logado roda pela tela o scan de `wiremock:8080/health`, vê a nota e
+encontra esse scan no Histórico.
+
+**Preparar.**
+- O login forjado fica como está (`forgeToken` e `onBeforeLoad`).
+- Depois do `visit`, espere o Scanner antes de tocar no campo:
+  `cy.contains('button', 'PDF').should('be.visible')`.
+- Antes do clique, intercepte `POST **/scan/async*` com um apelido.
+
+**Passos.**
+1. `.clear()` e `.type('wiremock:8080/health')` no campo.
+2. Guarde a hora logo antes do clique em "◈ Scan", dentro de um `cy.then()`.
+3. Clique em "◈ Scan" e espere a requisição pelo apelido.
+4. Espere o "/100" (60 s, como hoje) e guarde a hora de novo, também dentro de um `.then()`.
+5. Clique em "Histórico".
+
+**Afirmar.**
+- **O alvo:** na requisição interceptada, `request.query.url` igual a `'wiremock:8080/health'`
+  (texto exato), e o status 202. Medido: o `query` chega como
+  `{"url":"wiremock:8080/health","active":"false",…}`.
+- **O registro deste scan:** o card do host exato, `cy.contains('code', /^wiremock$/)` e, dele,
+  `.closest('button')`, contém "Último scan: " seguido de uma das duas horas guardadas, no formato
+  da tela (`dd/mm/aaaa HH:mm`). Para formatar igual, use
+  `toLocaleDateString('pt-BR', { day: '2-digit', month: '2-digit', year: 'numeric' })`, um espaço
+  e `toLocaleTimeString('pt-BR', { hour: '2-digit', minute: '2-digit' })`. Medido: deu
+  "17/12/2026 17:11", igual ao card. A tela e o teste rodam no mesmo navegador, então o fuso é o
+  mesmo, também na CI.
+
+**Armadilhas (medidas em 2026-12-17).**
+- **Sem a espera do Scanner, o seu spec atual falhou 3 de 3 no ambiente bom:** "cy.type() failed
+  because the page updated as a result of this command". É a troca da Home para o Scanner (ficha
+  14). Numa cópia com a espera do PDF, 2 de 2 verdes.
+- **"wiremock" no Histórico sempre aparece.** O `qa-pro` já tem 51 scans do `wiremock` (das
+  suítes de API), e a lista ainda tem o card antigo `github.comwiremock` (2026-11-02). Por isso o
+  `contains('wiremock')` casa com os dois cards: use o host exato. E só a hora prova que o
+  registro é deste scan.
+- **Guarde as duas horas.** Com o clique em hh:mm:54, a hora de antes deu 17:17, e o card e a hora
+  de depois, 17:18. O registro é gravado um pouco antes da nota aparecer, então também pode cair no
+  minuto de antes. Aceitar qualquer uma das duas cobre os dois casos.
+- **No Cypress, `new Date()` solto no corpo do teste roda na hora em que o teste é montado**,
+  antes do scan, porque os comandos `cy.*` só entram numa fila. Por isso as horas são guardadas
+  dentro de `.then()`.
+- **Contar as linhas não serve:** a aba "Por domínio" mostra no máximo 50 scans, e o `qa-pro` já
+  está no teto. **Comparar a nota também não:** todos os scans do `wiremock` dão 32.
+
+**Ver o vermelho.** Montei no scratchpad dois ambientes alterados; as imagens ficam para a revisão.
+
+| Ambiente | O que muda | Spec atual (`.clear()`, sem espera) | Afirmação nova |
+|---|---|---|---|
+| 8090, normal | nada | vermelho 3 de 3 ("page updated") | verde |
+| 8091, Backend que não grava o Histórico | o scan roda e dá 32, mas nada vai para o Histórico | **verde falso** (1 de 1) | vermelho na hora: card com 17:11, scan às 17:13 |
+| 8092, tela que manda o alvo sem o caminho | sai `wiremock:8080`; o card do `wiremock` é atualizado | **verde falso** (1 de 1) | vermelho no `url` |
+
+Cada metade precisa da outra: só o `url` passa no 8091, e só a hora passa no 8092.
+
+**Revisão, rodada 1 (2026-12-17): vermelho no ambiente bom, por três erros na função que formata
+a hora.** O resto do spec segue a passagem.
+1. `toLocalDateString` não existe; o nome é `toLocaleDateString`. O teste para em
+   `TypeError: date.toLocalDateString is not a function`, antes do scan.
+2. A hora também usa o método de data. Ele devolve a data junto, e a hora vira
+   "17/12/2026, 17:11". Para a hora, o método é `toLocaleTimeString`.
+3. O `return` usa aspas simples em `'${data} ${hora}'`. O `${...}` só funciona entre crases;
+   com aspas simples, a função devolve o texto "${data} ${hora}" ao pé da letra.
+
+Numa cópia com as três correções: verde 2 de 2 no 8090; vermelho no 8091 (card com 18:30, scan às
+18:31) e no 8092 (`url` `wiremock:8080`). As três inversões (o `url` esperado, o status e o host
+`github.comwiremock`) também deram vermelho. Numa delas, o scan atravessou a virada do minuto
+sozinho (18:32 antes, 18:33 depois), outra prova de que as duas horas são necessárias.
+
+**Rodada 2 (2026-12-17): vermelho.** Os erros 1 e 3 foram corrigidos. A hora continua com
+`toLocaleDateString`, e a mensagem do teste mostra o efeito: esperava "17/12/2026 17/12/2026,
+18:39", e o card tinha "17/12/2026 18:39". Agora o spec difere da cópia que passou só nessa linha.
+
+**Rodada 3 (2026-12-17): ✅.** Com a hora em `toLocaleTimeString`, o spec ficou igual à cópia que
+passou. Rodado o arquivo do dono: verde 2 de 2 no 8090; vermelho no 8091 (card com 18:43, scan às
+18:45) e no 8092 (`url` `wiremock:8080`); as três inversões, vermelhas. A suíte inteira do
+Cypress deu 8 specs, 12 de 12 verdes em 45 s.
 
 ---
 

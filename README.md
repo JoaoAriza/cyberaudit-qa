@@ -1,6 +1,6 @@
 # cyberaudit-qa
 
-Suíte de testes (Postman/Newman, RestAssured, Cypress, Selenium) contra o
+Suíte de testes (Postman/Newman, RestAssured, Cypress) contra o
 [CyberAudit](https://cyberauditapp.com), rodando num ambiente Docker local — nunca
 contra produção (ver Regra 1 em `docs/plano-de-teste.md`).
 

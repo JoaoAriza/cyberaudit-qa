@@ -61,7 +61,7 @@ Backend). Confirme o que a API retorna antes de fixar nos testes de qualquer for
 | ID | Área | Cenário | Resultado esperado | Ferramenta | Prioridade | Status |
 |---|---|---|---|---|---|---|
 | DOM-01 | Domínio | Varredura ativa em domínio não verificado | Recusada | Postman, RestAssured | P0 | ✅ Passou — RestAssured (2026-10-05) e Postman (2026-10-06) |
-| DOM-02 | Domínio | Fluxo feliz da posse: cadastrar o domínio, publicar o token em `/.well-known/cyberaudit.txt`, verificar | Domínio verificado; scan ativo liberado nele | Manual + RestAssured (a decidir) | P1 | 🔲 Caso novo (pedido em 2026-10-28, registrado em 2026-11-26) — ficha 33. A verificação busca o arquivo só por HTTPS confiável: o automatizado pede CA de teste e HTTPS no WireMock; decisão do dono entre manual primeiro e automatizado |
+| DOM-02 | Domínio | Fluxo feliz da posse: cadastrar o domínio, publicar o token em `/.well-known/cyberaudit.txt`, verificar | Domínio verificado; scan ativo e PDF liberados nele | Manual (automatizado depois) | P1 | ✅ Manual (2026-12-17, pelo dono, na conta PRO pessoal dele, host `www.cyberauditapp.com`, conta fora da lista da equipe): os oito passos do roteiro deram o esperado, incluindo os dois bloqueios do scan ativo. Sem prints (ver nota). O automatizado fica para depois: pede CA de teste e HTTPS confiável no WireMock |
 | SCAN-01 | Motor | Varredura passiva no alvo controlado | Módulos esperados com status OK | RestAssured | P0 | ✅ RestAssured (2026-11-24, `ScanMotorTest`) — BUG-03 corrigido no Backend (2026-10-29, `bugs/BUG-03-scan-http-porta-nao-padrao.md`); passivo em `http://juice-shop:3000/` → 200 e `httpStatus` 200, `moduleStatus` presente e não vazio, todo módulo `OK` fora `CERT_TRANSPARENCY` e `CVE`, que dependem de serviço externo (BUG-16, ficha 3); vermelho conferido com `juice-shop:3999` (422 `TARGET_UNREACHABLE`) |
 | SCAN-02 | Motor | Alvo com atraso forçado no WireMock | Busca da página sem resposta a tempo: `moduleStatus.HTTP_FETCH` ERROR, headers não verificados (`HEADERS_UNVERIFIED`), nota de resultado parcial | RestAssured + WireMock | P1 | ✅ RestAssured (2026-12-16, `LaudoStubsTest`, qa-pro, pt-BR, um scan de ~55 s): no `lento-mock`, 200 com `httpStatus` 0, `HTTP_FETCH` ERROR, `headers.error` com "não respondeu a tempo", `HEADERS_UNVERIFIED` MEDIUM e a nota "Resultado parcial" citando "Busca da página / headers". Vermelho conferido em duas cópias do Backend: módulo marcado como `OK` e erro dos headers descartado. Ficha 28 em `fichas-da-fila.md`. O contrato é `ERROR`, não `TIMEOUT`. Laterais abertos: BUG-23 e BUG-24 |
 | SCAN-03 | Motor | Varredura ativa: SQLi no Juice Shop, XSS refletido no stub de eco, com controle escapado | SQL injection e XSS detectados; nenhum XSS onde o valor volta escapado | RestAssured + WireMock | P0 | ✅ RestAssured (2026-11-25, `ScanAtivoJuiceShopTest`, três testes, qa-enterprise) — conexão (BUG-03) e SQLi (BUG-06) corrigidos no Backend. SQLi: `/rest/products/search?q=apple` → `url` = a pedida, `dbErrorLeakageSuspected` true, issue `DB_ERROR_LEAKAGE_SUSPECTED` HIGH. XSS: `eco-mock:8080/busca?q=apple` → `reflectedXssSuspected` true, issue `REFLECTED_XSS_SUSPECTED` HIGH. Controle: `eco-escapado-mock` → `xssProbePerformed` true, `reflectedXssSuspected` false e sem a issue. No Juice Shop o `q` não ecoa no servidor, e `false` ali está certo. Vermelho conferido: XSS apontado para o `eco-escapado-mock` (true esperado, false recebido) e controle apontado para o `eco-mock` (a issue aparece). Ficha 4 em `fichas-da-fila.md` |
@@ -86,8 +86,8 @@ Backend). Confirme o que a API retorna antes de fixar nos testes de qualquer for
 |---|---|---|---|---|---|---|
 | REP-01 | Relatório | Download do PDF por usuário Pro | `application/pdf` válido, contém os achados do scan (checar com PDFBox) | RestAssured | P1 | ✅ Passou — RestAssured (2026-10-26; qa-enterprise → `GET /scan/report/pdf` → 200 `application/pdf`, magic `%PDF`, PDFBox confirma alvo + achados. Ator é enterprise, não qa-pro: PRO pessoal é verified-only e não tem domínio verificado. PDFBox 2.0.31 no pom) |
 | REP-02 | Relatório | Achado conhecido no resultado do scan → mapeado para a norma | Mapeamento LGPD/ISO 27001 presente no `compliance` do `GET /scan` (NÃO no PDF — verificado 2026-10-26, o laudo exportável não traz o mapeamento) | RestAssured | P2 | ✅ Passou — RestAssured (2026-10-26; `GET /scan` → `compliance.lgpdItems`/`isoItems` presentes, achado conhecido mapeado: Art. 46 FAIL + A.8.24 FAIL). Escopo corrigido (estava "no PDF"; o mapeamento é na API) |
-| UI-01 | Interface | Login completo com 2FA | Chega ao dashboard | Cypress, Selenium | P1 | ⚠️ Parcial — Cypress ✅ (2026-10-21; login + TOTP via cy.task → dashboard); Selenium pendente — Selenium na ficha 31: a Fase 5 começa por decisões e scaffold. |
-| UI-02 | Interface | Iniciar scan, acompanhar e ver no histórico | Resultado e nota exibidos | Cypress, Selenium | P1 | ⚠️ Parcial — Cypress **verde falso** (revisão 2026-11-15): o campo abre com "github.com", o `.type()` digita no fim e o scan vai para `github.comwiremock:8080/health`; passa porque host inexistente ganha nota (BUG-16) e `contains('wiremock')` casa com o host torto. Correção do spec é do dono (`fichas-da-fila.md`, fim). Com o fix do BUG-16 (2026-11-22), o host torto leva 422 e a tela não mostra nota: o spec como está fica vermelho no `contains('/100')` (confirmado em 2026-11-28: POST 422 e timeout de 60 s). O `contains('wiremock')` do Histórico também não prova o registro: o card do domínio já existia de execuções anteriores. Selenium pendente: ficha 32, depois do UI-01 em Selenium e da correção do Cypress. |
+| UI-01 | Interface | Login completo com 2FA | Chega ao dashboard | Cypress | P1 | ✅ Cypress (2026-10-21; login + TOTP via cy.task → dashboard). Selenium fora do escopo por decisão do dono (2026-12-17, ver nota). |
+| UI-02 | Interface | Iniciar scan, acompanhar e ver no histórico | Resultado e nota exibidos | Cypress | P1 | ✅ Cypress (2026-12-17, corrigido pelo dono em três rodadas; ver nota): espera o Scanner, confere o alvo enviado (`wiremock:8080/health`) e a hora do "Último scan" no card do host exato. Antes era verde falso (revisão 2026-11-15). Selenium fora do escopo (decisão do dono, 2026-12-17) |
 | UI-03 | Interface | Criar, editar e remover agendamento recorrente | Alterações persistem após recarregar | Cypress | P2 | ✅ Passou — Cypress (2026-10-23; criar → pausar → persistir no reload → remover; host único idempotente) |
 | UI-04 | Interface | Scan passivo de `quarantine-pct50.dns-mock.test` (DMARC `p=quarantine; pct=50` no DNS falso) e abrir o módulo Reconnaissance | Card DMARC mostra `p=quarantine; pct=50` — a política do registro, não o nível | Cypress | P2 | ✅ Cypress (2026-11-28, `ui-04-dmarc.cy.js`, qa-pro com token forjado) — BUG-15 corrigido no Frontend (2026-11-14, `bugs/BUG-15-textos-do-laudo.md`). Espera o Scanner (botão PDF) antes do campo, `.clear()`, `url` da requisição decodificado e comparado inteiro, e o valor do card (`.next()` do título "DMARC") com `have.text`. Vermelho conferido: `pct=100` no card e o campo sem `.clear()`. Três rodadas de revisão: login com chave e e-mail errados, clique em "Scanner", corrida Home → Scanner no `.type()`, `.contains()` por pedaço e `have.text` sobre título e valor juntos |
 
@@ -675,3 +675,99 @@ do MP, e em branco ela sai sem `identification`.
 as DevTools na aba Network: o pedido de token ao Mercado Pago (`card_tokens`) não leva
 `identification`. O fim é o mesmo: plano ativo. Registrar print. Nunca com cartão real nem com
 chave de produção (Regra 1).
+
+## 2026-12-17 — Selenium (Fase 5) fora do escopo
+
+Decisão do dono (2026-12-17): a Fase 5 não será feita. O Selenium repetiria nos mesmos casos o
+que o Cypress já cobre, e o Playwright (Fase 7) também vai portar o UI-01 e o UI-02. Três
+ferramentas de tela nos mesmos fluxos seria muito para manter.
+
+Efeito na matriz: o UI-01 fica ✅ só com o Cypress. O UI-02 continua ⚠️, agora só pela correção
+pendente do spec do Cypress. As fichas 31 e 32 ficam fechadas sem caso. A fila do bloco 2 termina
+no DOM-02 (ficha 33).
+
+## 2026-12-17 — DOM-02: manual primeiro, roteiro pronto
+
+Decisão do dono (2026-12-17): o DOM-02 começa manual, na conta PRO pessoal do dono e no domínio
+dele. É o uso que o produto oferece a qualquer cliente, na conta e no domínio do próprio dono, sem
+automação (HANDOFF §9). O automatizado fica para depois: a verificação só busca o arquivo por HTTPS
+com certificado válido, e o ambiente local não tem isso.
+
+Contrato lido no Backend `11fd610` (`DomainService`, `DomainProtectionService`,
+`PlanLimitService`, `ScanOrchestrator`). A tela de Domínios foi conferida no ambiente local
+com um domínio de mentira (cadastro, os três passos e o aviso de falha); o domínio foi removido
+em seguida. A produção pode estar em outra versão: se um texto divergir, anote.
+
+**Regras que valem para o roteiro:**
+- O sistema guarda só o host: tira `https://`, caminho e maiúsculas.
+- O arquivo é buscado só em `https://<host>/.well-known/cyberaudit.txt`, com certificado válido,
+  em até 5 s. **Redirecionamento não é seguido**: se o endereço redireciona (por exemplo, do domínio
+  para o `www`), a verificação falha.
+- O conteúdo tem de ser exatamente o token (`cyberaudit-verify=` mais 32 caracteres). Espaço e
+  quebra de linha nas pontas são aceitos; qualquer outro texto, não.
+- **Todo scan ativo relê o arquivo**, além do "Verificado" da conta. Apagar o arquivo bloqueia o
+  scan ativo de novo.
+- O `www` é outro host, com outro token. A conta aceita o subdomínio pelo domínio principal, mas o
+  scan ativo do `www` pede o arquivo no próprio `www`.
+- **Conta da equipe não serve.** O e-mail que estiver em `PLATFORM_STAFF_EMAILS` (variável do
+  Backend) dispensa a prova de posse no scan ativo: os passos 3 e 8 não bloqueariam. Confira a
+  variável antes e use uma conta que não esteja nela.
+- **No `cyberauditapp.com`:** o site sai do Cloudflare Pages, a partir do `public/` do repositório
+  do Frontend, que já tem `public/.well-known/security.txt`. O arquivo vai ao lado dele, com o token
+  copiado da tela de produção (o token depende do segredo do servidor, então o do ambiente local é
+  outro).
+
+**Roteiro** (registrar print e data em cada passo marcado com 📸):
+1. Entrar na conta PRO → "Domínios" → digitar o domínio → "+ Adicionar". Esperado: o domínio com
+   ✗ e "Pendente", e os três passos: o endereço do arquivo, o conteúdo (com o botão "Copiar") e
+   "Clique em "Verificar" acima após publicar o arquivo". 📸
+2. Antes de publicar, clicar em "Verificar". Esperado: o aviso "Verificação falhou. Certifique-se
+   de que o arquivo /.well-known/cyberaudit.txt está acessível com o token correto e tente
+   novamente." O domínio continua "Pendente". 📸
+3. No Scanner, marcar "ACTIVE" e escanear o domínio. Esperado: em vez do resultado, o card
+   "VERIFICAÇÃO DE PROPRIEDADE", com o botão "Cadastrar e verificar".
+4. Publicar o arquivo com o conteúdo copiado. Abrir o endereço numa janela anônima: tem de
+   aparecer só o token, sem redirecionar. Alguns geradores de site ignoram pastas que começam com
+   ponto; se aparecer 404, é isso. Em site de página única (como o Cloudflare Pages), o arquivo que
+   falta não dá 404: aparece a página inicial do site.
+5. Em "Domínios", clicar em "Verificar". Esperado: ✓, "Verificado" e "em <data>"; o botão
+   "Verificar" e os três passos somem. 📸
+6. No Scanner, marcar "ACTIVE" e escanear o domínio de novo. Esperado: o scan roda e termina com
+   nota, sem o card de verificação. O scan ativo manda testes de ataque (XSS, erro de banco, open
+   redirect e outros) ao site: rode uma vez só, e só no seu domínio. 📸
+7. No resultado, clicar em "PDF". Esperado: o laudo baixa. No PRO pessoal, o PDF só sai para
+   domínio verificado. 📸
+8. Renomear o arquivo (ou trocar um caractere do conteúdo) e repetir o passo 6. Esperado: volta o
+   card de verificação, mesmo com "Verificado" em "Domínios". Desfazer a mudança e confirmar que o
+   scan ativo volta a rodar. 📸
+
+Se algum passo divergir do esperado, registrar com o `template-bug.md`. Depois de rodado, o DOM-02
+vai para ✅ (manual), com a data e os prints.
+
+**Rodado pelo dono em 2026-12-17: ✅.** Relato do dono:
+- arquivo publicado em `Frontend/public/.well-known/`, servido pelo Cloudflare Pages e visível no
+  navegador;
+- host cadastrado: `www.cyberauditapp.com`, porque o domínio sem `www` redireciona e a verificação
+  não segue redirecionamento;
+- o e-mail da conta está fora do `PLATFORM_STAFF_EMAILS`, então os bloqueios valem;
+- os oito passos deram o esperado: cadastro e falha antes do arquivo (1 e 2), recusa do scan ativo
+  antes de verificar (3), "Verificado" (5), scan ativo rodando (6), PDF baixado (7) e nova recusa
+  com o arquivo renomeado (8).
+
+**Sem prints:** o roteiro pedia, e eles não foram guardados. Para o portfólio, os passos 5 a 7 podem
+ser repetidos a qualquer momento para tirar os prints, sem mudar o resultado.
+
+## 2026-12-17 — UI-02 corrigido: ✅ no Cypress
+
+O spec do UI-02 era verde falso desde a revisão de 2026-11-15: o scan ia para
+`github.comwiremock:8080/health`, e o `contains('wiremock')` do Histórico casava com qualquer
+card. Corrigido pelo dono em 2026-12-17, em três rodadas de revisão (detalhes no fim de
+`fichas-da-fila.md`). Agora o teste:
+- espera o Scanner (botão PDF) antes de tocar no campo, limpa o campo e digita o alvo;
+- confere, na requisição interceptada, o alvo enviado (`wiremock:8080/health`) e o status 202;
+- espera a nota e confere, no Histórico, que o card do host exato `wiremock` mostra "Último scan"
+  com a hora deste scan (a de antes do clique ou a de depois da nota).
+
+**Vermelho medido:** num Backend que não grava o Histórico (o card ficou com a hora anterior) e numa
+tela que manda o alvo sem o caminho (`wiremock:8080`). Três inversões também deram vermelho. A
+suíte inteira do Cypress ficou 12 de 12 verde, a primeira rodada toda verde.
