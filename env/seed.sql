@@ -247,3 +247,19 @@ INSERT INTO app_users (id, name, email, password_hash, role, active, created_at,
    '$2a$12$MOSJU8sFnD8zZKGbvBgA3OdKOVfQ08BUFB/ybHUnXivlrckV36Ybe', 'OWNER', true, now(),
    'a0000000-0000-0000-0000-000000000a04', true, now(), 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP', true, false)
 ON CONFLICT (email) DO NOTHING;
+-- ── PLAN-02: conta FREE dedicada à cota diária de scans ─────────────────────────
+-- A cota (10 scans/dia) e o rate limit (5/min) do FREE ficam em memória, por conta.
+-- Na suíte, o AlvoInexistenteTest e o GateCiLimitTest (PLAN-04) rodam antes do
+-- PlanoCotaScanTest e gastam a cota da qa-free: o PLAN-02 achava o 402 na 1ª chamada e
+-- passava sem contar os 10 (verde emprestado, 2026-12-08). Com uma conta própria, a cota
+-- está cheia a cada backend novo (na CI, sempre). Mesmo password/TOTP de teste (Regra 4).
+INSERT INTO accounts (id, type, plan, display_name, full_name, created_at, require2fa) VALUES
+  ('a0000000-0000-0000-0000-00000000c07a', 'INDIVIDUAL', 'FREE', 'QA Plan02', 'QA Plan02', now(), false)
+ON CONFLICT (id) DO NOTHING;
+INSERT INTO app_users (id, name, email, password_hash, role, active, created_at,
+                       account_id, terms_accepted, terms_accepted_at,
+                       totp_secret, totp_enabled, email_otp_enabled) VALUES
+  ('b0000000-0000-0000-0000-00000000c07a', 'QA Plan02', 'qa-plan02@cyberaudit.test',
+   '$2a$12$MOSJU8sFnD8zZKGbvBgA3OdKOVfQ08BUFB/ybHUnXivlrckV36Ybe', 'OWNER', true, now(),
+   'a0000000-0000-0000-0000-00000000c07a', true, now(), 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP', true, false)
+ON CONFLICT (email) DO NOTHING;
