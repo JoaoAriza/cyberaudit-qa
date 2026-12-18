@@ -1,6 +1,6 @@
 # HANDOFF — cyberaudit-qa (para colar no próximo chat)
 
-> **Retomar pela §13 (2026-11-24):** estado atual, próximo passo (fila do bloco 2 fechada; UI-02, PLAN-02 e BUG-23 corrigidos; próximos: SCAN-17 e Playwright), como o chat
+> **Retomar pela §13 (2026-11-24):** estado atual, próximo passo (fila do bloco 2 fechada; UI-02, PLAN-02 e BUG-23 corrigidos; SCAN-17 ✅; próximo: Playwright, Etapa P0), como o chat
 > trabalha e a primeira mensagem sugerida. As seções 1 a 12 são histórico.
 
 Atualizado em 2026-10-03, porque a janela de contexto do chat anterior encheu.
@@ -1532,10 +1532,10 @@ o que a matriz pedia e as fichas não cobriam, no fim da fila e antes do Playwri
 | 30 | PAY-14 (Cypress) | ⚠️ Decisão do dono (2026-12-17): coberto por API + manual, igual ao PAY-12. Roteiro manual na nota de 2026-12-17 da matriz |
 | 31 e 32 | UI-01 e UI-02 (Selenium) | Decisão do dono (2026-12-17): **Selenium fora do escopo**. O UI-01 fica ✅ com o Cypress; do UI-02 resta só a correção do Cypress |
 | 33 | DOM-02 | ✅ Manual (2026-12-17): rodado pelo dono na conta PRO dele, host `www.cyberauditapp.com`, conta fora da lista da equipe; os oito passos do roteiro deram o esperado. Sem prints. O automatizado fica para depois (HTTPS confiável no ambiente) |
-| 34 | SCAN-17 | 🔲 Pronto para escrever (2026-12-18, BUG-23). `LaudoStubsTest`, stub novo `arquivo-lento-mock` |
+| 34 | SCAN-17 | ✅ `LaudoStubsTest` (2026-12-18), aprovado na primeira rodada; verde em ~10 s. Vermelho visto no Backend de antes do fix (passo 2) e em três cópias alteradas (passos 3, 4 e 5) |
 
 **Fila do bloco 2 fechada em 2026-12-17.** O que vem depois, nesta ordem: as correções pendentes do dono (✅ feitas: UI-02 em 2026-12-17, PLAN-02 em 2026-12-18); o fix do BUG-23 (✅ 2026-12-18, Etapa P); o SCAN-17, que
-prova esse fix (ficha 34); a Fase 7, Playwright. BUG-24, BUG-25 e BUG-26 estão abertos, sem data.
+prova esse fix (✅ 2026-12-18, ficha 34); a Fase 7, Playwright, que começa pelas decisões da Etapa P0. BUG-24, BUG-25 e BUG-26 estão abertos, sem data.
 
 **O que a revisão do SCAN-01 ensinou (vale para os próximos SCAN):**
 - **Mande o esquema da ficha.** Com `https://juice-shop:3000/` o teste ficava verde mesmo assim:
@@ -1859,6 +1859,13 @@ Os detalhes estão no fim de `docs/fichas-da-fila.md`.
   0 no fim. Medido: verde em 73 s; vermelho num Backend em que o 429 gasta cota e num com cota de
   11 (`compose-plan02.yml` no scratchpad). Só conferir o 402 no fim passa nos dois.
 
+**O que a revisão do SCAN-17 ensinou (2026-12-18), aprovado na primeira rodada:**
+- **`null` pede `hasKey` junto.** No RestAssured, um campo com o nome errado também é `null`, e o
+  `nullValue()` passa. O `hasKey` na raiz (`"$"`) com o nome errado fica vermelho.
+- **Ausência pede uma presença no mesmo caminho.** `not(hasItem(...))` passa quando o caminho está
+  errado. Um `hasItem` de algo que sempre está lá prova que a lista foi lida.
+- **Suíte com o caso novo:** 94 testes, 0 falhas, 0 pulados, em duas partes ao mesmo tempo.
+
 **O que a revisão do PLAN-02 ensinou (2026-12-18), aprovado na primeira rodada:**
 - **Caso que gasta cota pede conta própria.** A cota e o rate limit ficam na memória do backend, por
   conta. Com a conta dividida, a ordem das classes decidia o resultado.
@@ -1948,6 +1955,6 @@ curl http://localhost:8099/actuator/health
 > 2026-12-17. O #30 PAY-14 foi decidido no mesmo dia: API + manual. O Selenium (#31 e #32) ficou fora por
 > decisão minha. O #33 DOM-02 foi rodado manual e passou. A fila
 > acabou. O UI-02 corrigido ficou ✅ no mesmo dia, e o PLAN-02
-> em 2026-12-18. O BUG-23 foi corrigido no mesmo dia (§12, Etapa P). Agora é o SCAN-17
-> (ficha 34), que prova esse fix, e depois o Playwright.
+> em 2026-12-18. O BUG-23 foi corrigido no mesmo dia (§12, Etapa P). O SCAN-17, que
+> prova esse fix, também ficou pronto. Agora é o Playwright, pela Etapa P0 (`docs/handoff-playwright.md`, §3).
 > Lembre: o código de teste é meu; você faz infra, revisão numa cópia e docs.

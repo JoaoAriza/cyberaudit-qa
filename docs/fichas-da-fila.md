@@ -2102,6 +2102,9 @@ um passo. Medido em 2026-12-18:
 com "Partial result" na nota. O `limpo-mock`, com o arquivo rápido, continua com
 `securityTxtPresent` true.
 
+**Escrito pelo dono em 2026-12-18: ✅, aprovado na primeira rodada.** Verde no corrigido; vermelho nas
+quatro imagens da tabela, cada uma no passo previsto. Suíte do RestAssured: 94 testes, 0 falhas, 0 pulados.
+
 ---
 
 ## Revisão: o UI-02 está verde sem testar o que diz (achado 2026-11-15)

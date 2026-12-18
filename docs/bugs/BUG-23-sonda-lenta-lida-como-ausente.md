@@ -131,5 +131,5 @@ O que não mudou: 404, 500 e qualquer outra resposta que chega continuam valendo
   não respondeu a tempo", e o aviso parcial cita os dois.
 - Suítes do dono contra o Backend corrigido: RestAssured 93 testes, 0 falhas, 0 pulados
   (em duas partes, em paralelo); Cypress 12 de 12.
-- Caso de QA: **SCAN-17** (P2, 🔲), ficha 34, com o stub novo `arquivo-lento-mock`.
+- Caso de QA: **SCAN-17** (P2, ✅ 2026-12-18), ficha 34, com o stub novo `arquivo-lento-mock`.
 ```
