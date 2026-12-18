@@ -2064,30 +2064,39 @@ BUG-23, dizia "security.txt ausente", tirava 1 ponto e marcava os dois módulos 
 **Afirmar,** nesta ordem:
 1. **Controle:** 200, `httpStatus` = 200 e `moduleStatus.HTTP_FETCH` = `OK`. A página foi lida.
 2. `moduleStatus.SECURITY_TXT` = `ERROR` e `moduleStatus.ROBOTS` = `ERROR`.
-3. `securityTxtPresent` e `robotsTxtPresent` são `null`.
-4. Em `score.issues`, **nenhum** item com `id` = `SECURITY_TXT_MISSING`.
+3. `securityTxtPresent` e `robotsTxtPresent` **existem** na resposta (`hasKey` na raiz, `"$"`) e são
+   `null`.
+4. Em `score.issues.id`, `SSL_INVALID` está na lista e `SECURITY_TXT_MISSING` **não** está.
 5. Em `score.notes`, **a mesma nota** contém `Resultado parcial`, `robots.txt` e `security.txt`
    (`hasItem` com `allOf`).
 
 **Armadilhas.**
-- **`null` sozinho prova pouco.** No RestAssured, um campo com o nome errado também dá `null`, e o
-  `nullValue()` passa. Por isso o passo 2 vem antes: o `ERROR` só sai se o módulo rodou e não teve
-  resposta. Confira o nome dos campos uma vez no corpo da resposta.
-- **O passo 4 é uma ausência.** Sem o controle do passo 1, ele passaria também se o scan não tivesse
-  analisado nada.
+- **`null` sozinho prova pouco.** Medido: `securityTxtPresente`, com o nome errado, passa no
+  `nullValue()`. O `hasKey` com o mesmo erro fica vermelho. Por isso os dois juntos.
+- **Ausência passa com o caminho errado.** Medido: `score.issue.id`, sem o "s", passa no
+  `not(hasItem(...))`. O `hasItem("SSL_INVALID")` no mesmo caminho prova que a lista foi lida. Esse
+  achado existe sempre aqui, porque o WireMock não tem HTTPS.
+- **`Resultado parcial` sozinho não prova nada.** O Certificate Transparency também falha no Docker e
+  gera a mesma nota: na cópia "sem aviso" da tabela, ela aparece sem os dois arquivos.
 - **Não compare a nota de resultado parcial inteira.** O Certificate Transparency costuma falhar no
   Docker e entra na mesma frase.
 - **O contrato é `ERROR`, não `TIMEOUT`.** Igual ao SCAN-02.
 - **Cache.** Repetir em menos de 2 min devolve o resultado guardado, que é o mesmo.
 
 **Ver o vermelho.** A imagem `env-backend-bug23red` (Backend `11fd610`, antes do fix) já existe nesta
-máquina, e o Claude a sobe na revisão. Sozinho, troque o alvo uma vez por `http://limpo-mock:8080/`:
+máquina, e o Claude a sobe na revisão. Sozinho, troque o alvo uma vez por `http://limpo-mock:8080`:
 o passo 2 falha com `OK`.
 
-| Backend | `SECURITY_TXT` / `ROBOTS` | `...Present` | `score.issues.id` | Nota |
-|---|---|---|---|---|
-| antes do fix | `OK` / `OK` | false / false | `SSL_INVALID`, `SECURITY_TXT_MISSING` | 64 |
-| corrigido | `ERROR` / `ERROR` | null / null | `SSL_INVALID` | 65 |
+Na revisão entram também três cópias alteradas do Backend corrigido (`643b112`), cada uma quebrando
+um passo. Medido em 2026-12-18:
+
+| Imagem | `SECURITY_TXT` / `ROBOTS` | `...Present` | `SECURITY_TXT_MISSING` | Os dois no aviso | Nota | Passo que acusa |
+|---|---|---|---|---|---|---|
+| `env-backend` (corrigido) | `ERROR` / `ERROR` | null / null | não | sim | 65 | nenhum |
+| `env-backend-bug23red` (antes do fix) | **`OK` / `OK`** | false / false | sim | não | 64 | 2 |
+| `env-backend-scan17falso` (`null` vira `false`) | `ERROR` / `ERROR` | **false** / null | sim | sim | 64 | 3 |
+| `env-backend-scan17achado` (`null` conta como ausente) | `ERROR` / `ERROR` | null / null | **sim** | sim | 64 | 4 |
+| `env-backend-scan17semaviso` (fora do aviso) | `ERROR` / `ERROR` | null / null | não | **não** | 65 | 5 |
 
 **Conferido em 2026-12-18** (18081, qa-pro): a linha "corrigido" da tabela, em 9 s. Em `en`, o mesmo,
 com "Partial result" na nota. O `limpo-mock`, com o arquivo rápido, continua com
