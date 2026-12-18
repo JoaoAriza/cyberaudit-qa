@@ -2169,3 +2169,63 @@ Cypress deu 8 specs, 12 de 12 verdes em 45 s.
   mesma classe, o PLAN-04 reaproveita a cota gasta do PLAN-02 e só precisa de ficha no
   balde para os passos 1 e 2 (ficha 16).
 - **Na matriz:** o PLAN-02 foi de ✅ para ⚠️ até a correção.
+
+### Passagem da correção (2026-12-17)
+
+Medido no ambiente local (Backend `11fd610`), com o backend recém-reiniciado. O seu teste atual,
+rodado sozinho assim, falha em "Tentativa 6 era esperado 403 … 429 TOO_MANY_REQUESTS".
+
+**O que prova.** Uma conta FREE faz 10 scans no dia, e o 11º leva 402 com mensagem clara. De quebra,
+prova que o 429 do rate limit não gasta cota.
+
+**Preparar (a infra já está pronta).**
+- **Conta própria:** `qa-plan02@cyberaudit.test`, FREE, usada só neste caso. Está no `env/seed.sql`,
+  e as chaves `emailPlan02` e `userIdPlan02` estão no `config.properties`. No `tokenPara`, troque
+  `emailFree`/`userIdFree` por elas. Motivo: na suíte, o `AlvoInexistenteTest` e o
+  `GateCiLimitTest` (PLAN-04) rodam antes e gastam a cota da `qa-free`. Por isso o PLAN-02 achava
+  o 402 na 1ª chamada e passava sem contar nada (o verde emprestado).
+- **Pré-condição:** `GET /auth/me` com esse token tem de devolver `remainingScans` 10 e
+  `dailyLimit` 10. Se não devolver, falhe com uma mensagem que diga o que fazer: "cota já gasta:
+  reinicie o backend (docker restart env-backend-1)". A cota e o rate limit ficam na memória do
+  backend; reiniciar zera os dois, e na CI o backend sempre nasce novo.
+
+**Pedido.** O mesmo `GET /scan?url=http://127.0.0.1&active=false` de hoje, num laço:
+- **429:** espere alguns segundos (`Thread.sleep`) e repita a mesma chamada, **sem contar como
+  tentativa**. É o jeito que você já usou no `GateCiLimitTest`. Ponha um teto nos 429 (por exemplo,
+  60), para o teste não rodar para sempre se o rate limit travar.
+- **403:** conte.
+- **402:** guarde a resposta e saia do laço.
+- **Qualquer outro status:** falhe na hora, com o corpo na mensagem.
+
+**Afirmar.**
+- Exatamente **10** respostas 403 antes do 402.
+- O 402 com `error` "402 PAYMENT_REQUIRED" e `message` contendo "Limite diário de 10 scans
+  atingido" (as duas asserções que você já tem).
+- No fim, `GET /auth/me` devolve `remainingScans` 0.
+
+**Armadilhas (medidas em 2026-12-17).**
+- **O 429 vem sem `Retry-After`.** O corpo diz só "Tente novamente em alguns segundos". O balde do
+  FREE tem 5 fichas e devolve 1 a cada 12 s. Medido: 5 vezes 403 de uma vez, a 6ª chamada já leva
+  429, e depois passa uma chamada a cada 12 s.
+- **O `127.0.0.1` gasta cota, e o 429 não.** A cota é contada antes do bloqueio de SSRF, que dá o
+  403. O rate limit vem antes da cota: depois de 5 vezes 403 e 2 vezes 429, o `remainingScans`
+  estava em 5.
+- **Tempo:** com 3 s de espera entre os 429, a rodada levou 73 s (10 vezes 403, 24 vezes 429, um
+  402). A suíte fica cerca de 1 min mais longa; hoje o PLAN-02 passa em 0,04 s porque não testa
+  nada.
+- **Só chegar ao 402 com a mensagem não basta:** isso passou nos dois Backends alterados abaixo. É
+  a contagem dos 10 que pega os dois.
+- **Depois de rodar, a cota da `qa-plan02` fica gasta** até o backend reiniciar (ou o dia virar em
+  UTC). Rodar de novo sem reiniciar cai na pré-condição. É de propósito: um aviso claro é melhor que
+  um verde vazio.
+
+**Ver o vermelho.** Montei dois Backends alterados no scratchpad (imagens guardadas para a revisão,
+`compose-plan02.yml`). A coluna "só o 402" é uma versão fraca da correção, que trata o 429 mas só
+confere o 402 e a mensagem no fim.
+
+| Backend | O que muda | Teste atual | Só o 402 | Proposta |
+|---|---|---|---|---|
+| normal, recém-reiniciado | nada | vermelho: "Tentativa 6 … 429" | verde | verde, 73 s |
+| normal, com a `qa-free` já gasta | o estado da suíte | verde emprestado | verde | vermelho na pré-condição |
+| 18089, o 429 gasta cota | rate limit depois da cota | — | **verde falso** | vermelho: 6 vezes 403 |
+| 18090, cota de 11 | deixa passar 11 scans | — | **verde falso** | vermelho: 11 vezes 403 |

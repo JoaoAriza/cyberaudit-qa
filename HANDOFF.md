@@ -1,6 +1,6 @@
 # HANDOFF — cyberaudit-qa (para colar no próximo chat)
 
-> **Retomar pela §13 (2026-11-24):** estado atual, próximo passo (fila do bloco 2 fechada; UI-02 corrigido; próximo: PLAN-02), como o chat
+> **Retomar pela §13 (2026-11-24):** estado atual, próximo passo (fila do bloco 2 fechada; UI-02 corrigido; correção do PLAN-02 passada, aguarda o dono), como o chat
 > trabalha e a primeira mensagem sugerida. As seções 1 a 12 são histórico.
 
 Atualizado em 2026-10-03, porque a janela de contexto do chat anterior encheu.
@@ -264,7 +264,7 @@ matriz `docs/casos-de-teste.md` é a fonte da verdade do status.
 - **Contas/cenários semeados** (`env/seed.sql`, chaves em `config.properties`):
   `qa-pay-07` (Pix AUTHORIZED ativa, mp_payment_id `pay07-sub`), `qa-pay-09` (rate
   limit), `qa-pay-10` (job de expiração), `qa-pay-15` (AUTHORIZED antigo + PENDING
-  novo). Cenários complexos são **semeados**, não criados por API.
+  novo), `qa-plan02` (cota diária do PLAN-02, 2026-12-17). Cenários complexos são **semeados**, não criados por API.
 - **Stub webhook rejected:** `env/wiremock/mappings/mp-get-payment-rejected.json`
   (GET /v1/payments/pay07-sub → rejected, prioridade 1).
 - **Gatilho de teste no Backend:** `TestBillingController` (`@Profile("qa-docker")`,
@@ -1831,6 +1831,11 @@ Os detalhes estão no fim de `docs/fichas-da-fila.md`.
 - **PLAN-02** (⚠️): toma 429 na 6ª chamada, pelo rate limit do BUG-20. Falta tratar o 429
   como "espere e repita". Na suíte inteira ele sai verde só porque o PLAN-04 roda antes e
   gasta a cota (2026-12-08): para ver o vermelho, rode a classe sozinha com o backend reiniciado.
+  **Correção passada em 2026-12-17** (fim de `fichas-da-fila.md`): conta própria `qa-plan02`
+  (semeada; chaves `emailPlan02`/`userIdPlan02`), pré-condição `remainingScans` 10 no
+  `/auth/me`, o 429 repetido sem contar, exatamente 10 vezes 403 antes do 402 e `remainingScans`
+  0 no fim. Medido: verde em 73 s; vermelho num Backend em que o 429 gasta cota e num com cota de
+  11 (`compose-plan02.yml` no scratchpad). Só conferir o 402 no fim passa nos dois.
 - **Sugestão, sem pressa:** o gerador de token está copiado no `SsrfGuardTest` (com
   `userId`) e no `SsrfVerifyCheckTest` (sem). As duas cópias já divergiram. Levar o
   `tokenPara(email, userId)` para o `TestConfig`.
@@ -1911,6 +1916,7 @@ curl http://localhost:8099/actuator/health
 > mesmo dia. O #28 SCAN-02 também. O #29 AUTH-04 do Cypress ficou pronto em
 > 2026-12-17. O #30 PAY-14 foi decidido no mesmo dia: API + manual. O Selenium (#31 e #32) ficou fora por
 > decisão minha. O #33 DOM-02 foi rodado manual e passou. A fila
-> acabou. O UI-02 corrigido ficou ✅ no mesmo dia. Agora: passe a
-> correção do PLAN-02; depois vem o fix do BUG-23, antes do Playwright.
+> acabou. O UI-02 corrigido ficou ✅ no mesmo dia, e a correção do
+> PLAN-02 foi passada (fim de `fichas-da-fila.md`): quando eu escrever, valide. Depois vem o fix
+> do BUG-23, antes do Playwright.
 > Lembre: o código de teste é meu; você faz infra, revisão numa cópia e docs.
