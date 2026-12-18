@@ -1,6 +1,6 @@
 # HANDOFF — cyberaudit-qa (para colar no próximo chat)
 
-> **Retomar pela §13 (2026-11-24):** estado atual, próximo passo (fila do bloco 2 fechada; UI-02 corrigido; correção do PLAN-02 passada, aguarda o dono), como o chat
+> **Retomar pela §13 (2026-11-24):** estado atual, próximo passo (fila do bloco 2 fechada; UI-02 e PLAN-02 corrigidos; próximo: fix do BUG-23), como o chat
 > trabalha e a primeira mensagem sugerida. As seções 1 a 12 são histórico.
 
 Atualizado em 2026-10-03, porque a janela de contexto do chat anterior encheu.
@@ -1462,16 +1462,19 @@ não mudam: miram a porta de dentro do container, que continua 8081.
     **rodada inteira em 2026-12-16, 91 / 0 / 0 em 10 min.** Com o SCORE-01 (um teste), 92:
     **rodada inteira em 2026-12-16, 92 / 0 / 0 em 9 min.** Com o SCAN-02 (um teste), 93:
     **rodada inteira em 2026-12-16, 93 / 0 / 0 em 10 min.**
+  - **RestAssured em 2026-12-18, com o PLAN-02 corrigido: 93 / 0 / 0.** Rodado em 4 partes ao mesmo
+    tempo, cada uma num backend próprio recém-reiniciado, em 6 min 28 s. As 31 classes entraram, sem
+    repetir. A rodada em sequência (`mvn test` puro) com o teste novo fica com a CI.
   - **Cypress inteiro em 2026-12-17, com o AUTH-04:** 8 specs, 12 testes, 11 verdes em 1 min 52 s. O vermelho é o UI-02 commitado, o mesmo de antes (estoura os 60 s no `/100`; ver "Correções pendentes").
   - **Cypress inteiro em 2026-12-17, com o UI-02 corrigido:** 8 specs, 12 de 12 verdes em 45 s. É a
     primeira rodada toda verde do Cypress.
   - **Suíte inteira rodada em 2026-12-08, já na porta 18081: 77 testes, 0 falhas, 0 pulados**,
     em 5 min. O Cypress, menos o UI-02: 10 de 10 verdes em 20 s.
-  - **O verde do PLAN-02 na suíte é emprestado.** O Surefire roda as classes em ordem
+  - **O verde do PLAN-02 na suíte era emprestado (resolvido em 2026-12-18, com a conta
+    `qa-plan02`).** Histórico: o Surefire roda as classes em ordem
     alfabética: o `GateCiLimitTest` (PLAN-04) vem antes do `PlanoCotaScanTest` (PLAN-02) e
     deixa a cota do qa-free gasta. O PLAN-02 acha o 402 já na 1ª chamada e passa em 0,04 s.
-    Sozinho, num backend reiniciado, ele continua vermelho: 429 na 6ª tentativa. A correção
-    pendente dele (abaixo) continua valendo.
+    Sozinho, num backend reiniciado, ele ficava vermelho: 429 na 6ª tentativa.
 
 ### A fila: 33 casos, na ordem da tabela "Ordem sugerida" de `docs/fichas-da-fila.md`
 
@@ -1513,7 +1516,7 @@ o que a matriz pedia e as fichas não cobriam, no fim da fila e antes do Playwri
 | 31 e 32 | UI-01 e UI-02 (Selenium) | Decisão do dono (2026-12-17): **Selenium fora do escopo**. O UI-01 fica ✅ com o Cypress; do UI-02 resta só a correção do Cypress |
 | 33 | DOM-02 | ✅ Manual (2026-12-17): rodado pelo dono na conta PRO dele, host `www.cyberauditapp.com`, conta fora da lista da equipe; os oito passos do roteiro deram o esperado. Sem prints. O automatizado fica para depois (HTTPS confiável no ambiente) |
 
-**Fila do bloco 2 fechada em 2026-12-17.** O que vem depois, nesta ordem: a correção pendente do dono (PLAN-02; o UI-02 ficou ✅ em 2026-12-17); o fix do BUG-23 (decisão de
+**Fila do bloco 2 fechada em 2026-12-17.** O que vem depois, nesta ordem: as correções pendentes do dono (✅ feitas: UI-02 em 2026-12-17, PLAN-02 em 2026-12-18); o fix do BUG-23 (decisão de
 2026-11-26); a Fase 7, Playwright. O BUG-24 (P3) está aberto, sem data.
 
 **O que a revisão do SCAN-01 ensinou (vale para os próximos SCAN):**
@@ -1828,7 +1831,8 @@ Os detalhes estão no fim de `docs/fichas-da-fila.md`.
   inversões vermelhas. **Rodada 2: vermelho**, porque a hora ainda usa `toLocaleDateString`;
   é a única linha diferente da cópia que passou. **Rodada 3: ✅** (verde 2 de 2, vermelho no 8091
   e no 8092, três inversões vermelhas; Cypress inteiro 12 de 12).
-- **PLAN-02** (⚠️): toma 429 na 6ª chamada, pelo rate limit do BUG-20. Falta tratar o 429
+- **PLAN-02** ✅ **corrigido em 2026-12-18, na primeira rodada** (era ⚠️). Histórico: tomava 429
+  na 6ª chamada, pelo rate limit do BUG-20. Faltava tratar o 429
   como "espere e repita". Na suíte inteira ele sai verde só porque o PLAN-04 roda antes e
   gasta a cota (2026-12-08): para ver o vermelho, rode a classe sozinha com o backend reiniciado.
   **Correção passada em 2026-12-17** (fim de `fichas-da-fila.md`): conta própria `qa-plan02`
@@ -1836,6 +1840,15 @@ Os detalhes estão no fim de `docs/fichas-da-fila.md`.
   `/auth/me`, o 429 repetido sem contar, exatamente 10 vezes 403 antes do 402 e `remainingScans`
   0 no fim. Medido: verde em 73 s; vermelho num Backend em que o 429 gasta cota e num com cota de
   11 (`compose-plan02.yml` no scratchpad). Só conferir o 402 no fim passa nos dois.
+
+**O que a revisão do PLAN-02 ensinou (2026-12-18), aprovado na primeira rodada:**
+- **Caso que gasta cota pede conta própria.** A cota e o rate limit ficam na memória do backend, por
+  conta. Com a conta dividida, a ordem das classes decidia o resultado.
+- **Conte, não só chegue ao fim.** O 402 com a mensagem certa aparece também com cota de 11 e com
+  o 429 gastando cota. Só a contagem exata pega os dois.
+- **Pré-condição com instrução vale mais que um verde vazio.** A mensagem "reinicie o backend" diz o
+  que fazer quando a cota já foi gasta.
+
 - **Sugestão, sem pressa:** o gerador de token está copiado no `SsrfGuardTest` (com
   `userId`) e no `SsrfVerifyCheckTest` (sem). As duas cópias já divergiram. Levar o
   `tokenPara(email, userId)` para o `TestConfig`.
@@ -1916,7 +1929,6 @@ curl http://localhost:8099/actuator/health
 > mesmo dia. O #28 SCAN-02 também. O #29 AUTH-04 do Cypress ficou pronto em
 > 2026-12-17. O #30 PAY-14 foi decidido no mesmo dia: API + manual. O Selenium (#31 e #32) ficou fora por
 > decisão minha. O #33 DOM-02 foi rodado manual e passou. A fila
-> acabou. O UI-02 corrigido ficou ✅ no mesmo dia, e a correção do
-> PLAN-02 foi passada (fim de `fichas-da-fila.md`): quando eu escrever, valide. Depois vem o fix
-> do BUG-23, antes do Playwright.
+> acabou. O UI-02 corrigido ficou ✅ no mesmo dia, e o PLAN-02
+> em 2026-12-18. Agora é o fix do BUG-23 (`docs/bugs/`), antes do Playwright.
 > Lembre: o código de teste é meu; você faz infra, revisão numa cópia e docs.

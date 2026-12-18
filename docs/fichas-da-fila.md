@@ -2229,3 +2229,15 @@ confere o 402 e a mensagem no fim.
 | normal, com a `qa-free` já gasta | o estado da suíte | verde emprestado | verde | vermelho na pré-condição |
 | 18089, o 429 gasta cota | rate limit depois da cota | — | **verde falso** | vermelho: 6 vezes 403 |
 | 18090, cota de 11 | deixa passar 11 scans | — | **verde falso** | vermelho: 11 vezes 403 |
+
+**Revisão (2026-12-18): ✅ na primeira rodada.** O arquivo do dono, rodado numa cópia:
+- verde no backend normal recém-reiniciado;
+- vermelho no Backend em que o 429 gasta cota: 7 vezes 403. A tabela diz 6 porque a minha sonda
+  esperava 3 s entre os 429, e o teste espera 13 s; com menos 429, sobra cota para mais um 403;
+- vermelho na cota de 11: 11 vezes 403;
+- vermelho na pré-condição, rodando de novo sem reiniciar;
+- vermelho nas três inversões: 11 vezes 403 esperadas, a mensagem "de 11 scans" e 1 scan de sobra.
+
+A suíte inteira deu 93 testes, 0 falhas, 0 pulados. **Sugestão opcional:** parar o laço quando os 403
+passarem de 10. Se um dia a cota sumir, o teste como está só falha depois de 60 esperas de 13 s,
+cerca de 13 min (conta feita, não medida).
