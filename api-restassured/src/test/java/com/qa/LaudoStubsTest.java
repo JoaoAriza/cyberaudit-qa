@@ -290,4 +290,42 @@ public class LaudoStubsTest extends TestConfig {
                         containsString("Busca da página / headers")
                 )));
     }
+
+    @Test
+    @DisplayName("SCAN-17: Arquivos lentos não viram ausência falsa e mantêm securityTxtPresent/robotsTxtPresent nulos com ERROR")
+    void deveTratarArquivosLentosComoErroSemGerarAusenciaFalsa() {
+        String proToken = tokenQaPro();
+        String arquivoLentoUrl = "http://arquivo-lento-mock:8080";
+
+        given()
+                .header("Authorization", "Bearer " + proToken)
+                .header("Accept-Language", "pt-BR")
+                .queryParam("url", arquivoLentoUrl)
+                .queryParam("active", false)
+                .when()
+                .get("/scan")
+                .then()
+                .statusCode(200)
+                .body("httpStatus", equalTo(200))
+                .body("moduleStatus.HTTP_FETCH", equalTo("OK"))
+
+                .body("moduleStatus.SECURITY_TXT", equalTo("ERROR"))
+                .body("moduleStatus.ROBOTS", equalTo("ERROR"))
+
+                .body("$", hasKey("securityTxtPresent"))
+                .body("securityTxtPresent", nullValue())
+                .body("$", hasKey("robotsTxtPresent"))
+                .body("robotsTxtPresent", nullValue())
+
+                .body("score.issues.id", allOf(
+                        hasItem("SSL_INVALID"),
+                        not(hasItem("SECURITY_TXT_MISSING"))
+                ))
+
+                .body("score.notes", hasItem(allOf(
+                        containsString("Resultado parcial"),
+                        containsString("robots.txt"),
+                        containsString("security.txt")
+                )));
+    }
 }
