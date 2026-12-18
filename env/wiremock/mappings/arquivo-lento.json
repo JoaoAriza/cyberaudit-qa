@@ -1,0 +1,68 @@
+{
+  "mappings": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "/",
+        "headers": {
+          "Host": { "matches": "arquivo-lento-mock(:[0-9]+)?" }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "text/html; charset=utf-8",
+          "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+          "Content-Security-Policy": "default-src 'self'; frame-ancestors 'none'",
+          "X-Frame-Options": "DENY",
+          "X-Content-Type-Options": "nosniff",
+          "Referrer-Policy": "strict-origin-when-cross-origin",
+          "Permissions-Policy": "camera=(), microphone=(), geolocation=()"
+        },
+        "body": "<!doctype html><html><head><title>arquivo-lento-mock</title></head><body><p>Alvo de teste: a pagina responde na hora, o security.txt e o robots.txt demoram.</p></body></html>"
+      },
+      "metadata": {
+        "caso": "SCAN-17",
+        "nota": "Responde so para o Host arquivo-lento-mock, so na raiz e so no GET, com os mesmos headers de seguranca do limpo-mock e sem atraso. Assim a busca principal da certo (HTTP_FETCH OK) e o unico achado do alvo e o SSL do ambiente."
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "/.well-known/security.txt",
+        "headers": {
+          "Host": { "matches": "arquivo-lento-mock(:[0-9]+)?" }
+        }
+      },
+      "response": {
+        "status": 200,
+        "fixedDelayMilliseconds": 8000,
+        "headers": { "Content-Type": "text/plain; charset=utf-8" },
+        "body": "Contact: mailto:security@arquivo-lento-mock.test\nExpires: 2030-01-01T00:00:00.000Z\n"
+      },
+      "metadata": {
+        "caso": "SCAN-17",
+        "nota": "O arquivo existe e e valido, mas demora 8 s; a sonda desiste em 5 s. O /security.txt cai no 404 padrao, rapido. Antes do BUG-23, isso saia como 'security.txt ausente', com -1."
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "/robots.txt",
+        "headers": {
+          "Host": { "matches": "arquivo-lento-mock(:[0-9]+)?" }
+        }
+      },
+      "response": {
+        "status": 200,
+        "fixedDelayMilliseconds": 12000,
+        "headers": { "Content-Type": "text/plain; charset=utf-8" },
+        "body": "User-agent: *\nDisallow: /admin/\n"
+      },
+      "metadata": {
+        "caso": "SCAN-17",
+        "nota": "O arquivo existe e declara um caminho sensivel, mas demora 12 s; a sonda desiste em 8 s. Antes do BUG-23, isso saia como 'sem robots.txt', com o modulo OK."
+      }
+    }
+  ]
+}
