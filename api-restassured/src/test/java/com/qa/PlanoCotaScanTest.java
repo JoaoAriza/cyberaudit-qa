@@ -1,6 +1,7 @@
 package com.qa;
 
 import io.restassured.response.Response;
+import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
 import javax.crypto.SecretKey;
@@ -11,8 +12,7 @@ import java.util.Date;
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.equalTo;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertNotNull;
+import static org.junit.jupiter.api.Assertions.*;
 
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.SignatureAlgorithm;
@@ -39,20 +39,42 @@ public class PlanoCotaScanTest extends TestConfig {
     }
 
     @Test
-    void deveBloquearScanAoAtingirCotaDiariaFree() {
-        String tokenFree = tokenPara(
-                get("emailFree").trim(),
-                get("userIdFree").trim()
+    @DisplayName("PLAN-02: Conta FREE consome 10 scans (403) antes do 402 com backoff em 429 e cota zerada ao final")
+    void deveBloquearScanAoAtingirCotaDiariaFree() throws InterruptedException {
+        String tokenPlan02 = tokenPara(
+                get("emailPlan02").trim(),
+                get("userIdPlan02").trim()
         );
 
+        Response meInicial = given()
+                .header("Authorization", "Bearer " + tokenPlan02)
+                .when()
+                .get("/auth/me")
+                .then()
+                .statusCode(200)
+                .extract()
+                .response();
+
+        Integer remainingInicial = meInicial.path("remainingScans");
+        Integer dailyLimitInicial = meInicial.path("dailyLimit");
+
+        if (!Integer.valueOf(10).equals(remainingInicial) || !Integer.valueOf(10).equals(dailyLimitInicial)){
+            fail(
+                    "cota já gasta: reinicie o backend (docker restart env-backend-1). "
+                    + "Esperado remainingScans=10 e dailyLimit=10, mas veio: "
+                    + meInicial.asString()
+            );
+        }
+
         Response resposta402 = null;
+        int count403 = 0;
+        int retries429 = 0;
+        int maxRetries429 = 60;
+        int maxIteracoes = 200;
 
-        int limiteTentativas = 15;
-
-        for (int i = 1; i <= limiteTentativas; i++) {
-
+        for (int iter = 1; iter <= maxIteracoes; iter++) {
             Response resposta = given()
-                    .header("Authorization", "Bearer " + tokenFree)
+                    .header("Authorization", "Bearer " + tokenPlan02)
                     .queryParam("url", "http://127.0.0.1")
                     .queryParam("active", false)
                     .when()
@@ -61,34 +83,59 @@ public class PlanoCotaScanTest extends TestConfig {
                     .extract()
                     .response();
 
-            if (resposta.statusCode() == 402) {
+            int status = resposta.statusCode();
+
+            if(status ==429) {
+                retries429++;
+                if (retries429 > maxRetries429) {
+                    fail(
+                            "Limite de retries em 429(" + maxRetries429
+                            + ") excedido após " + count403 + " respostas 403. Corpo: "
+                            + resposta.asString()
+                    );
+                }
+                Thread.sleep(13_000);
+                continue;
+            }
+            if(status == 403) {
+                count403++;
+                continue;
+            }
+
+            if (status == 402) {
                 resposta402 = resposta;
                 break;
             }
 
-            assertEquals(
-                    403,
-                    resposta.statusCode(),
-                    "Tentativa " + i
-                    + " era esperado 403 antes de atingir a cota "
-                    + "ou 402 ao atingir o limite. Corpo: "
-                    + resposta.asString()
+            fail(
+                    "Status inesperado na iteração" + iter
+                    + "(403 acumulados: " + count403 + ") " + status
+                    + "- Corpo " + resposta.asString()
             );
         }
 
         assertNotNull(
                 resposta402,
-                "Nenhuma resposta 402 foi recebida após"
-                + limiteTentativas + "tentativas"
+                "Nenhuma resposta 402 foi recebida após " + count403 + " respostas 403"
         );
 
-        assertEquals(402, resposta402.statusCode());
+        assertEquals(
+                10,
+                count403,
+                "Deve haver exatamente 10 respostas 403 antes do 402"
+        );
 
         resposta402.then()
+                .statusCode(402)
                 .body("error", equalTo("402 PAYMENT_REQUIRED"))
-                .body(
-                        "message",
-                        containsString("Limite diário de 10 scans atingido")
-                );
+                .body("message", containsString("Limite diário de 10 scans atingido"));
+
+        given()
+                .header("Authorization", "Bearer " + tokenPlan02)
+                .when()
+                .get("/auth/me")
+                .then()
+                .statusCode(200)
+                .body("remainingScans", equalTo(0));
     }
 }
