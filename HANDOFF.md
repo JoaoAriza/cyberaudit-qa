@@ -1,6 +1,6 @@
 # HANDOFF — cyberaudit-qa (para colar no próximo chat)
 
-> **Retomar pela §13 (2026-11-24):** estado atual, próximo passo (fila do bloco 2 fechada; UI-02 e PLAN-02 corrigidos; próximo: fix do BUG-23), como o chat
+> **Retomar pela §13 (2026-11-24):** estado atual, próximo passo (fila do bloco 2 fechada; UI-02, PLAN-02 e BUG-23 corrigidos; próximos: SCAN-17 e Playwright), como o chat
 > trabalha e a primeira mensagem sugerida. As seções 1 a 12 são histórico.
 
 Atualizado em 2026-10-03, porque a janela de contexto do chat anterior encheu.
@@ -644,6 +644,7 @@ lista divergirem, vale a ficha (§12).
 - **SCAN-14** (BUG-13) — contrato na §12, Etapa M; ficha 20.
 - **SCAN-15** (BUG-21) — contrato na §12, Etapa N; ficha 21.
 - **SCAN-16** (BUG-22) — contrato na §12, Etapa O; ficha 22.
+- **SCAN-17** (BUG-23) — contrato na §12, Etapa P; ficha 34.
 - **Depois da fila: Fase 7 — Playwright** (pedido do dono em 2026-11-24). O plano está em
   `docs/handoff-playwright.md`. Pasta `playwright/`, ao lado do `e2e-cypress/`. É trilha de
   aprendizado real, como foi o Cypress: o dono escreve os casos e o Claude faz a infra e revisa.
@@ -1402,6 +1403,25 @@ posição dele na fila também é decisão do dono.
   - vermelho: o 8099 barra o `cookies-mock`. O vermelho de verdade pede o `backend` no
     commit `c4711db`.
 
+### Etapa P — BUG-23 ✅ corrigido (sonda sem resposta não é "arquivo ausente") — 2026-12-18
+- **Regra:** a do BUG-16, já proposta no registro do bug. Sem resposta, o módulo sai `ERROR`, entra no
+  aviso de resultado parcial, e não há achado nem desconto sobre o arquivo.
+- **Fix (Backend):** `SecurityTxtService` e `RobotsTxtService` devolvem `null` quando não dá para
+  dizer, e o `ScanOrchestrator` liga os dois módulos ao `moduleStateVerificado`. Inclui o caminho do
+  `Disallow` que não responde, achado antes do fix.
+- **Fix (Frontend):** texto próprio nos cards dos dois arquivos, que culpavam a consulta DNS.
+- **Regressão:** `SondaSemRespostaTest` (10) e `SondaSemRespostaIntegrationTest` (4). Contra o
+  comportamento antigo, 9 vermelhos e 5 controles verdes. Backend 987 → 1001; Vitest 53.
+  Contêineres `backend` e `frontend` rebuildados.
+- **Infra:** alvo novo `arquivo-lento-mock` (alias, allowlist e stub `arquivo-lento.json`).
+- **Ao vivo:** tabela no `docs/bugs/BUG-23`. RestAssured do dono: 93 testes, 0 falhas, 0 pulados. Cypress: 12 de 12.
+- **Contrato do SCAN-17 (o dono escreve), detalhado na ficha 34:** qa-pro, pt-BR,
+  `GET /scan?url=http://arquivo-lento-mock:8080/&active=false`; controle `HTTP_FETCH` `OK`; os dois
+  módulos `ERROR`; os dois `...Present` null; sem `SECURITY_TXT_MISSING`; os dois nomes no aviso.
+- **Laterais:** **BUG-25** (P2, aberto): o mesmo defeito em outras sondas, reproduzido na documentação
+  de API e nos métodos HTTP. **BUG-26** (P3, aberto): "Voltar ao login" na etapa do 2FA bloqueia o
+  login seguinte até recarregar a página.
+
 ---
 
 ## 13. Retomar aqui (2026-11-24)
@@ -1417,16 +1437,13 @@ não mudam: miram a porta de dentro do container, que continua 8081.
 
 ### Estado
 
-- **Bugs:** BUG-01 a BUG-22 corrigidos, cada um com regressão no Backend. **Abertos: BUG-23 e
-  BUG-24.** BUG-23
-  (P2, 2026-11-26): `security.txt` e `robots.txt` lentos saem como "não encontrado", com o
-  módulo `OK`. Achado na conferência do SCAN-02. **Decisão do dono (2026-11-26): corrigir
-  depois da fila**, isto é, depois do caso 33 e antes do Playwright. BUG-24 (P3, 2026-12-16): a
-  mensagem de falha da busca (`headers.error`) sai em português no laudo em inglês. Sem data para
-  o fix.
+- **Bugs:** BUG-01 a BUG-23 corrigidos, cada um com regressão no Backend. **Abertos, sem data para o
+  fix:** BUG-24 (P3, 2026-12-16), a mensagem de falha da busca (`headers.error`) sai em português no
+  laudo em inglês; BUG-25 (P2, 2026-12-18), outras sondas sem resposta saem "nada encontrado" com o
+  módulo `OK`; BUG-26 (P3, 2026-12-18), "Voltar ao login" no 2FA bloqueia o login seguinte.
 - **Repositórios:**
-  - Backend `11fd610` (suíte 987, verde);
-  - Frontend `a88d471`;
+  - Backend: `11fd610` mais o commit do fix do BUG-23 (suíte 1001, verde);
+  - Frontend: `46cddf3` mais o commit dos textos do BUG-23;
   - cyberaudit-qa: SCAN-03 em `3f2e806` + `e290dac`; bloco 2 em `2440e4a` + `2074fbb`;
     AUTH-05 (2026-11-26) nos commits seguintes.
 - **Ambiente local recriado em 2026-11-26** (`up -d --no-build wiremock backend`, mais
@@ -1515,9 +1532,10 @@ o que a matriz pedia e as fichas não cobriam, no fim da fila e antes do Playwri
 | 30 | PAY-14 (Cypress) | ⚠️ Decisão do dono (2026-12-17): coberto por API + manual, igual ao PAY-12. Roteiro manual na nota de 2026-12-17 da matriz |
 | 31 e 32 | UI-01 e UI-02 (Selenium) | Decisão do dono (2026-12-17): **Selenium fora do escopo**. O UI-01 fica ✅ com o Cypress; do UI-02 resta só a correção do Cypress |
 | 33 | DOM-02 | ✅ Manual (2026-12-17): rodado pelo dono na conta PRO dele, host `www.cyberauditapp.com`, conta fora da lista da equipe; os oito passos do roteiro deram o esperado. Sem prints. O automatizado fica para depois (HTTPS confiável no ambiente) |
+| 34 | SCAN-17 | 🔲 Pronto para escrever (2026-12-18, BUG-23). `LaudoStubsTest`, stub novo `arquivo-lento-mock` |
 
-**Fila do bloco 2 fechada em 2026-12-17.** O que vem depois, nesta ordem: as correções pendentes do dono (✅ feitas: UI-02 em 2026-12-17, PLAN-02 em 2026-12-18); o fix do BUG-23 (decisão de
-2026-11-26); a Fase 7, Playwright. O BUG-24 (P3) está aberto, sem data.
+**Fila do bloco 2 fechada em 2026-12-17.** O que vem depois, nesta ordem: as correções pendentes do dono (✅ feitas: UI-02 em 2026-12-17, PLAN-02 em 2026-12-18); o fix do BUG-23 (✅ 2026-12-18, Etapa P); o SCAN-17, que
+prova esse fix (ficha 34); a Fase 7, Playwright. BUG-24, BUG-25 e BUG-26 estão abertos, sem data.
 
 **O que a revisão do SCAN-01 ensinou (vale para os próximos SCAN):**
 - **Mande o esquema da ficha.** Com `https://juice-shop:3000/` o teste ficava verde mesmo assim:
@@ -1930,5 +1948,6 @@ curl http://localhost:8099/actuator/health
 > 2026-12-17. O #30 PAY-14 foi decidido no mesmo dia: API + manual. O Selenium (#31 e #32) ficou fora por
 > decisão minha. O #33 DOM-02 foi rodado manual e passou. A fila
 > acabou. O UI-02 corrigido ficou ✅ no mesmo dia, e o PLAN-02
-> em 2026-12-18. Agora é o fix do BUG-23 (`docs/bugs/`), antes do Playwright.
+> em 2026-12-18. O BUG-23 foi corrigido no mesmo dia (§12, Etapa P). Agora é o SCAN-17
+> (ficha 34), que prova esse fix, e depois o Playwright.
 > Lembre: o código de teste é meu; você faz infra, revisão numa cópia e docs.

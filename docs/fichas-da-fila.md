@@ -135,6 +135,7 @@ ferramenta, três casos liberados pelo BUG-03 que nunca ganharam ficha, e o DOM-
 | 31 | UI-01 | P1 | Selenium → **fora do escopo** (decisão do dono, 2026-12-17) | O Cypress já cobre; o Playwright (Fase 7) porta o caso. |
 | 32 | UI-02 | P1 | Selenium → **fora do escopo** (decisão do dono, 2026-12-17) | Falta só a correção do UI-02 no Cypress. |
 | 33 | DOM-02 | P1 | **decidido: manual primeiro** (2026-12-17) | Caso novo, pedido em 2026-10-28. Roteiro na matriz; o automatizado pede HTTPS confiável no ambiente. |
+| 34 | SCAN-17 | P2 | RestAssured · `LaudoStubsTest` | Entrou em 2026-12-18 (BUG-23). Stub novo `arquivo-lento-mock`. Par do SCAN-02: lá a página demora, aqui só os arquivos. |
 
 ---
 
@@ -688,9 +689,9 @@ coberto no Backend. As notas não têm `id`, e o texto muda com o idioma: sem o
   mostra o caminho já preenchido e `Actual: null`. A outra saída é montar o caminho somando
   strings, cuidando das aspas simples em volta do id.
 - O acento em "Versão" e "sensíveis" funciona: o pom já declara o código-fonte em UTF-8.
-- O `pesos-mock` também é o alvo do BUG-23 (aberto): um `robots.txt` lento some com o
-  `SENSITIVE_ROBOTS_PATHS`. O stub não é lento; se essa linha falhar de vez em quando num
-  ambiente lento, é o BUG-23, não o teste.
+- Num ambiente muito lento, o `robots.txt` do `pesos-mock` pode passar do limite da sonda, e o
+  `SENSITIVE_ROBOTS_PATHS` não sai. Desde o fix do BUG-23 (2026-12-18) dá para ver isso:
+  `moduleStatus.ROBOTS` sai `ERROR`. É o ambiente, não o teste.
 - Neste ambiente sai também a nota "⚠ Resultado parcial — não concluíram: Certificate
   Transparency" (o crt.sh não responde no Docker). Não é do caso.
 
@@ -1856,9 +1857,9 @@ dizer que não verificou, e não que está tudo certo. É o lado "lento" do SCAN
 - **Timeout do RestAssured:** se tiver configurado algum abaixo de 60 s, o teste cai por ele.
 - **Cache:** o resultado fica guardado 2 min. Repetir logo em seguida devolve o mesmo, em
   menos de 1 s.
-- **Fora do caso, por enquanto: BUG-23.** Atraso no `security.txt` ou no `robots.txt` (e
-  não na raiz) hoje sai como "arquivo ausente", com o módulo `OK`. Achado lateral desta
-  conferência, aberto. Depois do fix, vira parte deste caso.
+- **Fora do caso: BUG-23 (corrigido em 2026-12-18).** Atraso no `security.txt` ou no
+  `robots.txt`, e não na raiz, saía como "arquivo ausente". Virou um caso próprio: SCAN-17,
+  ficha 34.
 - **Fora do caso: BUG-24 (P3, aberto, 2026-12-16).** Com `Accept-Language: en`, o `headers.error`
   continua em português. Com pt-BR, a frase que o caso afirma está certa.
 
@@ -2040,6 +2041,57 @@ o redirecionamento não é seguido, e todo scan ativo relê o arquivo.
 
 **Rodado pelo dono em 2026-12-17: ✅ manual**, no `www.cyberauditapp.com`. Os oito passos deram o
 esperado; sem prints. Detalhes na nota da matriz.
+
+---
+
+### 34. SCAN-17 (P2) · RestAssured · `LaudoStubsTest` · acrescentado em 2026-12-18
+
+**O que prova e por quê.** Que um arquivo que demorou a responder não é tratado como arquivo que
+não existe. O `arquivo-lento-mock` tem um `security.txt` válido e um `robots.txt` com `/admin/`,
+mas os dois demoram mais que o limite da sonda. O laudo tem de dizer "não verifiquei". Antes do
+BUG-23, dizia "security.txt ausente", tirava 1 ponto e marcava os dois módulos como `OK`.
+
+É o par do SCAN-02: lá a página principal não responde, aqui ela responde e só os arquivos falham.
+
+**Preparar.** Nada nesta máquina: o alias, a allowlist e o stub
+(`env/wiremock/mappings/arquivo-lento.json`) já estão no ar. Em outra máquina:
+`docker compose -f env/docker-compose.test.yml up -d --build backend` e depois
+`up -d --no-build wiremock`.
+
+**Pedido.** `GET /scan?url=http://arquivo-lento-mock:8080/&active=false`, qa-pro, pt-BR. Leva uns
+10 s.
+
+**Afirmar,** nesta ordem:
+1. **Controle:** 200, `httpStatus` = 200 e `moduleStatus.HTTP_FETCH` = `OK`. A página foi lida.
+2. `moduleStatus.SECURITY_TXT` = `ERROR` e `moduleStatus.ROBOTS` = `ERROR`.
+3. `securityTxtPresent` e `robotsTxtPresent` são `null`.
+4. Em `score.issues`, **nenhum** item com `id` = `SECURITY_TXT_MISSING`.
+5. Em `score.notes`, **a mesma nota** contém `Resultado parcial`, `robots.txt` e `security.txt`
+   (`hasItem` com `allOf`).
+
+**Armadilhas.**
+- **`null` sozinho prova pouco.** No RestAssured, um campo com o nome errado também dá `null`, e o
+  `nullValue()` passa. Por isso o passo 2 vem antes: o `ERROR` só sai se o módulo rodou e não teve
+  resposta. Confira o nome dos campos uma vez no corpo da resposta.
+- **O passo 4 é uma ausência.** Sem o controle do passo 1, ele passaria também se o scan não tivesse
+  analisado nada.
+- **Não compare a nota de resultado parcial inteira.** O Certificate Transparency costuma falhar no
+  Docker e entra na mesma frase.
+- **O contrato é `ERROR`, não `TIMEOUT`.** Igual ao SCAN-02.
+- **Cache.** Repetir em menos de 2 min devolve o resultado guardado, que é o mesmo.
+
+**Ver o vermelho.** A imagem `env-backend-bug23red` (Backend `11fd610`, antes do fix) já existe nesta
+máquina, e o Claude a sobe na revisão. Sozinho, troque o alvo uma vez por `http://limpo-mock:8080/`:
+o passo 2 falha com `OK`.
+
+| Backend | `SECURITY_TXT` / `ROBOTS` | `...Present` | `score.issues.id` | Nota |
+|---|---|---|---|---|
+| antes do fix | `OK` / `OK` | false / false | `SSL_INVALID`, `SECURITY_TXT_MISSING` | 64 |
+| corrigido | `ERROR` / `ERROR` | null / null | `SSL_INVALID` | 65 |
+
+**Conferido em 2026-12-18** (18081, qa-pro): a linha "corrigido" da tabela, em 9 s. Em `en`, o mesmo,
+com "Partial result" na nota. O `limpo-mock`, com o arquivo rápido, continua com
+`securityTxtPresent` true.
 
 ---
 
