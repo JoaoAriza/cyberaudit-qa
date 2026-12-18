@@ -1,7 +1,9 @@
 # HANDOFF — cyberaudit-qa (para colar no próximo chat)
 
-> **Retomar pela §13 (2026-11-24):** estado atual, próximo passo (fila do bloco 2 fechada; UI-02, PLAN-02 e BUG-23 corrigidos; SCAN-17 ✅; próximo: Playwright, Etapa P0), como o chat
-> trabalha e a primeira mensagem sugerida. As seções 1 a 12 são histórico.
+> **Próximo passo (2026-12-18): `docs/handoff-proxima-fase.md`.** Ele tem a ordem decidida pelo dono:
+> BUG-25 a BUG-29, os casos deles, casos novos em Postman, Playwright e RestAssured. Cypress e
+> Selenium ficam parados. Deste arquivo valem as regras da §0 e o ritmo e as armadilhas da §13; as
+> seções 1 a 12 são histórico.
 
 Atualizado em 2026-10-03, porque a janela de contexto do chat anterior encheu.
 Autocontido: dá pra retomar sem ler o histórico. O escopo original é o PDF na raiz
@@ -1440,10 +1442,13 @@ não mudam: miram a porta de dentro do container, que continua 8081.
 - **Bugs:** BUG-01 a BUG-23 corrigidos, cada um com regressão no Backend. **Abertos, sem data para o
   fix:** BUG-24 (P3, 2026-12-16), a mensagem de falha da busca (`headers.error`) sai em português no
   laudo em inglês; BUG-25 (P2, 2026-12-18), outras sondas sem resposta saem "nada encontrado" com o
-  módulo `OK`; BUG-26 (P3, 2026-12-18), "Voltar ao login" no 2FA bloqueia o login seguinte.
+  módulo `OK`; BUG-26 (P3, 2026-12-18), "Voltar ao login" no 2FA bloqueia o login seguinte; BUG-27
+  (P2, 2026-12-18), path traversal e SSRF críticos não sobem o risco; BUG-28 (P2, 2026-12-18), erro não
+  tratado responde 401 para quem está logado; BUG-29 (P3, 2026-12-18), marca do relatório aceita conta
+  individual. A ordem dos consertos está no `docs/handoff-proxima-fase.md`.
 - **Repositórios:**
-  - Backend: `11fd610` mais o commit do fix do BUG-23 (suíte 1001, verde);
-  - Frontend: `46cddf3` mais o commit dos textos do BUG-23;
+  - Backend: `643b112`, com o fix do BUG-23 (suíte 1001, verde);
+  - Frontend: `9e205d2`, com os textos do BUG-23;
   - cyberaudit-qa: SCAN-03 em `3f2e806` + `e290dac`; bloco 2 em `2440e4a` + `2074fbb`;
     AUTH-05 (2026-11-26) nos commits seguintes.
 - **Ambiente local recriado em 2026-11-26** (`up -d --no-build wiremock backend`, mais
@@ -1535,7 +1540,7 @@ o que a matriz pedia e as fichas não cobriam, no fim da fila e antes do Playwri
 | 34 | SCAN-17 | ✅ `LaudoStubsTest` (2026-12-18), aprovado na primeira rodada; verde em ~10 s. Vermelho visto no Backend de antes do fix (passo 2) e em três cópias alteradas (passos 3, 4 e 5) |
 
 **Fila do bloco 2 fechada em 2026-12-17.** O que vem depois, nesta ordem: as correções pendentes do dono (✅ feitas: UI-02 em 2026-12-17, PLAN-02 em 2026-12-18); o fix do BUG-23 (✅ 2026-12-18, Etapa P); o SCAN-17, que
-prova esse fix (✅ 2026-12-18, ficha 34); a Fase 7, Playwright, que começa pelas decisões da Etapa P0. BUG-24, BUG-25 e BUG-26 estão abertos, sem data.
+prova esse fix (✅ 2026-12-18, ficha 34); a Fase 7, Playwright, que começa pelas decisões da Etapa P0. **Ordem trocada pelo dono em 2026-12-18:** primeiro os bugs, do BUG-25 ao BUG-29, depois casos novos no Postman, e só então o Playwright (`docs/handoff-proxima-fase.md`).
 
 **O que a revisão do SCAN-01 ensinou (vale para os próximos SCAN):**
 - **Mande o esquema da ficha.** Com `https://juice-shop:3000/` o teste ficava verde mesmo assim:
@@ -1948,13 +1953,4 @@ curl http://localhost:8099/actuator/health
 
 ### Primeira mensagem sugerida para o próximo chat
 
-> Leia o `HANDOFF.md` do `cyberaudit-qa`: as regras da §0 e a §13 (retomar aqui). Vamos
-> seguir a fila das fichas no ritmo da §13. O #25 PAY-05 do RestAssured ficou pronto em
-> 2026-12-16, e o #26 SCAN-04 também. O #27 SCORE-01 ficou pronto no
-> mesmo dia. O #28 SCAN-02 também. O #29 AUTH-04 do Cypress ficou pronto em
-> 2026-12-17. O #30 PAY-14 foi decidido no mesmo dia: API + manual. O Selenium (#31 e #32) ficou fora por
-> decisão minha. O #33 DOM-02 foi rodado manual e passou. A fila
-> acabou. O UI-02 corrigido ficou ✅ no mesmo dia, e o PLAN-02
-> em 2026-12-18. O BUG-23 foi corrigido no mesmo dia (§12, Etapa P). O SCAN-17, que
-> prova esse fix, também ficou pronto. Agora é o Playwright, pela Etapa P0 (`docs/handoff-playwright.md`, §3).
-> Lembre: o código de teste é meu; você faz infra, revisão numa cópia e docs.
+Está no `docs/handoff-proxima-fase.md`, §9.

@@ -53,7 +53,8 @@ O de BUG-16 e BUG-23: módulo `ERROR`, citado no aviso de resultado parcial.
 
 ## Caso de teste relacionado
 
-Nenhum na matriz. O SCAN-17 cobre só o `security.txt` e o `robots.txt`.
+Nenhum na matriz. O SCAN-17 cobre só o `security.txt` e o `robots.txt`. Caso novo sugerido: SCAN-18
+(`../handoff-proxima-fase.md`).
 
 ## Causa raiz (preencher após investigar)
 

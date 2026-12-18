@@ -800,3 +800,18 @@ Achados laterais registrados e não corrigidos:
   módulos. Reproduzido na documentação de API e nos métodos HTTP.
 - BUG-26 (P3, `bugs/BUG-26-voltar-ao-login-mantem-o-token-do-2fa.md`): depois de "Voltar ao login"
   na etapa do 2FA, a tela recusa o login de outra conta até a página ser recarregada.
+
+## 2026-12-18 — módulos do scan sem teste de QA; BUG-27, BUG-28 e BUG-29 abertos
+
+Dos 25 módulos que o scan reporta em `moduleStatus`, 8 têm caso nesta matriz. Um alvo temporário do
+WireMock, com uma falha plantada por módulo, mostrou que 12 dos outros 17 já dá para testar no ambiente
+local. Os casos novos, a ordem e os contratos medidos estão em `handoff-proxima-fase.md`. Eles entram
+nas tabelas acima quando forem passados ao dono.
+
+Achados laterais registrados e não corrigidos:
+- BUG-27 (P2, `bugs/BUG-27-achado-critico-fora-da-lista-de-achados.md`): path traversal e SSRF saem
+  CRITICAL, mas o risco do laudo fica em MEDIUM.
+- BUG-28 (P2, `bugs/BUG-28-erro-interno-responde-401.md`): erro que o Backend não trata responde 401
+  "Autenticação necessária", mesmo com a sessão válida.
+- BUG-29 (P3, `bugs/BUG-29-recurso-de-empresa-aberto-para-conta-individual.md`): a marca do relatório,
+  anunciada só para Empresa, aceita conta individual.

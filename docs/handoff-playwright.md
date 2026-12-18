@@ -5,6 +5,11 @@ Criado em 2026-11-23. Complementa o `HANDOFF.md` da raiz do `cyberaudit-qa` (est
 valendo. Este arquivo cobre só a entrada do Playwright no projeto. O estado abaixo foi
 conferido no repositório em 2026-11-23.
 
+> **Atualização de 2026-12-18:** o Playwright vem depois dos bugs abertos e dos casos novos do Postman
+> (`docs/handoff-proxima-fase.md`). O Cypress fica parado: nenhum caso novo nele, e os 12 testes atuais
+> seguem na CI. O UI-02 já foi corrigido. O primeiro caso novo do Playwright é o UI-05 (BUG-26), depois
+> do SMOKE-PW e do UI-01, porque usa a mesma tela de login.
+
 > **Na fila:** a Fase 7 começa depois dos casos das fichas (`docs/fichas-da-fila.md`, HANDOFF
 > §10). Decisões já tomadas pelo dono (2026-11-24): a pasta é `playwright/` e o Playwright é
 > trilha de aprendizado real, como o Cypress, não só vitrine.
@@ -75,7 +80,7 @@ conferido no repositório em 2026-11-23.
 - Specs: `smoke`, `ui-01-login`, `ui-02-scan-historico`, `ui-03-agendamento`, `ui-11-pix` e `plan-01-pdf`.
 - Tasks: `totp`, `forgeToken`, `resetFree` e `signMpWebhook`.
 - Scripts `demo` e `demo:falha` gravam vídeo em `cypress/evidencias-demo/`.
-- **O UI-02 está ⚠️ verde falso.** O campo abre com "github.com" e o `.type()` acrescenta no fim. Com o BUG-16 corrigido, o host torto leva 422. A correção do spec é do dono (`docs/fichas-da-fila.md`, fim).
+- **O UI-02 estava ⚠️ verde falso (corrigido pelo dono em 2026-12-17).** O campo abre com "github.com" e o `.type()` acrescenta no fim. Com o BUG-16 corrigido, o host torto leva 422. A correção do spec é do dono (`docs/fichas-da-fila.md`, fim).
 
 **Contratos já conferidos que o Playwright vai reusar:**
 

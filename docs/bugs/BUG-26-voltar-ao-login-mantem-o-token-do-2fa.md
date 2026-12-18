@@ -38,7 +38,7 @@ Depois de recarregar a página, o mesmo login funciona.
 
 ## Caso de teste relacionado
 
-Nenhum na matriz.
+Nenhum na matriz. Caso novo sugerido: UI-05, no Playwright (`../handoff-proxima-fase.md`).
 
 ## Causa raiz (preencher após investigar)
 
