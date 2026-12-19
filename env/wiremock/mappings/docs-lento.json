@@ -1,0 +1,77 @@
+{
+  "mappings": [
+    {
+      "request": {
+        "method": "GET",
+        "url": "/",
+        "headers": {
+          "Host": {
+            "matches": "docs-(lento|rapido)-mock(:[0-9]+)?"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "text/html; charset=utf-8",
+          "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+          "Content-Security-Policy": "default-src 'self'; frame-ancestors 'none'",
+          "X-Frame-Options": "DENY",
+          "X-Content-Type-Options": "nosniff",
+          "Referrer-Policy": "strict-origin-when-cross-origin",
+          "Permissions-Policy": "camera=(), microphone=(), geolocation=()"
+        },
+        "body": "<!doctype html><html><head><title>docs-mock</title></head><body><p>Alvo de teste: a pagina responde na hora e a documentacao de API esta exposta.</p></body></html>"
+      },
+      "metadata": {
+        "caso": "SCAN-18",
+        "nota": "A raiz dos dois alvos, sem atraso e com os headers de seguranca do limpo-mock. Outro metodo ou caminho cai no 404 padrao, rapido: so a documentacao de API separa um alvo do outro."
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "/v3/api-docs",
+        "headers": {
+          "Host": {
+            "matches": "docs-lento-mock(:[0-9]+)?"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "fixedDelayMilliseconds": 8000,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": "{\"openapi\":\"3.0.1\",\"info\":{\"title\":\"qa\",\"version\":\"1\"},\"paths\":{\"/x\":{\"get\":{}}}}"
+      },
+      "metadata": {
+        "caso": "SCAN-18",
+        "nota": "A documentacao existe, mas demora 8 s; a sonda desiste em 6 s. Antes do BUG-25, isso saia como 'nenhuma documentacao de API exposta', com o modulo OK."
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "/v3/api-docs",
+        "headers": {
+          "Host": {
+            "matches": "docs-rapido-mock(:[0-9]+)?"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": "{\"openapi\":\"3.0.1\",\"info\":{\"title\":\"qa\",\"version\":\"1\"},\"paths\":{\"/x\":{\"get\":{}}}}"
+      },
+      "metadata": {
+        "caso": "SCAN-18",
+        "nota": "Controle: a mesma documentacao, sem atraso. Tem de virar achado."
+      }
+    }
+  ]
+}

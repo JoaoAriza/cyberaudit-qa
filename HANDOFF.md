@@ -1424,6 +1424,29 @@ posição dele na fila também é decisão do dono.
   de API e nos métodos HTTP. **BUG-26** (P3, aberto): "Voltar ao login" na etapa do 2FA bloqueia o
   login seguinte até recarregar a página.
 
+### Etapa Q — BUG-25 ✅ corrigido (as outras sondas sem resposta também não são "nada encontrado") — 2026-12-18
+- **Regra (decisão do dono, opção A):** não achou nada e algum pedido ficou sem resposta → `ERROR`.
+  Achou algo → continua `OK`. Só falha de rede conta como falta de resposta.
+- **Fix (Backend):** `Sondagem`, classe nova, dá o veredito de cada módulo. 15 módulos passam pelo
+  `moduleStateVerificado`. O CORS não diz mais "padrão seguro" nem o WAF "Nenhum WAF" sem resposta. O
+  painel de mudanças não compara módulo sem veredito, e o PDF diz "not verified" para XSS e erro de banco.
+- **Fix (Frontend):** cartão amarelo com ⚠ no lugar do verde com ✓, em todos os módulos com lista e, no
+  painel Active, por verificação.
+- **Regressão:** 52 testes novos no Backend (28 vermelhos contra o código antigo, 24 controles verdes),
+  1001 → 1053. Vitest 53 → 59. Contêineres `backend` e `frontend` rebuildados.
+- **Infra:** `docs-lento-mock` e `docs-rapido-mock` (alias, allowlist e stub `docs-lento.json`), e
+  `jwtEnterprise` no script da collection do Postman.
+- **Ao vivo:** tabela no `docs/bugs/BUG-25`. Suítes do dono: Postman 22 de 22, RestAssured 94 / 0 / 0, Cypress 12 de 12.
+- **Contrato do SCAN-18 (o dono escreve, em Postman, depois da Etapa U):** qa-pro, pt-BR.
+  `GET /scan?url=http://docs-lento-mock:8080/&active=false`: `moduleStatus.HTTP_FETCH` `OK` (controle),
+  `API_DOCS` `ERROR`, `apiDocsExposure` `[]`, e a nota que começa com "⚠ Resultado parcial" cita
+  "Documentação de API". `docs-rapido-mock`, mesmo pedido: `API_DOCS` `OK`, um achado com `path`
+  `/v3/api-docs`, e o nome fora do aviso. O aviso pode citar também o Certificate Transparency, que
+  depende de serviço externo: afirme o nome, não a frase inteira.
+- **Laterais:** **BUG-30** (P3, aberto): duas das dez cargas de path traversal nunca são enviadas. Sem
+  registro próprio, no arquivo do BUG-25: a linha da nota no painel de mudanças ainda pode dizer
+  "melhorou" quando um módulo deixou de responder.
+
 ---
 
 ## 13. Retomar aqui (2026-11-24)
@@ -1439,16 +1462,15 @@ não mudam: miram a porta de dentro do container, que continua 8081.
 
 ### Estado
 
-- **Bugs:** BUG-01 a BUG-23 corrigidos, cada um com regressão no Backend. **Abertos, sem data para o
+- **Bugs:** BUG-01 a BUG-23 e BUG-25 corrigidos, cada um com regressão no Backend. **Abertos, sem data para o
   fix:** BUG-24 (P3, 2026-12-16), a mensagem de falha da busca (`headers.error`) sai em português no
-  laudo em inglês; BUG-25 (P2, 2026-12-18), outras sondas sem resposta saem "nada encontrado" com o
-  módulo `OK`; BUG-26 (P3, 2026-12-18), "Voltar ao login" no 2FA bloqueia o login seguinte; BUG-27
+  laudo em inglês; BUG-30 (P3, 2026-12-18), duas cargas de path traversal nunca são enviadas; BUG-26 (P3, 2026-12-18), "Voltar ao login" no 2FA bloqueia o login seguinte; BUG-27
   (P2, 2026-12-18), path traversal e SSRF críticos não sobem o risco; BUG-28 (P2, 2026-12-18), erro não
   tratado responde 401 para quem está logado; BUG-29 (P3, 2026-12-18), marca do relatório aceita conta
   individual. A ordem dos consertos está no `docs/handoff-proxima-fase.md`.
 - **Repositórios:**
-  - Backend: `643b112`, com o fix do BUG-23 (suíte 1001, verde);
-  - Frontend: `9e205d2`, com os textos do BUG-23;
+  - Backend: `643b112` mais o commit do BUG-25 (suíte 1053, verde);
+  - Frontend: `9e205d2` mais o commit do BUG-25 (Vitest 59);
   - cyberaudit-qa: SCAN-03 em `3f2e806` + `e290dac`; bloco 2 em `2440e4a` + `2074fbb`;
     AUTH-05 (2026-11-26) nos commits seguintes.
 - **Ambiente local recriado em 2026-11-26** (`up -d --no-build wiremock backend`, mais

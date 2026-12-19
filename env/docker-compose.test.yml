@@ -82,9 +82,10 @@ services:
       # critico-mock: o mesmo alvo limpo com um JWT alg:none em cookie (SCORE-01).
       # lento-mock: alias do WireMock que demora 10 s para responder a raiz (SCAN-02).
       # arquivo-lento-mock: raiz rápida, security.txt e robots.txt lentos (SCAN-17/BUG-23).
+      # docs-lento-mock, docs-rapido-mock: /v3/api-docs exposto, lento e rápido (SCAN-18/BUG-25).
       # *.dns-mock.test: alvos do DNS falso (SCAN-06/BUG-09, SCAN-07/BUG-10) — ver o
       # serviço coredns abaixo. A allowlist é por nome exato, por isso a lista inteira.
-      SSRF_TEST_ALLOWLIST: juice-shop,wiremock,redirect-mock,php-banner-mock,sem-hsts-mock,cookies-mock,pesos-mock,textos-mock,eco-mock,eco-escapado-mock,limpo-mock,critico-mock,lento-mock,arquivo-lento-mock,dkim-hostinger.dns-mock.test,dkim-revogado.dns-mock.test,dkim-curinga.dns-mock.test,quarantine.dns-mock.test,quarantine-pct50.dns-mock.test,reject-pct25.dns-mock.test,spf-mais-all.dns-mock.test,dmarc-none.dns-mock.test
+      SSRF_TEST_ALLOWLIST: juice-shop,wiremock,redirect-mock,php-banner-mock,sem-hsts-mock,cookies-mock,pesos-mock,textos-mock,eco-mock,eco-escapado-mock,limpo-mock,critico-mock,lento-mock,arquivo-lento-mock,docs-lento-mock,docs-rapido-mock,dkim-hostinger.dns-mock.test,dkim-revogado.dns-mock.test,dkim-curinga.dns-mock.test,quarantine.dns-mock.test,quarantine-pct50.dns-mock.test,reject-pct25.dns-mock.test,spf-mais-all.dns-mock.test,dmarc-none.dns-mock.test
       # DNS falso: o módulo de DNS (dnsjava) pergunta SPF/DMARC/MX/DKIM ao CoreDNS em
       # vez do DNS do Docker. dns.server é lido pelo dnsjava; o resto da JVM (HTTP,
       # SsrfGuard) segue no DNS do Docker. JAVA_TOOL_OPTIONS soma ao JAVA_OPTS da
@@ -222,6 +223,8 @@ services:
     # "lento-mock": o SCAN-02 — stub lento.json, a raiz responde depois de 10 s.
     # "arquivo-lento-mock": o SCAN-17 (BUG-23) — stub arquivo-lento.json, a raiz responde na
     # hora e o security.txt e o robots.txt demoram mais que o limite das sondas.
+    # "docs-lento-mock" / "docs-rapido-mock": o SCAN-18 (BUG-25) — stub docs-lento.json, a
+    # mesma documentação de API exposta, com 8 s de atraso num e sem atraso no outro.
     # *.dns-mock.test: os alvos do DNS falso (SCAN-06, SCAN-07). O alias dá o A (o
     # HTTP do scan cai aqui, stub dns-mock.json); os registros de email vêm do coredns.
     networks:
@@ -239,6 +242,8 @@ services:
           - critico-mock
           - lento-mock
           - arquivo-lento-mock
+          - docs-lento-mock
+          - docs-rapido-mock
           - dkim-hostinger.dns-mock.test
           - dkim-revogado.dns-mock.test
           - dkim-curinga.dns-mock.test

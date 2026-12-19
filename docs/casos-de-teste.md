@@ -815,3 +815,17 @@ Achados laterais registrados e não corrigidos:
   "Autenticação necessária", mesmo com a sessão válida.
 - BUG-29 (P3, `bugs/BUG-29-recurso-de-empresa-aberto-para-conta-individual.md`): a marca do relatório,
   anunciada só para Empresa, aceita conta individual.
+
+## 2026-12-18 — BUG-25 corrigido (módulo sem resposta não é "nada encontrado"); BUG-30 aberto
+
+Quinze módulos do scan diziam `OK` e "nada encontrado" quando o alvo não respondia. Agora, se o módulo
+não achou nada e algum pedido ficou sem resposta, ele sai `ERROR` e entra no aviso de resultado parcial.
+Se achou algo, o achado vale. Regra decidida pelo dono; regressão no Backend
+(`bugs/BUG-25-outras-sondas-sem-resposta-saem-ok.md`).
+
+Alvos novos para o SCAN-18, que entra na tabela quando for passado ao dono: `docs-lento-mock` e
+`docs-rapido-mock`, a mesma documentação de API exposta, com e sem atraso.
+
+Achado lateral registrado e não corrigido:
+- BUG-30 (P3, `bugs/BUG-30-cargas-de-path-traversal-nunca-enviadas.md`): duas das dez cargas de path
+  traversal, as de Windows com barra invertida, nunca chegam ao alvo.

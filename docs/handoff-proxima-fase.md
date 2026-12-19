@@ -18,8 +18,8 @@ Criado em 2026-12-18. Complementa o `HANDOFF.md` da raiz: as regras da §0, o ri
 
 | Etapa | O quê | Quem | Estado |
 |---|---|---|---|
-| Q | BUG-25 (P2): sondas sem resposta saem `OK` | Claude | 🔲 **começar aqui** |
-| R | BUG-26 (P3): "Voltar ao login" prende o token do 2FA | Claude | 🔲 |
+| Q | BUG-25 (P2): sondas sem resposta saem `OK` | Claude | ✅ 2026-12-18 |
+| R | BUG-26 (P3): "Voltar ao login" prende o token do 2FA | Claude | 🔲 **começar aqui** |
 | S | BUG-27 (P2): achado crítico não sobe o risco | Claude | 🔲 aprovado pelo dono |
 | T | BUG-28 (P2): erro não tratado responde 401 | Claude | 🔲 aprovado pelo dono |
 | U | BUG-29 (P3): marca do relatório aceita conta individual | Claude | 🔲 aprovado pelo dono |
@@ -32,7 +32,8 @@ Criado em 2026-12-18. Complementa o `HANDOFF.md` da raiz: as regras da §0, o ri
 O BUG-28 e o BUG-29 vêm antes do bloco B porque, sem o conserto, os casos de agendamento e de marca
 nascem vermelhos. O dono aprovou os dois em 2026-12-18, com os casos deles em **RestAssured**.
 
-O BUG-24 (P3, texto em português no laudo em inglês) continua aberto, sem data.
+O BUG-24 (P3, texto em português no laudo em inglês) e o BUG-30 (P3, duas cargas de path traversal que
+nunca são enviadas) continuam abertos, sem data.
 
 ## 3. Ponto de partida (conferido em 2026-12-18)
 
@@ -41,13 +42,17 @@ O BUG-24 (P3, texto em português no laudo em inglês) continua aberto, sem data
 - **Suítes do dono:** RestAssured 94 / 0 / 0; Cypress 12 de 12. A collection do Postman tem 10
   requests (AUTH-01, AUTH-05, DOM-01, PAY-03 e PAY-05).
 - **Ambiente no ar:** 7 containers, 28 mapeamentos no WireMock. Backend na 18081, tela na 8090.
-- **Antes de qualquer fix,** guarde a imagem atual, que é o "antes" do vermelho:
-  `docker tag env-backend env-backend-643b112`.
+- **Depois da Etapa Q:** Backend com suíte 1053, Frontend com Vitest 59, WireMock com 31 mapeamentos.
+- **Antes de qualquer fix,** guarde a imagem atual, que é o "antes" do vermelho. As de antes da Etapa Q
+  já estão guardadas: `env-backend-643b112` e `env-frontend-9e205d2`.
 - A máquina tem pouca memória livre (2 a 3 GB): no máximo dois Mavens ao mesmo tempo.
 
 ## 4. Os consertos
 
-### Etapa Q — BUG-25
+### Etapa Q — BUG-25 ✅ 2026-12-18
+
+**Feito.** O dono escolheu a opção A. O que mudou e o que foi medido estão no arquivo do bug e na Etapa Q
+do `HANDOFF.md`. O texto abaixo é o plano de antes.
 
 Arquivo: `docs/bugs/BUG-25-outras-sondas-sem-resposta-saem-ok.md`. Modelo: Etapa P do `HANDOFF.md`
 (BUG-23), que criou `moduleStateVerificado` no `ScanOrchestrator` e `completo` no `RobotsTxtResult`.
@@ -129,7 +134,7 @@ Os ids são sugestão: antes de usar, confira o maior número da área em `casos
 
 | ID | Bug | Ferramenta | O que afirma |
 |---|---|---|---|
-| SCAN-18 | BUG-25 | Postman | `/v3/api-docs` lento: `moduleStatus.API_DOCS` = `ERROR` e o módulo citado na nota "Resultado parcial". Controle: o mesmo arquivo sem atraso aparece em `apiDocsExposure` |
+| SCAN-18 | BUG-25 | Postman | `docs-lento-mock`: `moduleStatus.API_DOCS` = `ERROR` e "Documentação de API" na nota "Resultado parcial". Controle, `docs-rapido-mock`: `API_DOCS` = `OK` e `/v3/api-docs` em `apiDocsExposure`. Contrato no `HANDOFF.md`, Etapa Q |
 | SCORE-02 | BUG-27 | Postman | Path traversal sozinho: `riskLevel` = `HIGH`, achado em `score.issues`. Controle: alvo limpo em MEDIUM |
 | API-01 | BUG-28 | RestAssured | Com sessão válida: agendamento inexistente → 404, JSON quebrado → 400, método errado → 405, mídia errada → 415. Controles: `GET /auth/me` segue 200, e sem sessão a rota fechada segue 401 |
 | PLAN-05 | BUG-29 | RestAssured | Conta individual não grava a marca do relatório: 403. Controle: a qa-enterprise grava, lê e limpa com `null` |
@@ -165,10 +170,11 @@ qa-enterprise (22 s). Doze acusaram:
 não pode acusar. Para arquivo sensível e documentação de API, o controle melhor é um alvo que responde
 200 com a mesma página HTML em qualquer caminho: é o falso positivo clássico, e o código se defende dele.
 
-**Infra que o Claude monta antes do SCAN-18:**
-- `jwtEnterprise` no script da collection, ao lado do `jwtPro`. Scan ativo em domínio sem posse
-  verificada só passa na qa-enterprise, que é da equipe da plataforma no ambiente.
-- Hosts novos no WireMock, com alias e `SSRF_TEST_ALLOWLIST` no compose: um com todas as falhas e um
+**Infra que o Claude monta:**
+- ✅ `jwtEnterprise` no script da collection, ao lado do `jwtPro` (2026-12-18). Scan ativo em domínio sem
+  posse verificada só passa na qa-enterprise, que é da equipe da plataforma no ambiente.
+- ✅ `docs-lento-mock` e `docs-rapido-mock`, os alvos do SCAN-18 (2026-12-18).
+- 🔲 Antes do SCORE-02 e do bloco A, hosts novos no WireMock, com alias e `SSRF_TEST_ALLOWLIST` no compose: um com todas as falhas e um
   só com path traversal (SCORE-02, porque com tudo junto a nota vai a 0).
 - Armadilha já paga: o mapeamento do `limpo-mock` usa `"url": "/"` e não casa `/?file=a`. Nos novos, use
   `"urlPath": "/"`.
