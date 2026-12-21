@@ -847,3 +847,15 @@ no Postman, com o alvo novo `traversal-mock`, e entra na tabela quando for passa
 Achados laterais registrados e não corrigidos:
 - BUG-31 (P2, `bugs/BUG-31-subdomain-takeover-nao-pesa-na-nota.md`): pede decisão do dono.
 - BUG-32 (P3, `bugs/BUG-32-alerta-de-piora-repete-a-cada-scan.md`).
+
+## 2026-12-21 — BUG-28 corrigido (erro sai com o status verdadeiro); BUG-33 a BUG-35 abertos
+
+Erro que o Backend não tratava saía 401 "Autenticação necessária", mesmo com a sessão válida, e a tela
+deslogava. Valia para JSON quebrado, id inexistente, papel sem acesso e banco parado. Agora sai o status certo,
+com `error` e `message` (`bugs/BUG-28-erro-interno-responde-401.md`). Regressão no Backend. O caso de QA é o
+API-01, em RestAssured, e entra na tabela quando for passado ao dono.
+
+Achados laterais registrados e não corrigidos:
+- BUG-33 (P2, `bugs/BUG-33-auditoria-com-uma-data-so-da-erro.md`).
+- BUG-34 (P3, `bugs/BUG-34-recarregar-com-servidor-fora-apaga-a-sessao.md`).
+- BUG-35 (P3, `bugs/BUG-35-agendamento-sem-dominio-e-aceito.md`).

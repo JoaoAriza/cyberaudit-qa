@@ -1477,6 +1477,30 @@ posição dele na fila também é decisão do dono.
 - **Laterais:** **BUG-31** (P2, aberto): subdomain takeover não pesa na nota, pede decisão do dono.
   **BUG-32** (P3, aberto): o alerta de piora se repete a cada scan com um CRITICAL já conhecido.
 
+### Etapa T — BUG-28 ✅ corrigido (erro sai com o status verdadeiro, não 401) — 2026-12-21
+- **Causa:** todo erro sem tratador ia para `/error`, que pedia login. O despacho não carrega a sessão, então
+  saía 401 e a tela deslogava. Valia para JSON quebrado, id inexistente, papel sem acesso e banco parado.
+- **Fix (só Backend):** `ApiErrorController` responde o `/error` com o status certo e mensagem neutra, e a
+  segurança libera só o despacho interno de erro. O plano era tratar no `GlobalExceptionHandler`, mas o papel
+  sem acesso e a queda do banco acontecem antes do controller. Agendamento inexistente dá 404.
+- **Regressão:** `ErroNaoTratadoIntegrationTest` (28), com servidor de verdade; 22 vermelhos no código antigo.
+  Suíte 1065 → 1093. Contêiner `backend` rebuildado. O "antes" está em `env-backend-7afef37`.
+- **Ao vivo:** tabela no `docs/bugs/BUG-28`. Suítes do dono: RestAssured 94 / 0 / 0 (em duas partes, 60 + 34), Cypress 12 de 12, Postman 10 requests sem falha.
+- **Contrato do API-01 (RestAssured), com a sessão da qa-pro:**
+
+  | Pedido | Status | `message` |
+  |---|---|---|
+  | `DELETE /scheduled-scans/00000000-0000-0000-0000-000000000000` | 404 | "Agendamento não encontrado." |
+  | `POST /domains`, JSON quebrado (`{"host":`) | 400 | "Pedido inválido. Confira os dados enviados." |
+  | `PUT /domains` | 405, cabeçalho `Allow` com GET e POST | "Método não permitido neste endereço." |
+  | `POST /domains` com `Content-Type: text/plain` | 415 | "Formato não suportado. Envie e aceite application/json." |
+
+  Controles: `GET /auth/me` com o mesmo token, depois dos erros → 200; o mesmo `DELETE` sem token → 401.
+  Armadilhas: a ordem dos métodos no `Allow` varia; o 401 não tem `message`, só `error`. Mande
+  `Accept-Language: pt-BR` se for conferir o texto. O vermelho é a imagem `env-backend-7afef37`: tudo sai 401.
+- **Laterais, abertos:** **BUG-33** (P2): auditoria com uma data só dá erro, e a tela não avisa. **BUG-34** (P3):
+  recarregar com o servidor fora do ar apaga a sessão. **BUG-35** (P3): agendamento sem domínio é aceito.
+
 ---
 
 ## 13. Retomar aqui (2026-11-24)
@@ -1492,15 +1516,16 @@ não mudam: miram a porta de dentro do container, que continua 8081.
 
 ### Estado
 
-- **Bugs:** BUG-01 a BUG-23 e BUG-25 a BUG-27 corrigidos, cada um com regressão no Backend ou no Vitest. **Abertos, sem data para o
+- **Bugs:** BUG-01 a BUG-23 e BUG-25 a BUG-28 corrigidos, cada um com regressão no Backend ou no Vitest. **Abertos, sem data para o
   fix:** BUG-24 (P3, 2026-12-16), a mensagem de falha da busca (`headers.error`) sai em português no
   laudo em inglês; BUG-30 (P3, 2026-12-18), duas cargas de path traversal
   nunca são enviadas; BUG-31 (P2, 2026-12-20), subdomain takeover não pesa na nota; BUG-32 (P3,
-  2026-12-20), alerta de piora repetido a cada scan; BUG-28 (P2, 2026-12-18), erro não
-  tratado responde 401 para quem está logado; BUG-29 (P3, 2026-12-18), marca do relatório aceita conta
+  2026-12-20), alerta de piora repetido a cada scan; BUG-33 (P2, 2026-12-21), auditoria com uma data só dá
+  erro; BUG-34 (P3, 2026-12-21), recarregar com o servidor fora do ar apaga a sessão; BUG-35 (P3,
+  2026-12-21), agendamento sem domínio é aceito; BUG-29 (P3, 2026-12-18), marca do relatório aceita conta
   individual. A ordem dos consertos está no `docs/handoff-proxima-fase.md`.
 - **Repositórios:**
-  - Backend: `69ab96f` mais o commit do BUG-27 (suíte 1065, verde);
+  - Backend: `7afef37` mais o commit do BUG-28 (suíte 1093, verde);
   - Frontend: `b8d5106`, com o fix do BUG-26 (Vitest 68);
   - cyberaudit-qa: SCAN-03 em `3f2e806` + `e290dac`; bloco 2 em `2440e4a` + `2074fbb`;
     AUTH-05 (2026-11-26) nos commits seguintes.
