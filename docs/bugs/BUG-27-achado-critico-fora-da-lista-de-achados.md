@@ -1,6 +1,6 @@
 # BUG-27 — Path traversal e SSRF críticos não sobem o risco do laudo
 
-Achado lateral em 2026-12-18, no levantamento dos módulos do scan sem teste de QA. **🔲 Aberto.**
+Achado lateral em 2026-12-18, no levantamento dos módulos do scan sem teste de QA. **✅ Corrigido em 2026-12-20** (Etapa S).
 Formato conforme `../template-bug.md`.
 
 ```markdown
@@ -49,21 +49,49 @@ módulo estão certos.
 
 O SCORE-01 cobre o piso só com o JWT. Caso novo sugerido: SCORE-02.
 
-## Causa raiz (preencher após investigar)
+## Causa raiz
 
-Leitura do código, ainda sem fix. No `ScoreService`, os blocos de path traversal, SSRF, host header,
-source map e CRLF descontam pontos e escrevem em `notes`, mas não chamam `issues.add(...)`. O piso,
-no fim do método, usa `issues.stream().anyMatch(... "CRITICAL" ...)`.
+No `ScoreService`, os blocos de path traversal, SSRF, host header, source map e CRLF descontavam pontos e
+escreviam em `notes`, mas não chamavam `issues.add(...)`. O piso de risco usa só a lista `issues`.
 
-Pelo código, quem lê só `score.issues` também deixa essas falhas de fora: o e-mail do scan agendado,
-o aviso de piora, o PDF executivo e a página pública de status. Não reproduzi essa parte. O subdomain
-takeover não aparece no `ScoreService`: não desconta nada nem entra na lista. Conferir se é decisão.
+Quem lê só `score.issues` também não via essas falhas: os dois e-mails do scan, o PDF executivo e a página
+pública de status.
 
 ## Correção
 
-Pendente.
+O dono escolheu incluir os cinco tipos (2026-12-20).
+- `ScoreService`: cada achado entra em `score.issues` com a severidade do módulo. A nota não muda.
+  - Ids novos: `PATH_TRAVERSAL`, `SSRF`, `HOST_HEADER`, `CRLF`, `SOURCE_MAP_HEADER`, `SOURCE_MAP_FILE`,
+    `ACTUATOR` e `DEBUG_ENDPOINT`. Título, impacto e recomendação em português e inglês.
+  - Host refletido só no corpo é informativo (LOW, sem desconto) e continua fora da lista.
+  - `/.env`, `/actuator/env` e `/phpinfo.php` são testados por dois módulos. O endereço que já está na lista
+    como arquivo sensível não entra de novo, a não ser que o source map o julgue mais grave.
+- `EmailService`: os e-mails mostram cinco achados e pegavam os cinco primeiros da lista. Um crítico no fim
+  dela não aparecia. Agora os mais graves vêm primeiro.
+
+O subdomain takeover ficou de fora de propósito: ele não desconta nada, então incluí-lo mudaria a nota.
+Virou o BUG-31.
 
 ## Teste de regressão
 
-Pendente.
+- Backend, `AchadosNaListaTest`, 12 testes. No código antigo, 9 falham; os 3 que passam são controles. Só com
+  o conserto do `ScoreService`, o teste do e-mail continua vermelho.
+- Suíte do Backend: 1053 → 1065, verde.
+- Ao vivo, na 18081, uma falha por alvo limpo:
+
+  | Falha | Nota (antes = depois) | Risco antes | Risco depois | Na lista agora |
+  |---|---|---|---|---|
+  | nenhuma (dois controles) | 64 | MEDIUM | MEDIUM | — |
+  | JWT `alg:none` (já funcionava) | 49 | HIGH | HIGH | `JWT_CRITICAL` |
+  | Path traversal | 49 | MEDIUM | **HIGH** | `PATH_TRAVERSAL` |
+  | SSRF | 49 | MEDIUM | **HIGH** | `SSRF` |
+  | Host header no `Location` | 54 | MEDIUM | MEDIUM | `HOST_HEADER` |
+  | Source map | 56 | MEDIUM | MEDIUM | `SOURCE_MAP_FILE` |
+  | CRLF | 52 | MEDIUM | MEDIUM | `CRLF` |
+  | Host header só no corpo | 64 | MEDIUM | MEDIUM | — |
+  | `/.env` (dois módulos) | 30 | HIGH | HIGH | só `SENSITIVE_FILE_EXPOSED` |
+
+- Na tela (8090), com a qa-enterprise: o path traversal aparece em Issues como CRITICAL.
+- Suítes do dono com a imagem nova: RestAssured 94 / 0 / 0, Cypress 12 de 12.
+- Caso de QA: **SCORE-02**, no Postman. Contrato no `HANDOFF.md`, Etapa S.
 ```

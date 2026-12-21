@@ -20,8 +20,8 @@ Criado em 2026-12-18. Complementa o `HANDOFF.md` da raiz: as regras da §0, o ri
 |---|---|---|---|
 | Q | BUG-25 (P2): sondas sem resposta saem `OK` | Claude | ✅ 2026-12-18 |
 | R | BUG-26 (P3): "Voltar ao login" prende o token do 2FA | Claude | ✅ 2026-12-19 |
-| S | BUG-27 (P2): achado crítico não sobe o risco | Claude | 🔲 **começar aqui**, aprovado pelo dono |
-| T | BUG-28 (P2): erro não tratado responde 401 | Claude | 🔲 aprovado pelo dono |
+| S | BUG-27 (P2): achado crítico não sobe o risco | Claude | ✅ 2026-12-20 |
+| T | BUG-28 (P2): erro não tratado responde 401 | Claude | 🔲 **começar aqui**, aprovado pelo dono |
 | U | BUG-29 (P3): marca do relatório aceita conta individual | Claude | 🔲 aprovado pelo dono |
 | 1 | Casos dos bugs: SCAN-18 e SCORE-02 (Postman), API-01 e PLAN-05 (RestAssured) | dono | 🔲 |
 | 2 | Postman, bloco A: módulos de segurança do scan | dono | 🔲 |
@@ -33,7 +33,8 @@ O BUG-28 e o BUG-29 vêm antes do bloco B porque, sem o conserto, os casos de ag
 nascem vermelhos. O dono aprovou os dois em 2026-12-18, com os casos deles em **RestAssured**.
 
 O BUG-24 (P3, texto em português no laudo em inglês) e o BUG-30 (P3, duas cargas de path traversal que
-nunca são enviadas) continuam abertos, sem data.
+nunca são enviadas) continuam abertos, sem data. Também sem data, achados no fix do BUG-27: BUG-31 (P2,
+subdomain takeover não pesa na nota, pede decisão do dono) e BUG-32 (P3, alerta de piora repetido).
 
 ## 3. Ponto de partida (conferido em 2026-12-18)
 
@@ -47,6 +48,8 @@ nunca são enviadas) continuam abertos, sem data.
   já estão guardadas: `env-backend-643b112` e `env-frontend-9e205d2`. As de antes da Etapa R:
   `env-backend-69ab96f` e `env-frontend-750a9ae`.
 - **Depois da Etapa R:** Vitest 68.
+- **Depois da Etapa S:** Backend com suíte 1065, WireMock com 34 mapeamentos. O "antes" da Etapa S é a mesma
+  imagem `env-backend-69ab96f`.
 - **Tela nova, aba velha:** o nginx de teste não manda `Cache-Control`, e o navegador pode ficar com o
   pacote antigo depois do `up frontend`. Recarregue sem cache antes de concluir que o fix não funcionou.
 - A máquina tem pouca memória livre (2 a 3 GB): no máximo dois Mavens ao mesmo tempo.
@@ -99,7 +102,11 @@ Arquivo: `docs/bugs/BUG-26-voltar-ao-login-mantem-o-token-do-2fa.md`.
 - A imagem do frontend precisa ser refeita (`build frontend`), e o teste de regressão é Vitest.
 - **O caso do dono é de tela (UI-05).** Ele fica para o Playwright, porque o Cypress está parado.
 
-### Etapa S — BUG-27
+### Etapa S — BUG-27 ✅ 2026-12-20
+
+**Feito.** O dono escolheu incluir os cinco tipos. O que mudou e o que foi medido estão no arquivo do bug e na
+Etapa S do `HANDOFF.md`. O efeito colateral do alerta se confirmou e virou o BUG-32. O texto abaixo é o plano
+de antes.
 
 Arquivo: `docs/bugs/BUG-27-achado-critico-fora-da-lista-de-achados.md`.
 
@@ -142,7 +149,7 @@ Os ids são sugestão: antes de usar, confira o maior número da área em `casos
 | ID | Bug | Ferramenta | O que afirma |
 |---|---|---|---|
 | SCAN-18 | BUG-25 | Postman | `docs-lento-mock`: `moduleStatus.API_DOCS` = `ERROR` e "Documentação de API" na nota "Resultado parcial". Controle, `docs-rapido-mock`: `API_DOCS` = `OK` e `/v3/api-docs` em `apiDocsExposure`. Contrato no `HANDOFF.md`, Etapa Q |
-| SCORE-02 | BUG-27 | Postman | Path traversal sozinho: `riskLevel` = `HIGH`, achado em `score.issues`. Controle: alvo limpo em MEDIUM |
+| SCORE-02 | BUG-27 | Postman | `traversal-mock` com `?file=a`, scan ativo: `riskLevel` = `HIGH` e `PATH_TRAVERSAL` em `score.issues`. Controle: o mesmo alvo sem `?file=a`, em MEDIUM. Contrato no `HANDOFF.md`, Etapa S |
 | API-01 | BUG-28 | RestAssured | Com sessão válida: agendamento inexistente → 404, JSON quebrado → 400, método errado → 405, mídia errada → 415. Controles: `GET /auth/me` segue 200, e sem sessão a rota fechada segue 401 |
 | PLAN-05 | BUG-29 | RestAssured | Conta individual não grava a marca do relatório: 403. Controle: a qa-enterprise grava, lê e limpa com `null` |
 | UI-05 | BUG-26 | Playwright (etapa 4) | Depois de "Voltar ao login", outra conta chega à etapa do código. Segunda parte, que o Playwright faz bem: com outra aba aberta no meio da etapa, o código certo ainda entra |
@@ -181,13 +188,15 @@ não pode acusar. Para arquivo sensível e documentação de API, o controle mel
 - ✅ `jwtEnterprise` no script da collection, ao lado do `jwtPro` (2026-12-18). Scan ativo em domínio sem
   posse verificada só passa na qa-enterprise, que é da equipe da plataforma no ambiente.
 - ✅ `docs-lento-mock` e `docs-rapido-mock`, os alvos do SCAN-18 (2026-12-18).
-- 🔲 Antes do SCORE-02 e do bloco A, hosts novos no WireMock, com alias e `SSRF_TEST_ALLOWLIST` no compose: um com todas as falhas e um
-  só com path traversal (SCORE-02, porque com tudo junto a nota vai a 0).
+- ✅ `traversal-mock`, o alvo do SCORE-02: só path traversal, em `?file=` (2026-12-20).
+- 🔲 Antes do bloco A, um host novo no WireMock com todas as falhas, com alias e `SSRF_TEST_ALLOWLIST` no
+  compose.
 - Armadilha já paga: o mapeamento do `limpo-mock` usa `"url": "/"` e não casa `/?file=a`. Nos novos, use
   `"urlPath": "/"`.
 
 **Fora por enquanto:** `PORT_SCAN` (as portas sondadas não incluem a 8080; pede um container numa porta
-da lista), `CRLF` (o WireMock não ajuda a partir um header ao meio; não testado), `SUBDOMAIN_TAKEOVER`,
+da lista), `CRLF` (o WireMock não parte um header ao meio, mas devolver pronto o header que a
+sonda procura funciona, medido em 2026-12-20), `SUBDOMAIN_TAKEOVER`,
 `CERT_TRANSPARENCY` e `RELATED_HOSTS` (DNS ou serviço externo).
 
 ## 7. Postman, bloco B: módulos da conta

@@ -836,3 +836,14 @@ Quem saía da etapa do código 2FA não conseguia entrar com outra conta nem faz
 site em outra aba durante a etapa derrubava o login. O token provisório deixou de ser guardado como sessão
 (`bugs/BUG-26-voltar-ao-login-mantem-o-token-do-2fa.md`). Regressão no Vitest. O caso de QA é o UI-05, no
 Playwright, e entra na tabela quando for passado ao dono.
+
+## 2026-12-20 — BUG-27 corrigido (achado crítico sobe o risco); BUG-31 e BUG-32 abertos
+
+Path traversal, SSRF, host header, source map e CRLF descontavam na nota, mas não entravam na lista de achados.
+Um crítico saía com risco MEDIUM. Os cinco entram agora, por decisão do dono, e a nota não mudou
+(`bugs/BUG-27-achado-critico-fora-da-lista-de-achados.md`). Regressão no Backend. O caso de QA é o SCORE-02,
+no Postman, com o alvo novo `traversal-mock`, e entra na tabela quando for passado ao dono.
+
+Achados laterais registrados e não corrigidos:
+- BUG-31 (P2, `bugs/BUG-31-subdomain-takeover-nao-pesa-na-nota.md`): pede decisão do dono.
+- BUG-32 (P3, `bugs/BUG-32-alerta-de-piora-repete-a-cada-scan.md`).

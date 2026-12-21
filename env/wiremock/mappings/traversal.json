@@ -1,0 +1,83 @@
+{
+  "mappings": [
+    {
+      "priority": 5,
+      "request": {
+        "method": "GET",
+        "urlPath": "/",
+        "headers": {
+          "Host": {
+            "matches": "traversal-mock(:[0-9]+)?"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "text/html; charset=utf-8",
+          "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+          "Content-Security-Policy": "default-src 'self'; frame-ancestors 'none'",
+          "X-Frame-Options": "DENY",
+          "X-Content-Type-Options": "nosniff",
+          "Referrer-Policy": "strict-origin-when-cross-origin",
+          "Permissions-Policy": "camera=(), microphone=(), geolocation=()"
+        },
+        "body": "<!doctype html><html><head><title>traversal-mock</title></head><body><p>Alvo de teste: limpo, com um parametro que abre arquivo do servidor.</p></body></html>"
+      },
+      "metadata": {
+        "caso": "SCORE-02",
+        "nota": "A mesma pagina do limpo-mock. Usa urlPath, e nao url, para casar tambem com query. Sem ?file=, o alvo e limpo: e o controle."
+      }
+    },
+    {
+      "priority": 1,
+      "request": {
+        "method": "GET",
+        "urlPath": "/",
+        "queryParameters": {
+          "file": {
+            "contains": "passwd"
+          }
+        },
+        "headers": {
+          "Host": {
+            "matches": "traversal-mock(:[0-9]+)?"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "text/plain; charset=utf-8"
+        },
+        "body": "root:x:0:0:root:/root:/bin/bash\ndaemon:x:1:1:daemon:/usr/sbin:/usr/sbin/nologin\n"
+      },
+      "metadata": {
+        "caso": "SCORE-02",
+        "nota": "Path traversal: o parametro file com um caminho ate o passwd devolve o arquivo (conteudo falso). E o unico achado CRITICAL do alvo: -15. O scan tem de ser ativo e ir com ?file= na URL."
+      }
+    },
+    {
+      "request": {
+        "method": "GET",
+        "url": "/.well-known/security.txt",
+        "headers": {
+          "Host": {
+            "matches": "traversal-mock(:[0-9]+)?"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "text/plain; charset=utf-8"
+        },
+        "body": "Contact: mailto:security@limpo-mock.test\nExpires: 2030-01-01T00:00:00.000Z\n"
+      },
+      "metadata": {
+        "caso": "SCORE-02",
+        "nota": "O mesmo security.txt do limpo-mock, para a nota dos dois ser comparavel."
+      }
+    }
+  ]
+}

@@ -1460,6 +1460,23 @@ posição dele na fila também é decisão do dono.
   qa-pro: aparece "Verificação em 2 etapas", sem aviso vermelho. Com uma segunda página do mesmo contexto
   aberta na 8090 durante a etapa, o código certo da qa-pro ainda entra.
 
+### Etapa S — BUG-27 ✅ corrigido (achado crítico entra na lista e sobe o risco) — 2026-12-20
+- **Causa:** path traversal, SSRF, host header, source map e CRLF descontavam na nota, mas não entravam em
+  `score.issues`. O piso de risco só olha essa lista.
+- **Fix (só Backend), regra do dono: os cinco entram.** `ScoreService` e textos nos dois idiomas. A nota não
+  muda. O `EmailService` passou a mostrar os achados mais graves primeiro.
+- **Regressão:** `AchadosNaListaTest` (12); 9 vermelhos no código antigo. Suíte 1053 → 1065. Contêiner
+  `backend` rebuildado.
+- **Infra:** `traversal-mock` (alias, allowlist e stub `traversal.json`). WireMock com 34 mapeamentos.
+- **Ao vivo:** tabela no `docs/bugs/BUG-27`. Suítes do dono: RestAssured 94 / 0 / 0, Cypress 12 de 12.
+- **Contrato do SCORE-02 (Postman):** `GET /scan?url=http://traversal-mock:8080/?file=a&active=true`, com
+  `{{jwtEnterprise}}` e `Accept-Language: pt-BR` → 200, `score.riskLevel` = `HIGH` e, em `score.issues`, um
+  item com `id` `PATH_TRAVERSAL` e `severity` `CRITICAL`. Controle: `url=http://traversal-mock:8080/`, sem o
+  `?file=a` → `MEDIUM`, sem `PATH_TRAVERSAL` na lista. A nota medida foi 49 e 64; 49, sozinha, daria
+  MEDIUM, e é isso que prova o piso. Armadilha: sem `active=true` a sonda não roda, e o alvo parece limpo.
+- **Laterais:** **BUG-31** (P2, aberto): subdomain takeover não pesa na nota, pede decisão do dono.
+  **BUG-32** (P3, aberto): o alerta de piora se repete a cada scan com um CRITICAL já conhecido.
+
 ---
 
 ## 13. Retomar aqui (2026-11-24)
@@ -1475,16 +1492,16 @@ não mudam: miram a porta de dentro do container, que continua 8081.
 
 ### Estado
 
-- **Bugs:** BUG-01 a BUG-23, BUG-25 e BUG-26 corrigidos, cada um com regressão no Backend ou no Vitest. **Abertos, sem data para o
+- **Bugs:** BUG-01 a BUG-23 e BUG-25 a BUG-27 corrigidos, cada um com regressão no Backend ou no Vitest. **Abertos, sem data para o
   fix:** BUG-24 (P3, 2026-12-16), a mensagem de falha da busca (`headers.error`) sai em português no
   laudo em inglês; BUG-30 (P3, 2026-12-18), duas cargas de path traversal
-  nunca são enviadas; BUG-27
-  (P2, 2026-12-18), path traversal e SSRF críticos não sobem o risco; BUG-28 (P2, 2026-12-18), erro não
+  nunca são enviadas; BUG-31 (P2, 2026-12-20), subdomain takeover não pesa na nota; BUG-32 (P3,
+  2026-12-20), alerta de piora repetido a cada scan; BUG-28 (P2, 2026-12-18), erro não
   tratado responde 401 para quem está logado; BUG-29 (P3, 2026-12-18), marca do relatório aceita conta
   individual. A ordem dos consertos está no `docs/handoff-proxima-fase.md`.
 - **Repositórios:**
-  - Backend: `69ab96f`, com o fix do BUG-25 (suíte 1053, verde);
-  - Frontend: `750a9ae` mais o commit do BUG-26 (Vitest 68);
+  - Backend: `69ab96f` mais o commit do BUG-27 (suíte 1065, verde);
+  - Frontend: `b8d5106`, com o fix do BUG-26 (Vitest 68);
   - cyberaudit-qa: SCAN-03 em `3f2e806` + `e290dac`; bloco 2 em `2440e4a` + `2074fbb`;
     AUTH-05 (2026-11-26) nos commits seguintes.
 - **Ambiente local recriado em 2026-11-26** (`up -d --no-build wiremock backend`, mais
