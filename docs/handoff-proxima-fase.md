@@ -19,8 +19,8 @@ Criado em 2026-12-18. Complementa o `HANDOFF.md` da raiz: as regras da §0, o ri
 | Etapa | O quê | Quem | Estado |
 |---|---|---|---|
 | Q | BUG-25 (P2): sondas sem resposta saem `OK` | Claude | ✅ 2026-12-18 |
-| R | BUG-26 (P3): "Voltar ao login" prende o token do 2FA | Claude | 🔲 **começar aqui** |
-| S | BUG-27 (P2): achado crítico não sobe o risco | Claude | 🔲 aprovado pelo dono |
+| R | BUG-26 (P3): "Voltar ao login" prende o token do 2FA | Claude | ✅ 2026-12-19 |
+| S | BUG-27 (P2): achado crítico não sobe o risco | Claude | 🔲 **começar aqui**, aprovado pelo dono |
 | T | BUG-28 (P2): erro não tratado responde 401 | Claude | 🔲 aprovado pelo dono |
 | U | BUG-29 (P3): marca do relatório aceita conta individual | Claude | 🔲 aprovado pelo dono |
 | 1 | Casos dos bugs: SCAN-18 e SCORE-02 (Postman), API-01 e PLAN-05 (RestAssured) | dono | 🔲 |
@@ -44,7 +44,11 @@ nunca são enviadas) continuam abertos, sem data.
 - **Ambiente no ar:** 7 containers, 28 mapeamentos no WireMock. Backend na 18081, tela na 8090.
 - **Depois da Etapa Q:** Backend com suíte 1053, Frontend com Vitest 59, WireMock com 31 mapeamentos.
 - **Antes de qualquer fix,** guarde a imagem atual, que é o "antes" do vermelho. As de antes da Etapa Q
-  já estão guardadas: `env-backend-643b112` e `env-frontend-9e205d2`.
+  já estão guardadas: `env-backend-643b112` e `env-frontend-9e205d2`. As de antes da Etapa R:
+  `env-backend-69ab96f` e `env-frontend-750a9ae`.
+- **Depois da Etapa R:** Vitest 68.
+- **Tela nova, aba velha:** o nginx de teste não manda `Cache-Control`, e o navegador pode ficar com o
+  pacote antigo depois do `up frontend`. Recarregue sem cache antes de concluir que o fix não funcionou.
 - A máquina tem pouca memória livre (2 a 3 GB): no máximo dois Mavens ao mesmo tempo.
 
 ## 4. Os consertos
@@ -79,7 +83,10 @@ Onde está o defeito (o `catch` que devolve vazio):
 Infra para o caso do dono: um host novo no WireMock (alias e allowlist), com a página rápida e
 `/v3/api-docs` em 8 s. O limite dessa sonda é 6 s.
 
-### Etapa R — BUG-26
+### Etapa R — BUG-26 ✅ 2026-12-19
+
+**Feito.** A hipótese da terceira cópia se confirmou, e havia uma quarta: abrir o site em outra aba. O que
+mudou e o que foi medido estão no arquivo do bug. O texto abaixo é o plano de antes.
 
 Arquivo: `docs/bugs/BUG-26-voltar-ao-login-mantem-o-token-do-2fa.md`.
 
@@ -138,7 +145,7 @@ Os ids são sugestão: antes de usar, confira o maior número da área em `casos
 | SCORE-02 | BUG-27 | Postman | Path traversal sozinho: `riskLevel` = `HIGH`, achado em `score.issues`. Controle: alvo limpo em MEDIUM |
 | API-01 | BUG-28 | RestAssured | Com sessão válida: agendamento inexistente → 404, JSON quebrado → 400, método errado → 405, mídia errada → 415. Controles: `GET /auth/me` segue 200, e sem sessão a rota fechada segue 401 |
 | PLAN-05 | BUG-29 | RestAssured | Conta individual não grava a marca do relatório: 403. Controle: a qa-enterprise grava, lê e limpa com `null` |
-| UI-05 | BUG-26 | Playwright (etapa 4) | Depois de "Voltar ao login", outra conta consegue entrar |
+| UI-05 | BUG-26 | Playwright (etapa 4) | Depois de "Voltar ao login", outra conta chega à etapa do código. Segunda parte, que o Playwright faz bem: com outra aba aberta no meio da etapa, o código certo ainda entra |
 
 O SCAN-18 é o irmão do SCAN-17, que o dono escreveu em RestAssured. No Postman ele serve de ponte para
 o bloco A.

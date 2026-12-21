@@ -1,7 +1,7 @@
 # BUG-26 — "Voltar ao login" na etapa do 2FA bloqueia o próximo login
 
-Achado lateral em 2026-12-18, ao conferir o BUG-23 na tela. **🔲 Aberto.** Formato conforme
-`../template-bug.md`.
+Achado lateral em 2026-12-18, ao conferir o BUG-23 na tela. **✅ Corrigido em 2026-12-19** (Etapa R).
+Formato conforme `../template-bug.md`.
 
 ```markdown
 ## Resumo
@@ -40,17 +40,47 @@ Depois de recarregar a página, o mesmo login funciona.
 
 Nenhum na matriz. Caso novo sugerido: UI-05, no Playwright (`../handoff-proxima-fase.md`).
 
-## Causa raiz (preencher após investigar)
+## Causa raiz
 
-Leitura do código, ainda sem fix. O login guarda o token provisório no `localStorage`
-(`AuthContext`, "pode ser pre-auth ou token completo"), e o `api/client.ts` manda o token guardado
-em todo pedido, inclusive no do login. O "Voltar ao login" só troca a etapa na tela.
+Com 2FA, o Backend responde ao login com um token provisório. Ele só vale para conferir ou reenviar o
+código: qualquer outra rota responde 403 `2FA_PENDING`. A tela guardava esse token no `localStorage`,
+no lugar da sessão, e o `api/client.ts` manda o que está ali em todo pedido, inclusive no do login. O
+botão era só uma das saídas. Três caminhos quebravam:
+
+1. **"Voltar ao login" e entrar com outra conta:** o login leva o token provisório e recebe 403. Cadastro
+   e "esqueci minha senha" também recebem 403.
+2. **"Voltar ao login" e "Voltar sem autenticação":** o scan de visitante recebe 403.
+3. **Abrir o site em outra aba durante a etapa do código** (achado na investigação): a aba nova testa o
+   token guardado, recebe 403 e o apaga. Na primeira aba, o código vai sem token nenhum, e a resposta é
+   "Não autenticado.", com qualquer código. Limpar o token no botão não resolveria este caminho.
 
 ## Correção
 
-Pendente.
+Só no Frontend. O token provisório deixou de ser guardado como sessão:
+- `src/api/entrada.ts`, novo, faz o login, a conferência e o reenvio do código. O token provisório vai
+  dentro do `TwoFactorPending`, que a tela segura. Saiu da etapa, acabou.
+- `src/api/client.ts`: pedido que já traz o próprio token fica com ele. E um 401 só derruba a sessão
+  guardada quando o token recusado foi o da sessão.
+- `App.tsx`: "Voltar ao login" também limpa o aviso de "código reenviado", que apareceria na etapa da
+  conta seguinte.
+
+A regra do Backend (token provisório não abre outra rota) está certa e não mudou.
 
 ## Teste de regressão
 
-Pendente.
+- Vitest, `src/api/entrada.test.ts`, 9 testes: os três caminhos, o código errado seguido de nova
+  tentativa, a etapa vencida e dois controles da sessão normal.
+  - Com o comportamento antigo: 5 vermelhos e 4 verdes. Tirando só uma parte do conserto, pelo menos
+    um fica vermelho.
+  - Vitest do Frontend: 59 → 68, verde.
+- Na tela (8090), com a qa-enterprise e a qa-pro:
+
+  | Caminho | Antes | Depois |
+  |---|---|---|
+  | Voltar ao login e entrar com a qa-pro | "Complete a verificação 2FA antes de continuar." | Etapa do código da qa-pro |
+  | Voltar sem autenticação e escanear o `limpo-mock` | A mesma mensagem, sem scan | Laudo, com a cota de visitante |
+  | Segunda aba aberta, código errado na primeira | "Não autenticado." | "Código TOTP inválido." |
+
+- Suíte do dono na tela nova: Cypress 12 de 12.
+- Caso de QA: **UI-05**, no Playwright, na etapa 4 do `../handoff-proxima-fase.md`.
 ```

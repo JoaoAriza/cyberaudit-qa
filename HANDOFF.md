@@ -1447,6 +1447,19 @@ posição dele na fila também é decisão do dono.
   registro próprio, no arquivo do BUG-25: a linha da nota no painel de mudanças ainda pode dizer
   "melhorou" quando um módulo deixou de responder.
 
+### Etapa R — BUG-26 ✅ corrigido (o token provisório do 2FA não é sessão) — 2026-12-19
+- **Causa:** a tela guardava o token provisório no lugar da sessão, e todo pedido o levava. Quebrava o
+  login seguinte, o scan de visitante e, com outra aba aberta, a própria etapa do código.
+- **Fix (só Frontend):** `src/api/entrada.ts`, novo. O token provisório vive dentro da etapa, na tela. O
+  `client.ts` respeita o pedido que já traz o próprio token, e o 401 só derruba a sessão quando o token
+  recusado foi o dela.
+- **Regressão:** `entrada.test.ts` (9); 5 vermelhos com o comportamento antigo. Vitest 59 → 68.
+  Contêiner `frontend` rebuildado.
+- **Ao vivo:** tabela no `docs/bugs/BUG-26`. Cypress do dono: 12 de 12.
+- **Contrato do UI-05 (Playwright, etapa 4):** entrar com a qa-enterprise, "← Voltar ao login", entrar com a
+  qa-pro: aparece "Verificação em 2 etapas", sem aviso vermelho. Com uma segunda página do mesmo contexto
+  aberta na 8090 durante a etapa, o código certo da qa-pro ainda entra.
+
 ---
 
 ## 13. Retomar aqui (2026-11-24)
@@ -1462,15 +1475,16 @@ não mudam: miram a porta de dentro do container, que continua 8081.
 
 ### Estado
 
-- **Bugs:** BUG-01 a BUG-23 e BUG-25 corrigidos, cada um com regressão no Backend. **Abertos, sem data para o
+- **Bugs:** BUG-01 a BUG-23, BUG-25 e BUG-26 corrigidos, cada um com regressão no Backend ou no Vitest. **Abertos, sem data para o
   fix:** BUG-24 (P3, 2026-12-16), a mensagem de falha da busca (`headers.error`) sai em português no
-  laudo em inglês; BUG-30 (P3, 2026-12-18), duas cargas de path traversal nunca são enviadas; BUG-26 (P3, 2026-12-18), "Voltar ao login" no 2FA bloqueia o login seguinte; BUG-27
+  laudo em inglês; BUG-30 (P3, 2026-12-18), duas cargas de path traversal
+  nunca são enviadas; BUG-27
   (P2, 2026-12-18), path traversal e SSRF críticos não sobem o risco; BUG-28 (P2, 2026-12-18), erro não
   tratado responde 401 para quem está logado; BUG-29 (P3, 2026-12-18), marca do relatório aceita conta
   individual. A ordem dos consertos está no `docs/handoff-proxima-fase.md`.
 - **Repositórios:**
-  - Backend: `643b112` mais o commit do BUG-25 (suíte 1053, verde);
-  - Frontend: `9e205d2` mais o commit do BUG-25 (Vitest 59);
+  - Backend: `69ab96f`, com o fix do BUG-25 (suíte 1053, verde);
+  - Frontend: `750a9ae` mais o commit do BUG-26 (Vitest 68);
   - cyberaudit-qa: SCAN-03 em `3f2e806` + `e290dac`; bloco 2 em `2440e4a` + `2074fbb`;
     AUTH-05 (2026-11-26) nos commits seguintes.
 - **Ambiente local recriado em 2026-11-26** (`up -d --no-build wiremock backend`, mais

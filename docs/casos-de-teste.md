@@ -829,3 +829,10 @@ Alvos novos para o SCAN-18, que entra na tabela quando for passado ao dono: `doc
 Achado lateral registrado e não corrigido:
 - BUG-30 (P3, `bugs/BUG-30-cargas-de-path-traversal-nunca-enviadas.md`): duas das dez cargas de path
   traversal, as de Windows com barra invertida, nunca chegam ao alvo.
+
+## 2026-12-19 — BUG-26 corrigido (token provisório do 2FA não é sessão)
+
+Quem saía da etapa do código 2FA não conseguia entrar com outra conta nem fazer scan de visitante. Abrir o
+site em outra aba durante a etapa derrubava o login. O token provisório deixou de ser guardado como sessão
+(`bugs/BUG-26-voltar-ao-login-mantem-o-token-do-2fa.md`). Regressão no Vitest. O caso de QA é o UI-05, no
+Playwright, e entra na tabela quando for passado ao dono.
