@@ -1,7 +1,7 @@
 # HANDOFF — cyberaudit-qa (para colar no próximo chat)
 
 > **Próximo passo (2026-12-18): `docs/handoff-proxima-fase.md`.** Ele tem a ordem decidida pelo dono:
-> BUG-25 a BUG-29, os casos deles, casos novos em Postman, Playwright e RestAssured. Cypress e
+> BUG-25 a BUG-29 (e o BUG-36, que entrou depois), os casos deles, casos novos em Postman, Playwright e RestAssured. Cypress e
 > Selenium ficam parados. Deste arquivo valem as regras da §0 e o ritmo e as armadilhas da §13; as
 > seções 1 a 12 são histórico.
 
@@ -1526,6 +1526,26 @@ posição dele na fila também é decisão do dono.
 - **Laterais, abertos:** **BUG-36** (P1): dois PDFs ao mesmo tempo falham ou misturam dados de clientes. **BUG-37**
   (P3): nome da marca com 101 a 120 letras dá 500.
 
+### Etapa V — BUG-36 ✅ corrigido (dois PDFs ao mesmo tempo falhavam ou misturavam dados) — 2026-12-21
+- **Causa:** o `PdfReportService` é um só para todos os clientes e guarda o documento e a marca em campos da classe.
+  Dois pedidos juntos mexiam nos mesmos campos.
+- **Fix (só Backend):** `synchronized` no `generatePdf`, como o PDF executivo já tinha. Um PDF por vez, cerca de 20 ms
+  cada. Nenhum outro serviço do Backend tem o mesmo defeito.
+- **Regressão:** `PdfSimultaneoTest`; no código antigo, vermelho em 10 de 10 rodadas. Suíte 1107 → 1108. Contêiner
+  `backend` rebuildado. O "antes" está em `env-backend-bcc4d36`.
+- **Ao vivo:** dois clientes juntos, 48 PDFs: antes 22 com erro 500, depois 48 certos. Tabela no `docs/bugs/BUG-36`.
+  Suítes do dono: RestAssured 94 / 0 / 0, Cypress 12 de 12, Postman 10 requests sem falha.
+- **Contrato do REP-03 (RestAssured, sugerido), `GET /scan/report/pdf?url=http://limpo-mock:8080/` com a qa-enterprise:**
+
+  | Passo | Resposta |
+  |---|---|
+  | Um pedido sozinho (controle, e deixa o scan no cache) | 200, `Content-Type` `application/pdf` |
+  | Dois pedidos **ao mesmo tempo**, cinco vezes | os dez com 200 e `application/pdf` |
+
+  Armadilhas: os dois pedidos precisam largar juntos, cada um na sua thread; em sequência o teste passa até no código
+  antigo. No vermelho (imagem `env-backend-bcc4d36`), quase todo par tem um 500, mas não todos: por isso cinco vezes.
+  A mistura de dados é rara demais para um caso de API; quem a cobre é o `PdfSimultaneoTest`.
+
 ---
 
 ## 13. Retomar aqui (2026-11-24)
@@ -1541,16 +1561,15 @@ não mudam: miram a porta de dentro do container, que continua 8081.
 
 ### Estado
 
-- **Bugs:** BUG-01 a BUG-23 e BUG-25 a BUG-29 corrigidos, cada um com regressão no Backend ou no Vitest. **Abertos, sem data para o
+- **Bugs:** BUG-01 a BUG-23, BUG-25 a BUG-29 e BUG-36 corrigidos, cada um com regressão no Backend ou no Vitest. **Abertos, sem data para o
   fix:** BUG-24 (P3, 2026-12-16), a mensagem de falha da busca (`headers.error`) sai em português no
   laudo em inglês; BUG-30 (P3, 2026-12-18), duas cargas de path traversal
   nunca são enviadas; BUG-31 (P2, 2026-12-20), subdomain takeover não pesa na nota; BUG-32 (P3,
   2026-12-20), alerta de piora repetido a cada scan; BUG-33 (P2, 2026-12-21), auditoria com uma data só dá
   erro; BUG-34 (P3, 2026-12-21), recarregar com o servidor fora do ar apaga a sessão; BUG-35 (P3,
-  2026-12-21), agendamento sem domínio é aceito; **BUG-36 (P1, 2026-12-21), dois PDFs ao mesmo tempo falham ou
-  misturam dados de clientes**; BUG-37 (P3, 2026-12-21), nome da marca com 101 a 120 letras dá 500. A ordem dos consertos está no `docs/handoff-proxima-fase.md`.
+  2026-12-21), agendamento sem domínio é aceito; BUG-37 (P3, 2026-12-21), nome da marca com 101 a 120 letras dá 500. A ordem dos consertos está no `docs/handoff-proxima-fase.md`.
 - **Repositórios:**
-  - Backend: `145cf81` mais o commit do BUG-29 (suíte 1107, verde);
+  - Backend: `bcc4d36` mais o commit do BUG-36 (suíte 1108, verde);
   - Frontend: `b8d5106`, com o fix do BUG-26 (Vitest 68);
   - cyberaudit-qa: SCAN-03 em `3f2e806` + `e290dac`; bloco 2 em `2440e4a` + `2074fbb`;
     AUTH-05 (2026-11-26) nos commits seguintes.

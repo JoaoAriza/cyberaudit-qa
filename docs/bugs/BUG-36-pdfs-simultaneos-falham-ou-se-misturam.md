@@ -1,7 +1,7 @@
 # BUG-36 — Dois PDFs gerados ao mesmo tempo falham ou misturam os dados
 
 Achado lateral em 2026-12-21, no fix do BUG-29 (HANDOFF §12, Etapa U).
-**🔲 Aberto.** Formato conforme `../template-bug.md`.
+**✅ Corrigido em 2026-12-21** (HANDOFF §12, Etapa V). Formato conforme `../template-bug.md`.
 
 ```markdown
 ## Resumo
@@ -43,20 +43,35 @@ Todos 200, cada PDF só com os dados de quem pediu.
 
 ## Caso de teste relacionado
 
-Nenhum. Caso novo possível, em RestAssured: dois downloads em paralelo, os dois 200 e cada um com a sua marca.
+**REP-03** (sugerido), em RestAssured. Contrato no `HANDOFF.md`, Etapa V.
 
 ## Causa raiz
 
-`PdfReportService` é um serviço compartilhado que guarda o documento, a página, a marca e o fuso em campos da
-classe. O segundo pedido troca esses campos no meio do primeiro. O PDF executivo tem o mesmo desenho, mas o método
-dele é `synchronized`; este não é.
+`PdfReportService` é um serviço compartilhado que guardava o documento, a página, a marca e o fuso em campos da
+classe. O segundo pedido trocava esses campos no meio do primeiro. O PDF executivo tem o mesmo desenho, mas o método
+dele já era `synchronized`; este não era.
+
+Procurei o mesmo defeito nos outros serviços e controllers do Backend: não há outro.
 
 ## Correção
 
-Pendente. Caminho provável: `synchronized` no `generatePdf`, como no PDF executivo. Os pedidos passam a esperar
-a vez.
+`synchronized` no `PdfReportService.generatePdf`, como no PDF executivo: um PDF por vez, e o próximo pedido espera.
+O download inteiro leva cerca de 20 ms na máquina local, então a espera é pequena.
 
 ## Teste de regressão
 
-Pendente.
+- Backend, `PdfSimultaneoTest`: dois clientes, 50 laudos cada, ao mesmo tempo. Cada PDF é aberto e lido. No código
+  antigo, falhou em 10 de 10 rodadas.
+- Suíte do Backend: 1107 → 1108, verde.
+- Ao vivo, na 18081, com a qa-enterprise (com marca) e a qa-pro (sem marca), em endereços diferentes:
+
+  | Cenário | Antes | Depois |
+  |---|---|---|
+  | Um por vez (10 PDFs) | 10 certos | 10 certos |
+  | Dois no mesmo instante (24) | 13 certos, 11 com erro 500 | 24 certos |
+  | Dois com chegada espalhada em 40 ms (24) | 13 certos, 11 com erro 500 | 24 certos |
+  | Tempo do download, dois juntos | mediana de 19 a 21 ms | mediana de 15 a 17 ms |
+
+  "Certo" quer dizer 200, com o endereço e a marca de quem pediu e nada do outro cliente.
+- Suítes do dono com a imagem nova: RestAssured 94 / 0 / 0, Cypress 12 de 12, Postman 10 requests sem falha.
 ```

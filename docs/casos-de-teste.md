@@ -870,3 +870,9 @@ Achados laterais registrados e não corrigidos:
 - **BUG-36 (P1, `bugs/BUG-36-pdfs-simultaneos-falham-ou-se-misturam.md`):** dois PDFs ao mesmo tempo falham ou misturam
   dados de clientes.
 - BUG-37 (P3, `bugs/BUG-37-nome-da-marca-entre-101-e-120-letras-da-erro.md`).
+
+## 2026-12-21 — BUG-36 corrigido (dois PDFs ao mesmo tempo)
+
+Dois downloads do laudo no mesmo instante davam erro 500 ou, mais raro, um PDF com dado de outro cliente. Agora sai um
+por vez (`bugs/BUG-36-pdfs-simultaneos-falham-ou-se-misturam.md`). Regressão no Backend. O caso de QA sugerido é o
+REP-03, em RestAssured, e entra na tabela quando for passado ao dono.

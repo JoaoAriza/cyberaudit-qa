@@ -23,8 +23,8 @@ Criado em 2026-12-18. Complementa o `HANDOFF.md` da raiz: as regras da §0, o ri
 | S | BUG-27 (P2): achado crítico não sobe o risco | Claude | ✅ 2026-12-20 |
 | T | BUG-28 (P2): erro não tratado responde 401 | Claude | ✅ 2026-12-21 |
 | U | BUG-29 (P3): marca do relatório aceita conta individual | Claude | ✅ 2026-12-21, só Empresa |
-| V | BUG-36 (P1): dois PDFs ao mesmo tempo falham ou misturam dados | Claude | 🔲 **começar aqui**, sugerido antes dos casos; falta o OK do dono |
-| 1 | Casos dos bugs: SCAN-18 e SCORE-02 (Postman), API-01 e PLAN-05 (RestAssured) | dono | 🔲 |
+| V | BUG-36 (P1): dois PDFs ao mesmo tempo falham ou misturam dados | Claude | ✅ 2026-12-21 |
+| 1 | Casos dos bugs: SCAN-18 e SCORE-02 (Postman), API-01, PLAN-05 e REP-03 (RestAssured) | dono | 🔲 **começar aqui**, pelo SCAN-18 |
 | 2 | Postman, bloco A: módulos de segurança do scan | dono | 🔲 |
 | 3 | Postman, bloco B: módulos da conta | dono | 🔲 |
 | 4 | Playwright: decisões, scaffold, UI-05 (BUG-26) e os casos portados | os dois | 🔲 |
@@ -38,7 +38,7 @@ nunca são enviadas) continuam abertos, sem data. Também sem data, achados no f
 subdomain takeover não pesa na nota, pede decisão do dono) e BUG-32 (P3, alerta de piora repetido).
 Achados no fix do BUG-28: BUG-33 (P2, auditoria com uma data só dá erro), BUG-34 (P3, recarregar com o
 servidor fora do ar apaga a sessão) e BUG-35 (P3, agendamento sem domínio é aceito). Achados no fix do BUG-29:
-BUG-36 (P1, na tabela) e BUG-37 (P3, nome da marca com 101 a 120 letras dá 500).
+BUG-36 (P1, corrigido na Etapa V) e BUG-37 (P3, nome da marca com 101 a 120 letras dá 500).
 
 ## 3. Ponto de partida (conferido em 2026-12-18)
 
@@ -56,6 +56,7 @@ BUG-36 (P1, na tabela) e BUG-37 (P3, nome da marca com 101 a 120 letras dá 500)
   imagem `env-backend-69ab96f`.
 - **Depois da Etapa T:** Backend com suíte 1093. O "antes" da Etapa T é a imagem `env-backend-7afef37`.
 - **Depois da Etapa U:** Backend com suíte 1107. O "antes" da Etapa U é a imagem `env-backend-145cf81`.
+- **Depois da Etapa V:** Backend com suíte 1108. O "antes" da Etapa V é a imagem `env-backend-bcc4d36`.
 - **Tela nova, aba velha:** o nginx de teste não manda `Cache-Control`, e o navegador pode ficar com o
   pacote antigo depois do `up frontend`. Recarregue sem cache antes de concluir que o fix não funcionou.
 - A máquina tem pouca memória livre (2 a 3 GB): no máximo dois Mavens ao mesmo tempo.
@@ -154,9 +155,11 @@ Arquivo: `docs/bugs/BUG-29-recurso-de-empresa-aberto-para-conta-individual.md`.
   tem a mesma condição: corrigir junto.
 - Conferir o que acontece com conta individual que já tenha marca gravada em produção.
 
-### Etapa V — BUG-36
+### Etapa V — BUG-36 ✅ 2026-12-21
 
-Arquivo: `docs/bugs/BUG-36-pdfs-simultaneos-falham-ou-se-misturam.md`. Falta o OK do dono.
+**Feito.** O que mudou está no arquivo do bug e na Etapa V do `HANDOFF.md`. O texto abaixo é o plano de antes.
+
+Arquivo: `docs/bugs/BUG-36-pdfs-simultaneos-falham-ou-se-misturam.md`.
 
 - Caminho provável: `synchronized` no `PdfReportService.generatePdf`, como o PDF executivo já faz.
 - Regressão: vários laudos em duas threads, com clientes diferentes, conferindo o texto de cada PDF.
@@ -172,6 +175,7 @@ Os ids são sugestão: antes de usar, confira o maior número da área em `casos
 | SCORE-02 | BUG-27 | Postman | `traversal-mock` com `?file=a`, scan ativo: `riskLevel` = `HIGH` e `PATH_TRAVERSAL` em `score.issues`. Controle: o mesmo alvo sem `?file=a`, em MEDIUM. Contrato no `HANDOFF.md`, Etapa S |
 | API-01 | BUG-28 | RestAssured | Com sessão válida: agendamento inexistente → 404, JSON quebrado → 400, método errado → 405, mídia errada → 415. Controles: `GET /auth/me` segue 200, e sem sessão a rota fechada segue 401. Contrato no `HANDOFF.md`, Etapa T |
 | PLAN-05 | BUG-29 | RestAssured | Conta individual não grava a marca do relatório: 403. Controle: a qa-enterprise grava, lê e limpa com `null`. Contrato no `HANDOFF.md`, Etapa U |
+| REP-03 | BUG-36 | RestAssured | Dois downloads do laudo ao mesmo tempo dão 200 os dois, cinco vezes seguidas. Controle: um download sozinho. Contrato no `HANDOFF.md`, Etapa V |
 | UI-05 | BUG-26 | Playwright (etapa 4) | Depois de "Voltar ao login", outra conta chega à etapa do código. Segunda parte, que o Playwright faz bem: com outra aba aberta no meio da etapa, o código certo ainda entra |
 
 O SCAN-18 é o irmão do SCAN-17, que o dono escreveu em RestAssured. No Postman ele serve de ponte para
