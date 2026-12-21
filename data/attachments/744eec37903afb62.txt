@@ -1,0 +1,26 @@
+pm.test("SCAN-18 (lento) - Controle 200 e HTTP_FETCH OK", function () {
+    pm.response.to.have.status(200);
+    const body = pm.response.json();
+    pm.expect(body.moduleStatus && body.moduleStatus.HTTP_FETCH).to.eql("OK");
+});
+
+pm.test("SCAN-18 (lento) - API_DOCS em ERROR", function () {
+    const body = pm.response.json();
+    pm.expect(body.moduleStatus && body.moduleStatus.API_DOCS).to.eql("ERROR");
+});
+
+pm.test("SCAN-18 (lento) - apiDocsExposure vazio", function () {
+    const body = pm.response.json();
+    pm.expect(body.apiDocsExposure).to.eql([]);
+});
+
+pm.test("SCAN-18 (lento) - score.notes contém Resultado parcial e Documentação de API na mesma nota", function () {
+    const body = pm.response.json();
+    const notes = Array.isArray(body.score && body.score.notes) ? body.score.notes : [];
+    const encontrou = notes.some((nota) =>
+        typeof nota === "string" &&
+        nota.includes("Resultado parcial") &&
+        nota.includes("Documentação de API")
+    );
+    pm.expect(encontrou, `Notas recebidas: ${JSON.stringify(notes)}`).to.be.true;
+});
