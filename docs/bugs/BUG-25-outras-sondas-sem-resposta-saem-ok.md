@@ -53,7 +53,7 @@ O de BUG-16 e BUG-23: módulo `ERROR`, citado no aviso de resultado parcial.
 
 ## Caso de teste relacionado
 
-SCAN-18 (Postman), na fila dos casos dos bugs (`../handoff-proxima-fase.md`). Os alvos já existem:
+SCAN-18 (Postman), ✅ 2026-12-21, ficha 35 em `../fichas-da-fila.md`. Os alvos já existem:
 `docs-lento-mock` e `docs-rapido-mock`.
 
 ## Causa raiz

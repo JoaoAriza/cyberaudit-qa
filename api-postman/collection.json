@@ -1,12 +1,12 @@
 {
   "info": {
-    "name": "AUTH-01",
+    "name": "Testes casos de uso Postman - Cyberaudit",
     "description": "Testes de validação de login de acordo com o seu tipo de usuario",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "item": [
     {
-      "name": "Login - Usuário PRO",
+      "name": "AUTH-01 - Login - Usuário PRO",
       "request": {
         "method": "POST",
         "header": [
@@ -355,6 +355,147 @@
                   "pm.test(\"AUTH-05 - Passo 5: message igual a API key já revogada.\", function () {",
                   "    const body = pm.response.json();",
                   "    pm.expect(body.message).to.eql(\"API key já revogada.\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "SCAN-18 - Documentação de API sem resposta",
+      "item": [
+        {
+          "name": "1. docs-lento-mock (timeout em API_DOCS)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwtPro}}"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "pt-BR"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/scan?url=http://docs-lento-mock:8080/&active=false",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "scan"
+              ],
+              "query": [
+                {
+                  "key": "url",
+                  "value": "http://docs-lento-mock:8080/"
+                },
+                {
+                  "key": "active",
+                  "value": "false"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"SCAN-18 (lento) - Controle 200 e HTTP_FETCH OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.moduleStatus && body.moduleStatus.HTTP_FETCH).to.eql(\"OK\");",
+                  "});",
+                  "",
+                  "pm.test(\"SCAN-18 (lento) - API_DOCS em ERROR\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.moduleStatus && body.moduleStatus.API_DOCS).to.eql(\"ERROR\");",
+                  "});",
+                  "",
+                  "pm.test(\"SCAN-18 (lento) - apiDocsExposure vazio\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.apiDocsExposure).to.eql([]);",
+                  "});",
+                  "",
+                  "pm.test(\"SCAN-18 (lento) - score.notes contém Resultado parcial e Documentação de API na mesma nota\", function () {",
+                  "    const body = pm.response.json();",
+                  "    const notes = Array.isArray(body.score && body.score.notes) ? body.score.notes : [];",
+                  "    const encontrou = notes.some((nota) =>",
+                  "        typeof nota === \"string\" &&",
+                  "        nota.includes(\"Resultado parcial\") &&",
+                  "        nota.includes(\"Documentação de API\")",
+                  "    );",
+                  "    pm.expect(encontrou, `Notas recebidas: ${JSON.stringify(notes)}`).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2. docs-rapido-mock (controle com /v3/api-docs)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwtPro}}"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "pt-BR"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/scan?url=http://docs-rapido-mock:8080/&active=false",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "scan"
+              ],
+              "query": [
+                {
+                  "key": "url",
+                  "value": "http://docs-rapido-mock:8080/"
+                },
+                {
+                  "key": "active",
+                  "value": "false"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"SCAN-18 (rápido) - Controle 200 e API_DOCS OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.moduleStatus && body.moduleStatus.API_DOCS).to.eql(\"OK\");",
+                  "});",
+                  "",
+                  "pm.test(\"SCAN-18 (rápido) - apiDocsExposure com 1 item em /v3/api-docs\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.apiDocsExposure).to.be.an(\"array\").with.lengthOf(1);",
+                  "    pm.expect(body.apiDocsExposure[0].path).to.eql(\"/v3/api-docs\");",
+                  "});",
+                  "",
+                  "pm.test(\"SCAN-18 (rápido) - score.notes tem API docs expostos e sem Documentação de API\", function () {",
+                  "    const body = pm.response.json();",
+                  "    const notes = Array.isArray(body.score && body.score.notes) ? body.score.notes : [];",
+                  "    const temExpostos = notes.some((nota) => typeof nota === \"string\" && nota.includes(\"API docs expostos\"));",
+                  "    const temDocsParcial = notes.some((nota) => typeof nota === \"string\" && nota.includes(\"Documentação de API\"));",
+                  "    pm.expect(temExpostos, `Notas recebidas: ${JSON.stringify(notes)}`).to.be.true;",
+                  "    pm.expect(temDocsParcial, `Notas recebidas: ${JSON.stringify(notes)}`).to.be.false;",
                   "});"
                 ]
               }

@@ -136,6 +136,7 @@ ferramenta, três casos liberados pelo BUG-03 que nunca ganharam ficha, e o DOM-
 | 32 | UI-02 | P1 | Selenium → **fora do escopo** (decisão do dono, 2026-12-17) | Falta só a correção do UI-02 no Cypress. |
 | 33 | DOM-02 | P1 | **decidido: manual primeiro** (2026-12-17) | Caso novo, pedido em 2026-10-28. Roteiro na matriz; o automatizado pede HTTPS confiável no ambiente. |
 | 34 | SCAN-17 | P2 | RestAssured · `LaudoStubsTest` | Entrou em 2026-12-18 (BUG-23). Stub novo `arquivo-lento-mock`. Par do SCAN-02: lá a página demora, aqui só os arquivos. |
+| 35 | SCAN-18 | P2 | Postman · `collection.json` | Entrou em 2026-12-21 (BUG-25). Irmão do SCAN-17: lá são os arquivos, aqui é um módulo de segurança. |
 
 ---
 
@@ -2104,6 +2105,73 @@ com "Partial result" na nota. O `limpo-mock`, com o arquivo rápido, continua co
 
 **Escrito pelo dono em 2026-12-18: ✅, aprovado na primeira rodada.** Verde no corrigido; vermelho nas
 quatro imagens da tabela, cada uma no passo previsto. Suíte do RestAssured: 94 testes, 0 falhas, 0 pulados.
+
+---
+
+### 35. SCAN-18 (P2) · Postman · `collection.json` · acrescentado em 2026-12-21
+
+**O que prova e por quê.** Que um módulo que ficou sem resposta não diz "nada encontrado". Os dois alvos têm a
+mesma documentação de API exposta em `/v3/api-docs`. No `docs-lento-mock` ela demora 8 s, e a sonda desiste em 6 s.
+No `docs-rapido-mock` ela responde na hora. Antes do BUG-25, o lento saía `OK`, com lista vazia e sem aviso: o
+cliente lia "nenhuma documentação exposta", e ela estava lá.
+
+**Preparar.** Nada no ambiente: os dois alvos já estão no ar. Na collection, uma pasta própria com dois requests.
+Nome sugerido: `SCAN-18 - Documentação de API sem resposta`.
+
+**Pedido.** Nos dois, `GET {{baseUrl}}/scan` com os parâmetros `url` e `active=false`, e os headers
+`Authorization: Bearer {{jwtPro}}` e `Accept-Language: pt-BR`. Cada um leva de 5 a 14 s.
+
+**Request 1, `url=http://docs-lento-mock:8080/`. Afirmar:**
+1. **Controle:** 200 e `moduleStatus.HTTP_FETCH` = `OK`. A página foi lida.
+2. `moduleStatus.API_DOCS` = `ERROR`.
+3. `apiDocsExposure` é uma lista vazia.
+4. Em `score.notes`, **a mesma nota** contém `Resultado parcial` e `Documentação de API`.
+
+**Request 2, `url=http://docs-rapido-mock:8080/` (controle do caso). Afirmar:**
+1. 200 e `moduleStatus.API_DOCS` = `OK`.
+2. `apiDocsExposure` tem um item só, com `path` = `/v3/api-docs`.
+3. Em `score.notes` há uma nota que contém `API docs expostos`. Prova que a lista foi lida.
+4. **Nenhuma** nota contém `Documentação de API`.
+
+**Armadilhas.**
+- **`include` numa lista procura o item inteiro, não um pedaço do texto.** Medido: procurar `Documentação de API`
+  direto em `score.notes` fica vermelho no backend certo. O pior é o inverso: "não inclui", do mesmo jeito, passa
+  sempre, e o passo 4 do request 2 não provaria nada. Olhe nota por nota.
+- **Lista vazia compara com `eql`, não com `equal`.** Medido: `equal` fica vermelho mesmo com a lista vazia, porque
+  pergunta se é o mesmo objeto.
+- **`Resultado parcial` sozinho não prova nada, e a falta dele também não.** O Certificate Transparency depende de um
+  serviço externo e entra na mesma nota quando falha. Medido no `docs-rapido-mock`: num scan a nota apareceu, em
+  outro não.
+- **Não compare a nota inteira nem o valor do score.** Os dois mudam com o serviço externo.
+- **O passo 3 do request 1 é igual no código antigo.** Ele só mostra que não houve achado; quem prova o bug são os
+  passos 2 e 4.
+- **Cache.** Repetir em menos de 2 min devolve o resultado guardado, em milissegundos. O resultado é o mesmo, mas não
+  afirme tempo de resposta.
+- **Reimporte o `collection.json` antes de começar.** Em 2026-12-18 o script da collection ganhou o `jwtEnterprise`.
+  Exportar por cima a partir de uma cópia antiga do Postman apaga isso.
+- **Exporte só a collection.** O environment não muda neste caso.
+
+**Como rodar só a pasta** (em `api-postman/`):
+`npx newman run collection.json -e environment.local.json --folder "SCAN-18 - Documentação de API sem resposta"`
+
+**Ver o vermelho.** Sozinho, troque o alvo do request 1 por `docs-rapido-mock`: os passos 2, 3 e 4 falham. Depois
+desfaça. O vermelho de verdade é a imagem `env-backend-643b112` (antes do BUG-25), que o Claude sobe na revisão:
+
+| Imagem | Alvo | `API_DOCS` | `apiDocsExposure` | `Documentação de API` no aviso | Passo que acusa |
+|---|---|---|---|---|---|
+| `env-backend` (corrigido) | lento | `ERROR` | vazia | sim | nenhum |
+| `env-backend` (corrigido) | rápido | `OK` | `/v3/api-docs` | não | nenhum |
+| `env-backend-643b112` (antes do fix) | lento | **`OK`** | vazia | **não** | request 1, passos 2 e 4 |
+| `env-backend-643b112` (antes do fix) | rápido | `OK` | `/v3/api-docs` | não | nenhum |
+
+**Conferido em 2026-12-21** (18081 e a imagem de antes numa porta à parte, qa-pro, pt-BR): a tabela acima. As
+armadilhas do `include` e do `eql` foram medidas no Newman, numa collection descartável. A qa-pro tem 60 pedidos por
+minuto e cota diária ilimitada, então rodar logo depois da RestAssured, como na CI, não atrapalha.
+
+**Escrito pelo dono em 2026-12-21: ✅, aprovado na primeira rodada.** Sete `pm.test` nos dois requests. Verde no
+corrigido; na `env-backend-643b112`, vermelho só nos passos 2 e 4 do request 1. Mais 17 respostas alteradas, uma
+mudança por vez: 17 vermelhos, cada um no `pm.test` certo. Collection inteira: 12 requests, 29 asserções, 0 falhas.
+No mesmo commit, o request de login ganhou o id no nome: `AUTH-01 - Login - Usuário PRO`.
 
 ---
 

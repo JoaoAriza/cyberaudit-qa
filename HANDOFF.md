@@ -1437,7 +1437,7 @@ posição dele na fila também é decisão do dono.
 - **Infra:** `docs-lento-mock` e `docs-rapido-mock` (alias, allowlist e stub `docs-lento.json`), e
   `jwtEnterprise` no script da collection do Postman.
 - **Ao vivo:** tabela no `docs/bugs/BUG-25`. Suítes do dono: Postman 22 de 22, RestAssured 94 / 0 / 0, Cypress 12 de 12.
-- **Contrato do SCAN-18 (o dono escreve, em Postman, depois da Etapa U):** qa-pro, pt-BR.
+- **Contrato do SCAN-18 (✅ escrito pelo dono em 2026-12-21, em Postman; ficha 35):** qa-pro, pt-BR.
   `GET /scan?url=http://docs-lento-mock:8080/&active=false`: `moduleStatus.HTTP_FETCH` `OK` (controle),
   `API_DOCS` `ERROR`, `apiDocsExposure` `[]`, e a nota que começa com "⚠ Resultado parcial" cita
   "Documentação de API". `docs-rapido-mock`, mesmo pedido: `API_DOCS` `OK`, um achado com `path`
