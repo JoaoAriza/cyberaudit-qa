@@ -1,0 +1,25 @@
+pm.test("SCORE-02 (traversal) - 200 e pathTraversal com parameter file", function () {
+    pm.response.to.have.status(200);
+    const body = pm.response.json();
+    const pathTraversal = Array.isArray(body.pathTraversal) ? body.pathTraversal : [];
+    const achouParam = pathTraversal.some((item) => item && item.parameter === "file");
+    pm.expect(achouParam, `pathTraversal recebido: ${JSON.stringify(pathTraversal)}`).to.be.true;
+});
+
+pm.test("SCORE-02 (traversal) - PATH_TRAVERSAL em score.issues com severity CRITICAL", function () {
+    const body = pm.response.json();
+    const issues = Array.isArray(body.score && body.score.issues) ? body.score.issues : [];
+    const issue = issues.find((item) => item && item.id === "PATH_TRAVERSAL");
+    pm.expect(issue, `Issues recebidos: ${JSON.stringify(issues)}`).to.exist;
+    pm.expect(issue.severity).to.eql("CRITICAL");
+});
+
+pm.test("SCORE-02 (traversal) - score.score >= 45", function () {
+    const body = pm.response.json();
+    pm.expect(body.score && body.score.score).to.be.a("number").and.to.be.at.least(45);
+});
+
+pm.test("SCORE-02 (traversal) - score.riskLevel HIGH", function () {
+    const body = pm.response.json();
+    pm.expect(body.score && body.score.riskLevel).to.eql("HIGH");
+});
