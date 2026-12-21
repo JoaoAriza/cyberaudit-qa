@@ -1469,7 +1469,7 @@ posição dele na fila também é decisão do dono.
   `backend` rebuildado.
 - **Infra:** `traversal-mock` (alias, allowlist e stub `traversal.json`). WireMock com 34 mapeamentos.
 - **Ao vivo:** tabela no `docs/bugs/BUG-27`. Suítes do dono: RestAssured 94 / 0 / 0, Cypress 12 de 12.
-- **Contrato do SCORE-02 (Postman):** `GET /scan?url=http://traversal-mock:8080/?file=a&active=true`, com
+- **Contrato do SCORE-02 (✅ escrito pelo dono em 2026-12-21, em Postman; ficha 36):** `GET /scan?url=http://traversal-mock:8080/?file=a&active=true`, com
   `{{jwtEnterprise}}` e `Accept-Language: pt-BR` → 200, `score.riskLevel` = `HIGH` e, em `score.issues`, um
   item com `id` `PATH_TRAVERSAL` e `severity` `CRITICAL`. Controle: `url=http://traversal-mock:8080/`, sem o
   `?file=a` → `MEDIUM`, sem `PATH_TRAVERSAL` na lista. A nota medida foi 49 e 64; 49, sozinha, daria

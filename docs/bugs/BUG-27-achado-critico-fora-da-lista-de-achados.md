@@ -93,5 +93,5 @@ Virou o BUG-31.
 
 - Na tela (8090), com a qa-enterprise: o path traversal aparece em Issues como CRITICAL.
 - Suítes do dono com a imagem nova: RestAssured 94 / 0 / 0, Cypress 12 de 12.
-- Caso de QA: **SCORE-02**, no Postman. Contrato no `HANDOFF.md`, Etapa S.
+- Caso de QA: **SCORE-02** (Postman), ✅ 2026-12-21, ficha 36 em `../fichas-da-fila.md`. Contrato no `HANDOFF.md`, Etapa S.
 ```

@@ -137,6 +137,7 @@ ferramenta, três casos liberados pelo BUG-03 que nunca ganharam ficha, e o DOM-
 | 33 | DOM-02 | P1 | **decidido: manual primeiro** (2026-12-17) | Caso novo, pedido em 2026-10-28. Roteiro na matriz; o automatizado pede HTTPS confiável no ambiente. |
 | 34 | SCAN-17 | P2 | RestAssured · `LaudoStubsTest` | Entrou em 2026-12-18 (BUG-23). Stub novo `arquivo-lento-mock`. Par do SCAN-02: lá a página demora, aqui só os arquivos. |
 | 35 | SCAN-18 | P2 | Postman · `collection.json` | Entrou em 2026-12-21 (BUG-25). Irmão do SCAN-17: lá são os arquivos, aqui é um módulo de segurança. |
+| 36 | SCORE-02 | P1 | Postman · `collection.json` | Entrou em 2026-12-21 (BUG-27). Irmão do SCORE-01: lá o crítico é o JWT, aqui é um achado que ficava fora da lista. |
 
 ---
 
@@ -2172,6 +2173,72 @@ minuto e cota diária ilimitada, então rodar logo depois da RestAssured, como n
 corrigido; na `env-backend-643b112`, vermelho só nos passos 2 e 4 do request 1. Mais 17 respostas alteradas, uma
 mudança por vez: 17 vermelhos, cada um no `pm.test` certo. Collection inteira: 12 requests, 29 asserções, 0 falhas.
 No mesmo commit, o request de login ganhou o id no nome: `AUTH-01 - Login - Usuário PRO`.
+
+---
+
+### 36. SCORE-02 (P1) · Postman · `collection.json` · acrescentado em 2026-12-21
+
+**O que prova e por quê.** Que um achado crítico aparece na lista de achados e sobe o risco. No `traversal-mock`, o
+parâmetro `file` devolve o `/etc/passwd` (conteúdo falso). Antes do BUG-27, o scan achava a falha e tirava 15 pontos,
+mas ela não entrava em `score.issues`. Como o piso de risco só olha essa lista, um site com leitura de arquivos do
+servidor saía "risco médio".
+
+É o par do SCORE-01: lá o crítico é o JWT, que sempre esteve na lista.
+
+**Preparar.** Nada no ambiente. Na collection, uma pasta própria com dois requests. Nome sugerido:
+`SCORE-02 - Achado crítico sobe o risco`.
+
+**Pedido.** Nos dois, `GET {{baseUrl}}/scan` com `url` e `active=true`, e os headers
+`Authorization: Bearer {{jwtEnterprise}}` e `Accept-Language: pt-BR`. Cada um leva uns 5 s.
+
+**Request 1, `url=http://traversal-mock:8080/?file=a`. Afirmar,** nesta ordem:
+1. **Controle:** 200, e `pathTraversal` tem um item com `parameter` = `file`. A sonda rodou e achou.
+2. Em `score.issues`, **o mesmo item** tem `id` = `PATH_TRAVERSAL` e `severity` = `CRITICAL`.
+3. `score.score` **maior ou igual a 45**. De 45 a 69 a nota, sozinha, daria MEDIUM.
+4. `score.riskLevel` = `HIGH`. Com os passos 2 e 3, só o piso explica.
+
+**Request 2, `url=http://traversal-mock:8080/`, sem o `?file=a` (controle do caso). Afirmar:**
+1. 200 e `moduleStatus.HTTP_FETCH` = `OK`.
+2. Em `score.issues` há um item com `id` = `SSL_INVALID`. Prova que a lista foi lida.
+3. **Nenhum** item tem `id` = `PATH_TRAVERSAL`.
+4. `score.riskLevel` = `MEDIUM`.
+
+**Armadilhas.**
+- **Procure na lista pelo `id`, item por item.** Cada item tem também título, impacto e recomendação. Medido: tanto
+  `include` quanto `deep.include` com `{ id, severity }` ficam vermelhos no backend certo, porque comparam o item
+  inteiro. O pior é o inverso: "não inclui `{ id }`" **passa com o achado na lista**, e o passo 3 do request 2 não
+  provaria nada.
+- **O token é o `{{jwtEnterprise}}`, não o `{{jwtPro}}`.** Com a qa-pro dá 403 `ACCOUNT_DOMAIN_NOT_VERIFIED`.
+- **Sem `active=true` a sonda não roda.** Medido: 200, MEDIUM e nenhum achado, como se o alvo fosse limpo.
+- **O `?file=a` faz parte do valor de `url`.** Na aba Params são duas linhas, `url` e `active`. Se o `file` virar uma
+  terceira linha, ele vai para o CyberAudit, e não para o alvo: medido, MEDIUM e nenhum achado. Codificar o valor à
+  mão não é preciso; com e sem, o resultado é o mesmo.
+- **O campo é `score.riskLevel`.** O `compliance.riskLevel` é outra conta e hoje dá os mesmos valores nos dois
+  alvos: com o campo errado, o teste passaria do mesmo jeito.
+- **Não afirme a nota exata.** Hoje é 49 e 64, mas o que importa é a faixa.
+- **Cache.** Repetir em menos de 2 min devolve o resultado guardado, que é o mesmo.
+
+**Como rodar só a pasta** (em `api-postman/`):
+`npx newman run collection.json -e environment.local.json --folder "SCORE-02 - Achado crítico sobe o risco"`
+
+**Ver o vermelho.** Sozinho, tire o `?file=a` do request 1: os passos 1, 2 e 4 falham. Depois desfaça. O vermelho de
+verdade é a imagem `env-backend-69ab96f` (antes do BUG-27), que o Claude sobe na revisão:
+
+| Imagem | Alvo | `pathTraversal` | `PATH_TRAVERSAL` na lista | Nota | `riskLevel` | Passo que acusa |
+|---|---|---|---|---|---|---|
+| `env-backend` (corrigido) | com `?file=a` | 1 achado | sim, CRITICAL | 49 | HIGH | nenhum |
+| `env-backend` (corrigido) | sem | vazia | não | 64 | MEDIUM | nenhum |
+| `env-backend-69ab96f` (antes do fix) | com `?file=a` | 1 achado | **não** | 49 | **MEDIUM** | request 1, passos 2 e 4 |
+| `env-backend-69ab96f` (antes do fix) | sem | vazia | não | 64 | MEDIUM | nenhum |
+
+**Conferido em 2026-12-21** (18081 e a imagem de antes numa porta à parte, qa-enterprise, pt-BR): a tabela acima. As
+armadilhas foram medidas no Newman, numa collection descartável.
+
+**Escrito pelo dono em 2026-12-21: ✅, aprovado na primeira rodada.** Oito `pm.test` nos dois requests. Verde no
+corrigido; na `env-backend-69ab96f`, vermelho só nos passos 2 e 4 do request 1. Mais 26 respostas alteradas, uma
+mudança por vez: 26 vermelhos, cada um no `pm.test` certo. Entre elas, `score.riskLevel` ausente com o
+`compliance.riskLevel` no lugar, e o CRITICAL em outro item da lista. A nota 45, o limite, passa. Sem o `?file=a`,
+falham os passos 1, 2 e 4, como previsto. Collection inteira: 14 requests, 37 asserções, 0 falhas.
 
 ---
 

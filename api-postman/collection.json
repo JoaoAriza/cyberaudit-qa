@@ -503,6 +503,150 @@
           ]
         }
       ]
+    },
+    {
+      "name": "SCORE-02 - Achado crítico sobe o risco",
+      "item": [
+        {
+          "name": "1.traversal-mock com ?file=a (PATH_TRAVERSAL -> HIGH)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwtEnterprise}}"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "pt-BR"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/scan?url=http%3A%2F%2Ftraversal-mock%3A8080%2F%3Ffile%3Da&active=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "scan"
+              ],
+              "query": [
+                {
+                  "key": "url",
+                  "value": "http://traversal-mock:8080/?file=a"
+                },
+                {
+                  "key": "active",
+                  "value": "true"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"SCORE-02 (traversal) - 200 e pathTraversal com parameter file\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const body = pm.response.json();",
+                  "    const pathTraversal = Array.isArray(body.pathTraversal) ? body.pathTraversal : [];",
+                  "    const achouParam = pathTraversal.some((item) => item && item.parameter === \"file\");",
+                  "    pm.expect(achouParam, `pathTraversal recebido: ${JSON.stringify(pathTraversal)}`).to.be.true;",
+                  "});",
+                  "",
+                  "pm.test(\"SCORE-02 (traversal) - PATH_TRAVERSAL em score.issues com severity CRITICAL\", function () {",
+                  "    const body = pm.response.json();",
+                  "    const issues = Array.isArray(body.score && body.score.issues) ? body.score.issues : [];",
+                  "    const issue = issues.find((item) => item && item.id === \"PATH_TRAVERSAL\");",
+                  "    pm.expect(issue, `Issues recebidos: ${JSON.stringify(issues)}`).to.exist;",
+                  "    pm.expect(issue.severity).to.eql(\"CRITICAL\");",
+                  "});",
+                  "",
+                  "pm.test(\"SCORE-02 (traversal) - score.score >= 45\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.score && body.score.score).to.be.a(\"number\").and.to.be.at.least(45);",
+                  "});",
+                  "",
+                  "pm.test(\"SCORE-02 (traversal) - score.riskLevel HIGH\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.score && body.score.riskLevel).to.eql(\"HIGH\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2.traversal-mock sem ?file (controle Medium)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwtEnterprise}}"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "pt-BR"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/scan?url=http://traversal-mock:8080/&active=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "scan"
+              ],
+              "query": [
+                {
+                  "key": "url",
+                  "value": "http://traversal-mock:8080/"
+                },
+                {
+                  "key": "active",
+                  "value": "true"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"SCORE-02 (controle) - 200 e moduleStatus.HTTP_FETCH OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.moduleStatus && body.moduleStatus.HTTP_FETCH).to.eql(\"OK\");",
+                  "});",
+                  "",
+                  "pm.test(\"SCORE-02 (controle) - SSL_INVALID presente em score.issues\", function () {",
+                  "    const body = pm.response.json();",
+                  "    const issues = Array.isArray(body.score && body.score.issues) ? body.score.issues : [];",
+                  "    const temSslInvalid = issues.some((item) => item && item.id === \"SSL_INVALID\");",
+                  "    pm.expect(temSslInvalid, `Issues recebidos: ${JSON.stringify(issues)}`).to.be.true;",
+                  "});",
+                  "",
+                  "pm.test(\"SCORE-02 (controle) - nenhum item com id PATH_TRAVERSAL\", function () {",
+                  "    const body = pm.response.json();",
+                  "    const issues = Array.isArray(body.score && body.score.issues) ? body.score.issues : [];",
+                  "    const temTraversal = issues.some((item) => item && item.id === \"PATH_TRAVERSAL\");",
+                  "    pm.expect(temTraversal, `Issues recebidos: ${JSON.stringify(issues)}`).to.be.false;",
+                  "});",
+                  "",
+                  "pm.test(\"SCORE-02 (controle) - score.riskLevel MEDIUM\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.score && body.score.riskLevel).to.eql(\"MEDIUM\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
     }
   ],
   "event": [
