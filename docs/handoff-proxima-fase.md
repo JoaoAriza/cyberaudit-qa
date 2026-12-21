@@ -22,7 +22,8 @@ Criado em 2026-12-18. Complementa o `HANDOFF.md` da raiz: as regras da §0, o ri
 | R | BUG-26 (P3): "Voltar ao login" prende o token do 2FA | Claude | ✅ 2026-12-19 |
 | S | BUG-27 (P2): achado crítico não sobe o risco | Claude | ✅ 2026-12-20 |
 | T | BUG-28 (P2): erro não tratado responde 401 | Claude | ✅ 2026-12-21 |
-| U | BUG-29 (P3): marca do relatório aceita conta individual | Claude | 🔲 **começar aqui**, com a regra a confirmar |
+| U | BUG-29 (P3): marca do relatório aceita conta individual | Claude | ✅ 2026-12-21, só Empresa |
+| V | BUG-36 (P1): dois PDFs ao mesmo tempo falham ou misturam dados | Claude | 🔲 **começar aqui**, sugerido antes dos casos; falta o OK do dono |
 | 1 | Casos dos bugs: SCAN-18 e SCORE-02 (Postman), API-01 e PLAN-05 (RestAssured) | dono | 🔲 |
 | 2 | Postman, bloco A: módulos de segurança do scan | dono | 🔲 |
 | 3 | Postman, bloco B: módulos da conta | dono | 🔲 |
@@ -36,7 +37,8 @@ O BUG-24 (P3, texto em português no laudo em inglês) e o BUG-30 (P3, duas carg
 nunca são enviadas) continuam abertos, sem data. Também sem data, achados no fix do BUG-27: BUG-31 (P2,
 subdomain takeover não pesa na nota, pede decisão do dono) e BUG-32 (P3, alerta de piora repetido).
 Achados no fix do BUG-28: BUG-33 (P2, auditoria com uma data só dá erro), BUG-34 (P3, recarregar com o
-servidor fora do ar apaga a sessão) e BUG-35 (P3, agendamento sem domínio é aceito).
+servidor fora do ar apaga a sessão) e BUG-35 (P3, agendamento sem domínio é aceito). Achados no fix do BUG-29:
+BUG-36 (P1, na tabela) e BUG-37 (P3, nome da marca com 101 a 120 letras dá 500).
 
 ## 3. Ponto de partida (conferido em 2026-12-18)
 
@@ -53,6 +55,7 @@ servidor fora do ar apaga a sessão) e BUG-35 (P3, agendamento sem domínio é a
 - **Depois da Etapa S:** Backend com suíte 1065, WireMock com 34 mapeamentos. O "antes" da Etapa S é a mesma
   imagem `env-backend-69ab96f`.
 - **Depois da Etapa T:** Backend com suíte 1093. O "antes" da Etapa T é a imagem `env-backend-7afef37`.
+- **Depois da Etapa U:** Backend com suíte 1107. O "antes" da Etapa U é a imagem `env-backend-145cf81`.
 - **Tela nova, aba velha:** o nginx de teste não manda `Cache-Control`, e o navegador pode ficar com o
   pacote antigo depois do `up frontend`. Recarregue sem cache antes de concluir que o fix não funcionou.
 - A máquina tem pouca memória livre (2 a 3 GB): no máximo dois Mavens ao mesmo tempo.
@@ -138,7 +141,10 @@ Arquivo: `docs/bugs/BUG-28-erro-interno-responde-401.md`. Duas partes:
 - Conferir que rota fechada **sem** sessão continua 401, e que rota que não existe não passa a revelar nada.
 - Reproduzir na tela antes do fix: apagar, numa aba, um agendamento já apagado em outra.
 
-### Etapa U — BUG-29
+### Etapa U — BUG-29 ✅ 2026-12-21
+
+**Feito.** O dono escolheu só Empresa. O que mudou está no arquivo do bug e na Etapa U do `HANDOFF.md`. O texto abaixo
+é o plano de antes.
 
 Arquivo: `docs/bugs/BUG-29-recurso-de-empresa-aberto-para-conta-individual.md`.
 
@@ -147,6 +153,14 @@ Arquivo: `docs/bugs/BUG-29-recurso-de-empresa-aberto-para-conta-individual.md`.
 - O defeito está no `AccountController.checkCompany`. A enumeração de subdomínios, no `DomainService`,
   tem a mesma condição: corrigir junto.
 - Conferir o que acontece com conta individual que já tenha marca gravada em produção.
+
+### Etapa V — BUG-36
+
+Arquivo: `docs/bugs/BUG-36-pdfs-simultaneos-falham-ou-se-misturam.md`. Falta o OK do dono.
+
+- Caminho provável: `synchronized` no `PdfReportService.generatePdf`, como o PDF executivo já faz.
+- Regressão: vários laudos em duas threads, com clientes diferentes, conferindo o texto de cada PDF.
+- Medir quanto tempo um PDF leva, para saber quanto o segundo pedido espera.
 
 ## 5. Casos dos bugs (etapa 1)
 
@@ -157,7 +171,7 @@ Os ids são sugestão: antes de usar, confira o maior número da área em `casos
 | SCAN-18 | BUG-25 | Postman | `docs-lento-mock`: `moduleStatus.API_DOCS` = `ERROR` e "Documentação de API" na nota "Resultado parcial". Controle, `docs-rapido-mock`: `API_DOCS` = `OK` e `/v3/api-docs` em `apiDocsExposure`. Contrato no `HANDOFF.md`, Etapa Q |
 | SCORE-02 | BUG-27 | Postman | `traversal-mock` com `?file=a`, scan ativo: `riskLevel` = `HIGH` e `PATH_TRAVERSAL` em `score.issues`. Controle: o mesmo alvo sem `?file=a`, em MEDIUM. Contrato no `HANDOFF.md`, Etapa S |
 | API-01 | BUG-28 | RestAssured | Com sessão válida: agendamento inexistente → 404, JSON quebrado → 400, método errado → 405, mídia errada → 415. Controles: `GET /auth/me` segue 200, e sem sessão a rota fechada segue 401. Contrato no `HANDOFF.md`, Etapa T |
-| PLAN-05 | BUG-29 | RestAssured | Conta individual não grava a marca do relatório: 403. Controle: a qa-enterprise grava, lê e limpa com `null` |
+| PLAN-05 | BUG-29 | RestAssured | Conta individual não grava a marca do relatório: 403. Controle: a qa-enterprise grava, lê e limpa com `null`. Contrato no `HANDOFF.md`, Etapa U |
 | UI-05 | BUG-26 | Playwright (etapa 4) | Depois de "Voltar ao login", outra conta chega à etapa do código. Segunda parte, que o Playwright faz bem: com outra aba aberta no meio da etapa, o código certo ainda entra |
 
 O SCAN-18 é o irmão do SCAN-17, que o dono escreveu em RestAssured. No Postman ele serve de ponte para
@@ -219,7 +233,7 @@ ser medido antes de cada caso.
 | Convites e usuários (`/admin`) | conta individual → 403; convidar OWNER → 403; e-mail já usado → 409; desativar a si mesmo → 403 | Convidar, aceitar pelo `acceptLink` da resposta, trocar o papel, desativar. Não precisa de e-mail |
 | Isolamento entre contas | enterprise tenta desativar o usuário da qa-pro → 404 | Repetir em domínio, agendamento e convite. É o IDOR do AUTHZ-01 nos outros módulos |
 | Auditoria (`/admin/audit-logs`) | visitante → 401; FREE → 402; PRO → 200; data ou página inválida → 400; uma data só → 500 (BUG-33, aberto) | Uma ação conhecida aparece no registro, com autor e data |
-| Marca (`/account/branding`) | cor inválida → 400; logo que não é imagem → 400; conta individual → 200 antes do fix do BUG-29, 403 depois | Logo válido, cor e nome no limite, com a qa-enterprise. A recusa por tipo de conta é o PLAN-05 |
+| Marca (`/account/branding`) | cor inválida → 400; logo que não é imagem → 400; conta individual → 403; nome com 101 a 120 letras → 500 (BUG-37, aberto) | Logo válido, cor e nome no limite, com a qa-enterprise. A recusa por tipo de conta é o PLAN-05 |
 | Fuso (`/user/timezone`) | inválido ou vazio → 400; visitante → 401 | Gravar, ler no `/auth/me`, apagar |
 | Cadastro (`/auth/register`) | sem termos → 400; e-mail repetido → 409; senha curta → 400; CNPJ inválido → 400 | Cadastrar com e-mail único e entrar |
 | Conta (`/user/data-export` e `DELETE /user/account`) | — | Exportar (LGPD), apagar e provar que o login não entra mais. Só com conta descartável |

@@ -1501,6 +1501,31 @@ posição dele na fila também é decisão do dono.
 - **Laterais, abertos:** **BUG-33** (P2): auditoria com uma data só dá erro, e a tela não avisa. **BUG-34** (P3):
   recarregar com o servidor fora do ar apaga a sessão. **BUG-35** (P3): agendamento sem domínio é aceito.
 
+### Etapa U — BUG-29 ✅ corrigido (marca e busca de subdomínios só para Empresa) — 2026-12-21
+- **Causa:** a regra liberava conta Empresa **ou** qualquer OWNER/ADMIN. Todo cadastro sai OWNER da própria conta,
+  então a conta individual passava sempre. Mesma família do BUG-18 e do BUG-20.
+- **Fix (só Backend), regra do dono: só Empresa.** `AccountController`, `DomainService` e `PdfReportService` (marca
+  já gravada em conta individual não sai mais no PDF). A tela já estava certa.
+- **Regressão:** `RecursoSoEmpresaTest` (14); 7 vermelhos no código antigo. Suíte 1093 → 1107. Contêiner `backend`
+  rebuildado. O "antes" está em `env-backend-145cf81`.
+- **Teste da Etapa T corrigido:** um dos 28 falhava às vezes, por simular um serviço com tarefa agendada. Detalhe no
+  `docs/bugs/BUG-28`.
+- **Ao vivo:** tabela no `docs/bugs/BUG-29`. Suítes do dono: RestAssured 94 / 0 / 0, Cypress 12 de 12, Postman 10 requests sem falha.
+- **Contrato do PLAN-05 (RestAssured), `/account/branding`:**
+
+  | Conta | Pedido | Resposta |
+  |---|---|---|
+  | qa-pro (individual) | `PUT` com `{"brandColor":"#112233","brandReportName":"MARCA QA"}` | 403, `message` "Branding disponível apenas para contas Empresa." |
+  | qa-pro | `GET` | 403, a mesma mensagem |
+  | qa-enterprise (controle) | o mesmo `PUT`, depois `GET` | 200, com os valores gravados |
+  | qa-enterprise, limpeza | `PUT` com os três campos `null` | 200, tudo `null` |
+
+  Armadilhas: a limpeza tem de rodar mesmo se o teste falhar, porque a marca sai no PDF que o REP-01 baixa com essa
+  conta. No vermelho (imagem `env-backend-145cf81`), a qa-pro **grava** a marca: limpar também a dela. O nome vai em
+  até 100 letras (BUG-37). A qa-free dá o mesmo 403: a regra é o tipo da conta, não o plano.
+- **Laterais, abertos:** **BUG-36** (P1): dois PDFs ao mesmo tempo falham ou misturam dados de clientes. **BUG-37**
+  (P3): nome da marca com 101 a 120 letras dá 500.
+
 ---
 
 ## 13. Retomar aqui (2026-11-24)
@@ -1516,16 +1541,16 @@ não mudam: miram a porta de dentro do container, que continua 8081.
 
 ### Estado
 
-- **Bugs:** BUG-01 a BUG-23 e BUG-25 a BUG-28 corrigidos, cada um com regressão no Backend ou no Vitest. **Abertos, sem data para o
+- **Bugs:** BUG-01 a BUG-23 e BUG-25 a BUG-29 corrigidos, cada um com regressão no Backend ou no Vitest. **Abertos, sem data para o
   fix:** BUG-24 (P3, 2026-12-16), a mensagem de falha da busca (`headers.error`) sai em português no
   laudo em inglês; BUG-30 (P3, 2026-12-18), duas cargas de path traversal
   nunca são enviadas; BUG-31 (P2, 2026-12-20), subdomain takeover não pesa na nota; BUG-32 (P3,
   2026-12-20), alerta de piora repetido a cada scan; BUG-33 (P2, 2026-12-21), auditoria com uma data só dá
   erro; BUG-34 (P3, 2026-12-21), recarregar com o servidor fora do ar apaga a sessão; BUG-35 (P3,
-  2026-12-21), agendamento sem domínio é aceito; BUG-29 (P3, 2026-12-18), marca do relatório aceita conta
-  individual. A ordem dos consertos está no `docs/handoff-proxima-fase.md`.
+  2026-12-21), agendamento sem domínio é aceito; **BUG-36 (P1, 2026-12-21), dois PDFs ao mesmo tempo falham ou
+  misturam dados de clientes**; BUG-37 (P3, 2026-12-21), nome da marca com 101 a 120 letras dá 500. A ordem dos consertos está no `docs/handoff-proxima-fase.md`.
 - **Repositórios:**
-  - Backend: `7afef37` mais o commit do BUG-28 (suíte 1093, verde);
+  - Backend: `145cf81` mais o commit do BUG-29 (suíte 1107, verde);
   - Frontend: `b8d5106`, com o fix do BUG-26 (Vitest 68);
   - cyberaudit-qa: SCAN-03 em `3f2e806` + `e290dac`; bloco 2 em `2440e4a` + `2074fbb`;
     AUTH-05 (2026-11-26) nos commits seguintes.

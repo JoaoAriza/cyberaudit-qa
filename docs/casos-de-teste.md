@@ -859,3 +859,14 @@ Achados laterais registrados e não corrigidos:
 - BUG-33 (P2, `bugs/BUG-33-auditoria-com-uma-data-so-da-erro.md`).
 - BUG-34 (P3, `bugs/BUG-34-recarregar-com-servidor-fora-apaga-a-sessao.md`).
 - BUG-35 (P3, `bugs/BUG-35-agendamento-sem-dominio-e-aceito.md`).
+
+## 2026-12-21 — BUG-29 corrigido (marca e subdomínios só para Empresa); BUG-36 e BUG-37 abertos
+
+A marca do relatório e a busca de subdomínios eram anunciadas só para conta Empresa, mas a API aceitava qualquer
+conta individual. Agora dão 403, por decisão do dono (`bugs/BUG-29-recurso-de-empresa-aberto-para-conta-individual.md`).
+Regressão no Backend. O caso de QA é o PLAN-05, em RestAssured, e entra na tabela quando for passado ao dono.
+
+Achados laterais registrados e não corrigidos:
+- **BUG-36 (P1, `bugs/BUG-36-pdfs-simultaneos-falham-ou-se-misturam.md`):** dois PDFs ao mesmo tempo falham ou misturam
+  dados de clientes.
+- BUG-37 (P3, `bugs/BUG-37-nome-da-marca-entre-101-e-120-letras-da-erro.md`).
