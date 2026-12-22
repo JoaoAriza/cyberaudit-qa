@@ -78,5 +78,5 @@ O dono decidiu em 2026-12-21: os dois recursos são só de conta Empresa.
 
 - Na tela (8090): a qa-enterprise vê a Identidade Visual e salva; a qa-pro não vê, e a tela nem chama a API.
 - Suítes do dono com a imagem nova: RestAssured 94 / 0 / 0, Cypress 12 de 12, Postman 10 requests sem falha.
-- Caso de QA: **PLAN-05**, em RestAssured. Contrato no `HANDOFF.md`, Etapa U.
+- Caso de QA: **PLAN-05** (RestAssured), ✅ 2026-12-22, ficha 38 em `../fichas-da-fila.md`. Contrato no `HANDOFF.md`, Etapa U.
 ```

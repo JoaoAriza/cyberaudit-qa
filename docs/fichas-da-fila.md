@@ -139,6 +139,7 @@ ferramenta, três casos liberados pelo BUG-03 que nunca ganharam ficha, e o DOM-
 | 35 | SCAN-18 | P2 | Postman · `collection.json` | Entrou em 2026-12-21 (BUG-25). Irmão do SCAN-17: lá são os arquivos, aqui é um módulo de segurança. |
 | 36 | SCORE-02 | P1 | Postman · `collection.json` | Entrou em 2026-12-21 (BUG-27). Irmão do SCORE-01: lá o crítico é o JWT, aqui é um achado que ficava fora da lista. |
 | 37 | API-01 | P2 | RestAssured · classe nova `ErroDoPedidoTest` | Entrou em 2026-12-21 (BUG-28). Quatro erros do pedido e dois controles, sem scan. |
+| 38 | PLAN-05 | P2 | RestAssured · classe nova `MarcaDoRelatorioTest` | Entrou em 2026-12-22 (BUG-29). Marca do relatório só para conta Empresa; a limpeza é parte do caso. |
 
 ---
 
@@ -2313,6 +2314,71 @@ foram medidas no RestAssured, numa classe descartável fora do repositório.
 na `env-backend-7afef37`, vermelho nos pedidos 1 a 4 e verde nos controles. As respostas alteradas, repetidas: 21
 vermelhos em 21, cada um no teste certo, incluindo as três do controle 6 que antes escapavam. A suíte inteira não foi
 repetida, porque só essa linha mudou desde a rodada 1.
+
+---
+
+### 38. PLAN-05 (P2) · RestAssured · classe nova `MarcaDoRelatorioTest` · acrescentado em 2026-12-22
+
+**O que prova e por quê.** Que a marca do relatório (cor, nome e logo do PDF) é só de conta Empresa. Antes do BUG-29, a
+API recusava só quem não era dono da conta. Como todo cadastro é dono da própria conta, qualquer conta individual
+gravava a marca, até no FREE.
+
+**Preparar.** Nada no ambiente, e o caso não faz scan. Tokens forjados da qa-pro (conta individual) e da qa-enterprise
+(conta Empresa), e `Accept-Language: pt-BR`.
+
+**A marca do teste:** `brandColor` = `#112233` e `brandReportName` = `MARCA QA ` mais um UUID. Nome novo a cada rodada:
+assim, o `GET` do controle não passa com sobra de uma rodada anterior.
+
+**Pedidos e o que afirmar.** Um `@Test` por linha, todos em `/account/branding`:
+
+| # | Conta | Pedido | Afirmar |
+|---|---|---|---|
+| 1 | qa-pro | `PUT` com a marca | 403 e `message` = "Branding disponível apenas para contas Empresa." |
+| 2 | qa-pro | `GET` | 403 e a mesma `message` |
+| 3 | qa-enterprise (**controle**) | `PUT` com a marca, depois `GET` | 200 nos dois, e o `GET` traz a cor e o nome gravados |
+| | a mesma, no mesmo teste | `PUT` com os três campos `null`, depois `GET` | 200 nos dois, e no `GET` os três campos existem e são `null` |
+
+O controle prova que o recurso funciona para quem tem direito. Sem ele, um bloqueio para todo mundo passaria.
+
+**Limpeza, num `@AfterEach`.** `PUT` com os três campos `null`, na qa-enterprise e na qa-pro, sem conferir o status. A
+marca sai no PDF que o REP-01 baixa com a qa-enterprise. A da qa-pro parece sobrar, mas não sobra: na versão com o bug,
+o teste 1 **grava** a marca nela. No backend certo, essa limpeza leva 403, e tudo bem.
+
+**Armadilhas (medidas em 2026-12-22).**
+- **`Map.of` não aceita `null`.** A limpeza feita assim lança `NullPointerException` antes de enviar. Dentro de um
+  `catch` vazio, o erro some e a marca fica gravada: medido, o `GET` seguinte ainda trazia o nome. Mande o corpo como
+  texto JSON, ou use um `HashMap`. Os dois funcionaram.
+- **Limpar só no fim do teste não basta.** Se uma afirmação falhar antes, a limpeza não roda. Por isso o `@AfterEach`.
+- **A resposta do `PUT` devolve o que você mandou.** Quem prova que gravou é o `GET`.
+- **`null` sozinho prova pouco.** `brandColour`, com o nome errado, passa no `nullValue()` até com a marca gravada. O
+  `hasKey` na raiz (`"$"`) com o mesmo erro fica vermelho. Use os dois juntos, como no SCAN-17.
+- **Confira a `message`, não só o 403.** Na conta Empresa, um membro comum que tenta gravar também leva 403, por outro
+  motivo.
+- **O `PUT` troca os três campos de uma vez.** O que não vai no corpo vira `null`.
+- **Diga o `contentType`.** Sem ele, dá 415, como no API-01.
+- **Nome com até 100 letras.** De 101 a 120 dá 500 (BUG-37, aberto). Com o UUID, são 45.
+
+**Como rodar só a classe** (em `api-restassured/`): `mvn test "-Dtest=MarcaDoRelatorioTest"`. Leva poucos segundos.
+
+**Ver o vermelho.** Sozinho, use o token da qa-enterprise no teste 1: dá 200 no lugar de 403. Depois desfaça. O vermelho
+de verdade é a imagem `env-backend-145cf81` (antes do BUG-29), que o Claude sobe na revisão:
+
+| Teste | `env-backend` (corrigido) | `env-backend-145cf81` (antes do fix) |
+|---|---|---|
+| 1, `PUT` da qa-pro | 403 | **200, e grava a marca** |
+| 2, `GET` da qa-pro | 403 | **200** |
+| 3, controle da qa-enterprise | 200 | 200 |
+
+**Conferido em 2026-12-22** (18081 e a imagem de antes numa porta à parte): as tabelas acima. As armadilhas foram
+medidas no RestAssured, numa classe descartável fora do repositório. No fim, nenhuma conta do banco ficou com marca.
+
+**Escrito pelo dono em 2026-12-22: ✅, aprovado na primeira rodada.** Verde 3 de 3 no corrigido; no
+`env-backend-145cf81`, os testes 1 e 2 falham com 200 e o controle passa. Das 31 rodadas contra um servidor que altera
+uma resposta por vez, as 26 com erro ficaram vermelhas e as 5 de controle ficaram verdes, até com os campos em outra
+ordem. Entre os erros: outro 403, `PUT` que responde 200 e não grava, nome de uma rodada anterior, limpeza que não
+limpa e campo que some da resposta. Nas falhas que deixaram marca na qa-enterprise, o `@AfterEach` limpou. Na versão
+com o bug, ele limpou também a marca gravada na qa-pro. A suíte inteira, numa cópia:
+103 testes, 0 falhas.
 
 ---
 

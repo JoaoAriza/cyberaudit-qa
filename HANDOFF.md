@@ -1511,7 +1511,7 @@ posição dele na fila também é decisão do dono.
 - **Teste da Etapa T corrigido:** um dos 28 falhava às vezes, por simular um serviço com tarefa agendada. Detalhe no
   `docs/bugs/BUG-28`.
 - **Ao vivo:** tabela no `docs/bugs/BUG-29`. Suítes do dono: RestAssured 94 / 0 / 0, Cypress 12 de 12, Postman 10 requests sem falha.
-- **Contrato do PLAN-05 (RestAssured), `/account/branding`:**
+- **Contrato do PLAN-05 (✅ escrito pelo dono em 2026-12-22, em RestAssured; ficha 38), `/account/branding`:**
 
   | Conta | Pedido | Resposta |
   |---|---|---|
