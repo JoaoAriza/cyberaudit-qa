@@ -140,6 +140,7 @@ ferramenta, três casos liberados pelo BUG-03 que nunca ganharam ficha, e o DOM-
 | 36 | SCORE-02 | P1 | Postman · `collection.json` | Entrou em 2026-12-21 (BUG-27). Irmão do SCORE-01: lá o crítico é o JWT, aqui é um achado que ficava fora da lista. |
 | 37 | API-01 | P2 | RestAssured · classe nova `ErroDoPedidoTest` | Entrou em 2026-12-21 (BUG-28). Quatro erros do pedido e dois controles, sem scan. |
 | 38 | PLAN-05 | P2 | RestAssured · classe nova `MarcaDoRelatorioTest` | Entrou em 2026-12-22 (BUG-29). Marca do relatório só para conta Empresa; a limpeza é parte do caso. |
+| 39 | REP-03 | P1 | RestAssured · na classe `RelatorioPdfTest` | Entrou em 2026-12-22 (BUG-36). Dois PDFs ao mesmo tempo, cinco vezes; a afirmação não pode ficar presa na thread. |
 
 ---
 
@@ -2379,6 +2380,80 @@ ordem. Entre os erros: outro 403, `PUT` que responde 200 e não grava, nome de u
 limpa e campo que some da resposta. Nas falhas que deixaram marca na qa-enterprise, o `@AfterEach` limpou. Na versão
 com o bug, ele limpou também a marca gravada na qa-pro. A suíte inteira, numa cópia:
 103 testes, 0 falhas.
+
+---
+
+### 39. REP-03 (P1) · RestAssured · na classe `RelatorioPdfTest` · acrescentado em 2026-12-22
+
+**O que prova e por quê.** Que dois laudos em PDF pedidos ao mesmo tempo saem os dois. Antes do BUG-36, o gerador era um
+só para todos os clientes, sem trava: um pedido estragava o outro. Quase sempre um deles dava 500 e, mais raro, saía
+um PDF com dado de outro cliente.
+
+**Preparar.** Nada no ambiente. Token da qa-enterprise, que a classe já forja em `tokenQaEnterprise()`. Esse plano não
+tem limite por minuto aqui.
+
+**Pedidos e o que afirmar.** `GET /scan/report/pdf` com `url` = `http://limpo-mock:8080/`. Um `@Test` por linha:
+
+| # | Pedido | Afirmar |
+|---|---|---|
+| 1 (**controle**) | um download sozinho | 200 e `Content-Type` `application/pdf` |
+| 2 | dois downloads **ao mesmo tempo**, cinco vezes seguidas | os dez com 200 e `application/pdf` |
+
+O controle separa os dois motivos de falha: se ele também cair, o problema é a rota ou o alvo, não a simultaneidade. A
+ordem dos dois testes não importa.
+
+**Como fazer os dois largarem juntos.** Um `ExecutorService` com duas threads e o `invokeAll` com duas tarefas. Cada
+tarefa faz o pedido e **devolve a resposta**. Quem afirma é o teste, depois do `get()` de cada uma. Feche o executor
+no fim. Se der para pôr o número do par na mensagem da falha, melhor.
+
+**Armadilhas (medidas em 2026-12-22, na versão com o bug quando não diz outra coisa).**
+- **Afirmar dentro da thread, sem o `get()`.** O `AssertionError` fica guardado no `Future` e o teste passa. Medido:
+  cinco pares, cinco erros escondidos, teste verde.
+- **`submit(...).get()` do primeiro antes do `submit` do segundo.** Parece simultâneo e é um depois do outro. Passou em
+  10 de 10 rodadas de cinco pares. Um executor com **uma** thread só dá no mesmo: 10 de 10.
+- **Dividir o mesmo `given()` entre as threads.** O pedido do RestAssured não foi feito para isso. Medido na versão
+  **corrigida**: de 200 pedidos, só 66 responderam 200; o resto foi `ConcurrentModificationException` e parecidos.
+  Cada tarefa monta o seu `given()`. O token pode ser o mesmo.
+- **Um par só não basta.** Nem todo par falha: de 83 a 89 em cada 100. Com cinco, nenhuma de 60 rodadas passou.
+- **Confira as duas respostas.** Na maioria dos pares, só uma das duas falha, e pode ser qualquer uma.
+- **Não precisa abrir o PDF.** Em 400 pares, todo PDF estragado que veio com 200 tinha um 500 ao lado. Abrir e ler já
+  é o REP-01.
+
+**Fora deste caso.** A mistura de dados entre clientes é rara demais para um teste de API. Quem a cobre é o
+`PdfSimultaneoTest`, no Backend.
+
+**Como rodar só a classe** (em `api-restassured/`): `mvn test "-Dtest=RelatorioPdfTest"`. Roda junto o REP-01 e o
+REP-02. O primeiro download faz o scan (de 2 a 4 segundos); os outros saem do cache, em milissegundos.
+
+**Ver o vermelho.** Sozinho, tire o `Authorization` de **um** dos dois pedidos do teste 2: ele responde 401 e o teste
+tem de cair. Se continuar verde, o erro está preso na thread. Depois desfaça. O vermelho de verdade é a imagem
+`env-backend-bcc4d36` (antes do BUG-36), que o Claude sobe na revisão:
+
+| Teste | `env-backend` (corrigido) | `env-backend-bcc4d36` (antes do fix) |
+|---|---|---|
+| 1, um sozinho | 200 | 200 |
+| 2, cinco pares | os dez com 200 | **pelo menos um 500** ("Erro interno. Tente novamente em alguns instantes.") |
+
+**Conferido em 2026-12-22** (18081 e a imagem de antes numa porta à parte), no RestAssured, com uma classe descartável
+fora do repositório:
+
+| Jeito de pedir junto, 100 pares cada | Pares com erro, antes | Pares com erro, corrigido |
+|---|---|---|
+| `invokeAll` | 87 | 0 |
+| `CyclicBarrier` | 83 | 0 |
+| `CompletableFuture.supplyAsync` | 89 | 0 |
+
+Os três servem; o `invokeAll` é o mais simples. Em cinco execuções novas do Java, com o scan fora do cache, os cinco
+pares deram erro em todas. Na versão corrigida, 404 PDFs de quatro scans saíram com o mesmo texto dentro de cada scan.
+
+**Escrito pelo dono em 2026-12-22: ✅, aprovado na primeira rodada.** `invokeAll` com duas threads, um `given()` por
+tarefa, a afirmação fora da thread e a mensagem com a rodada e o pedido. Repetido 25 vezes em cada versão: na
+`env-backend-bcc4d36`, o teste 2 ficou vermelho nas 25, com 500, e o controle verde nas 25; na corrigida, os dois verdes
+nas 25. Um servidor no meio do caminho mostrou os dois pedidos no ar ao mesmo tempo nas cinco rodadas. Ele também
+alterou uma resposta por vez: 24 erros, 24 vermelhos, incluindo um 500 em cada um dos dez pedidos.
+**Para saber:** se a conexão cai uma vez, o cliente HTTP do RestAssured refaz o `GET` sozinho e o teste passa. Se cai
+sempre, os dois testes ficam vermelhos. A suíte inteira, numa cópia: 105 testes, 0 falhas
+(o PLAN-02 rodou à parte, num backend temporário, porque a cota do dia já estava gasta).
 
 ---
 

@@ -1535,7 +1535,7 @@ posição dele na fila também é decisão do dono.
   `backend` rebuildado. O "antes" está em `env-backend-bcc4d36`.
 - **Ao vivo:** dois clientes juntos, 48 PDFs: antes 22 com erro 500, depois 48 certos. Tabela no `docs/bugs/BUG-36`.
   Suítes do dono: RestAssured 94 / 0 / 0, Cypress 12 de 12, Postman 10 requests sem falha.
-- **Contrato do REP-03 (RestAssured, sugerido), `GET /scan/report/pdf?url=http://limpo-mock:8080/` com a qa-enterprise:**
+- **Contrato do REP-03 (✅ escrito pelo dono em 2026-12-22, em RestAssured; ficha 39), `GET /scan/report/pdf?url=http://limpo-mock:8080/` com a qa-enterprise:**
 
   | Passo | Resposta |
   |---|---|

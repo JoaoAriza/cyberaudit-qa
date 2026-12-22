@@ -2,6 +2,7 @@ package com.qa;
 
 import io.jsonwebtoken.Jwts;
 import io.jsonwebtoken.security.Keys;
+import io.restassured.response.Response;
 import org.apache.pdfbox.pdmodel.PDDocument;
 import org.apache.pdfbox.text.PDFTextStripper;
 import org.junit.jupiter.api.DisplayName;
@@ -9,7 +10,12 @@ import org.junit.jupiter.api.Test;
 
 import java.nio.charset.StandardCharsets;
 import java.util.Date;
+import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.*;
@@ -29,6 +35,31 @@ public class RelatorioPdfTest extends TestConfig{
                 .id(UUID.randomUUID().toString())
                 .signWith(Keys.hmacShaKeyFor(chave))
                 .compact();
+    }
+
+    private Response baixarPdfEnterprise(String enterpriseToken) {
+        return given()
+                .header("Authorization", "Bearer " + enterpriseToken)
+                .header("Accept-Language", "pt-BR")
+                .queryParam("url", "http://limpo-mock:8080/")
+                .when()
+                .get("/scan/report/pdf")
+                .then()
+                .extract()
+                .response();
+    }
+
+    private void assertPdfValido (Response resposta, String contexto) {
+        assertEquals(
+                200,
+                resposta.statusCode(),
+                contexto + " - esperado HTTP 200, mas veio " + resposta.statusCode()
+                                + ". Corpo: " + resposta.asString()
+        );
+        assertTrue(
+                resposta.contentType() != null && resposta.contentType().contains("application/pdf"),
+                contexto + " - esperado Content-Type application/pdf, mas veio: " + resposta.contentType()
+        );
     }
 
     @Test
@@ -84,5 +115,39 @@ public class RelatorioPdfTest extends TestConfig{
                 .body("compliance.isoItems.size()", greaterThan(0))
                 .body("compliance.lgpdItems.find { it.reference == 'Art. 46' }.status", equalTo("FAIL"))
                 .body("compliance.isoItems.find { it.reference == 'A.8.24' }.status", equalTo("FAIL"));
+    }
+
+    @Test
+    @DisplayName("REP-03 #1: Controle - um download de PDF retorna 200 e application/pdf")
+    void deveBaixarUmPdfComSucesso() {
+        String enterpriseToken = tokenQaEnterprise();
+
+        Response resposta = baixarPdfEnterprise(enterpriseToken);
+        assertPdfValido(resposta, "Controle (1 download)");
+    }
+
+    @Test
+    @DisplayName("REP-03 #2: Cinco pares simultâneos de PDF retornam 200 e application/pdf em todas as 10 respostas")
+    void deveSuportarCincoParesSimultaneosDePdf() throws Exception {
+        String enterpriseToken = tokenQaEnterprise();
+        ExecutorService executor = Executors.newFixedThreadPool(2);
+
+        try {
+            for (int rodada = 1; rodada <= 5; rodada++) {
+                List<Callable<Response>> tarefas = List.of(
+                        () -> baixarPdfEnterprise(enterpriseToken),
+                        () -> baixarPdfEnterprise(enterpriseToken)
+                );
+
+                List<Future<Response>> futuros = executor.invokeAll(tarefas);
+
+                for (int i = 0; i < futuros.size(); i++) {
+                    Response resposta = futuros.get(i).get();
+                    assertPdfValido(resposta, "Rodada " + rodada + " / requisição " + (i + 1));
+                }
+            }
+        } finally {
+            executor.shutdownNow();
+        }
     }
 }

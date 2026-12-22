@@ -43,7 +43,7 @@ Todos 200, cada PDF só com os dados de quem pediu.
 
 ## Caso de teste relacionado
 
-**REP-03** (sugerido), em RestAssured. Contrato no `HANDOFF.md`, Etapa V.
+**REP-03** (RestAssured), ✅ 2026-12-22, ficha 39 em `../fichas-da-fila.md`. Contrato no `HANDOFF.md`, Etapa V.
 
 ## Causa raiz
 
