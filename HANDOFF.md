@@ -1486,7 +1486,7 @@ posição dele na fila também é decisão do dono.
 - **Regressão:** `ErroNaoTratadoIntegrationTest` (28), com servidor de verdade; 22 vermelhos no código antigo.
   Suíte 1065 → 1093. Contêiner `backend` rebuildado. O "antes" está em `env-backend-7afef37`.
 - **Ao vivo:** tabela no `docs/bugs/BUG-28`. Suítes do dono: RestAssured 94 / 0 / 0 (em duas partes, 60 + 34), Cypress 12 de 12, Postman 10 requests sem falha.
-- **Contrato do API-01 (RestAssured), com a sessão da qa-pro:**
+- **Contrato do API-01 (✅ escrito pelo dono em 2026-12-22, em RestAssured; ficha 37), com a sessão da qa-pro:**
 
   | Pedido | Status | `message` |
   |---|---|---|

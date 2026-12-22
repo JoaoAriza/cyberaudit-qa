@@ -101,7 +101,7 @@ Efeito colateral esperado: em rota pública, sem sessão, método errado dá 405
 - Na tela (8090): remover e pausar o agendamento já apagado mostram o aviso de erro, e a sessão continua. O
   item velho fica na lista até recarregar.
 - Suítes do dono com a imagem nova: RestAssured 94 / 0 / 0 (em duas partes, 60 + 34), Cypress 12 de 12, Postman 10 requests sem falha.
-- Caso de QA: **API-01**, em RestAssured. Contrato no `HANDOFF.md`, Etapa T.
+- Caso de QA: **API-01** (RestAssured), ✅ 2026-12-22, ficha 37 em `../fichas-da-fila.md`. Contrato no `HANDOFF.md`, Etapa T.
 - Correção do teste em 2026-12-21: um dos 28 falhava às vezes. Ele simulava o `ScheduledScanService`, que tem uma
   tarefa agendada rodando em paralelo. Passou a simular o `DomainService`, que não tem. Com a tarefa acelerada:
   2 falhas em 200 antes, 0 em 200 depois.

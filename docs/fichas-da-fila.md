@@ -138,6 +138,7 @@ ferramenta, três casos liberados pelo BUG-03 que nunca ganharam ficha, e o DOM-
 | 34 | SCAN-17 | P2 | RestAssured · `LaudoStubsTest` | Entrou em 2026-12-18 (BUG-23). Stub novo `arquivo-lento-mock`. Par do SCAN-02: lá a página demora, aqui só os arquivos. |
 | 35 | SCAN-18 | P2 | Postman · `collection.json` | Entrou em 2026-12-21 (BUG-25). Irmão do SCAN-17: lá são os arquivos, aqui é um módulo de segurança. |
 | 36 | SCORE-02 | P1 | Postman · `collection.json` | Entrou em 2026-12-21 (BUG-27). Irmão do SCORE-01: lá o crítico é o JWT, aqui é um achado que ficava fora da lista. |
+| 37 | API-01 | P2 | RestAssured · classe nova `ErroDoPedidoTest` | Entrou em 2026-12-21 (BUG-28). Quatro erros do pedido e dois controles, sem scan. |
 
 ---
 
@@ -2239,6 +2240,79 @@ corrigido; na `env-backend-69ab96f`, vermelho só nos passos 2 e 4 do request 1.
 mudança por vez: 26 vermelhos, cada um no `pm.test` certo. Entre elas, `score.riskLevel` ausente com o
 `compliance.riskLevel` no lugar, e o CRITICAL em outro item da lista. A nota 45, o limite, passa. Sem o `?file=a`,
 falham os passos 1, 2 e 4, como previsto. Collection inteira: 14 requests, 37 asserções, 0 falhas.
+
+---
+
+### 37. API-01 (P2) · RestAssured · classe nova `ErroDoPedidoTest` · acrescentado em 2026-12-21
+
+**O que prova e por quê.** Que um pedido errado recebe o status do erro, e não 401. Antes do BUG-28, qualquer erro
+sem tratamento saía 401 "Autenticação necessária", mesmo com a sessão válida. A tela lê 401 como sessão vencida e
+desloga o usuário.
+
+**Preparar.** Nada no ambiente. O caso não faz scan, não gasta cota e não grava nada. Sessão da qa-pro, com o token
+forjado como nas outras classes, e `Accept-Language: pt-BR`.
+
+**Pedidos e o que afirmar.** Um `@Test` por linha: num teste só, o primeiro erro esconde os outros.
+
+| # | Pedido | Status | Mais |
+|---|---|---|---|
+| 1 | `DELETE /scheduled-scans/00000000-0000-0000-0000-000000000000` | 404 | `message` = "Agendamento não encontrado." |
+| 2 | `POST /domains`, `application/json`, corpo `{"host":` (quebrado) | 400 | `message` = "Pedido inválido. Confira os dados enviados." |
+| 3 | `PUT /domains`, sem corpo | 405 | `message` = "Método não permitido neste endereço." e cabeçalho `Allow` com GET e com POST |
+| 4 | `POST /domains`, `text/plain`, corpo com um texto qualquer | 415 | `message` = "Formato não suportado. Envie e aceite application/json." |
+| 5 | **Controle:** `GET /auth/me` com a mesma sessão | 200 | `email` = o da qa-pro |
+| 6 | **Controle:** o pedido 1 **sem** o token | 401 | `error` = "Autenticação necessária." |
+
+O 5 prova que a sessão vale, então o 401 dos outros seria falso. O 6 prova que a rota continua fechada: sem ele, um
+conserto que abrisse tudo passaria.
+
+**Armadilhas (medidas em 2026-12-21).**
+- **No pedido 2, diga o `contentType`.** Sem ele, o RestAssured manda o texto como `text/plain`, e a resposta é 415,
+  não 400. Pelo mesmo motivo, no pedido 4 escreva o `text/plain`: não dependa do padrão da biblioteca.
+- **JSON quebrado não é JSON vazio.** Com `{}`, a resposta é 400 "Host não pode ser vazio." **nas duas versões**: só
+  com o status, o teste passaria com o bug.
+- **O 404 tem de ser do agendamento.** `DELETE /domains/{id inexistente}` já dava 404 antes do conserto.
+- **No pedido 4, o corpo é texto, não `Map`.** Com `Map` e `text/plain`, o RestAssured lança
+  `IllegalArgumentException` antes de enviar. Use um texto qualquer, e não um host válido: se um dia o tipo sair
+  errado, um host válido cadastraria um domínio na qa-pro.
+- **`Allow` não tem ordem garantida.** Hoje vem `POST, GET`; comparar com `GET, POST` fica vermelho. E o `Allow`
+  sozinho não prova nada: ele já vinha na versão com o bug.
+- **O 401 não tem `message`, só `error`.** Nos outros quatro, `error` traz o status ("404 NOT_FOUND").
+- **Idioma.** Com `en`, o texto do 400 muda; o do 404 continua em português.
+
+**Como rodar só a classe** (em `api-restassured/`): `mvn test "-Dtest=ErroDoPedidoTest"`. Leva poucos segundos.
+O nome termina em `Test`: sem isso, a CI pula a classe.
+
+**Ver o vermelho.** Sozinho, tire o `contentType` do pedido 2: dá 415 no lugar de 400. Depois desfaça. O vermelho de
+verdade é a imagem `env-backend-7afef37` (antes do BUG-28), que o Claude sobe na revisão:
+
+| Pedido | `env-backend` (corrigido) | `env-backend-7afef37` (antes do fix) |
+|---|---|---|
+| 1, 2, 3 e 4 | 404, 400, 405 e 415 | **401 nos quatro** |
+| 5 e 6 (controles) | 200 e 401 | 200 e 401 |
+
+**Conferido em 2026-12-21** (18081 e a imagem de antes numa porta à parte, qa-pro): as tabelas acima. As armadilhas
+foram medidas no RestAssured, numa classe descartável fora do repositório.
+
+**Revisão, rodada 1 (2026-12-21): falta um ajuste no controle 6.** O resto segue a ficha.
+- **O quê.** O pedido 6 vai para `/schedule-scans/`, sem o "d". Essa rota não existe: com token dá 404 "Recurso não
+  encontrado.". Sem token, qualquer rota fechada dá 401, então o teste passa sem tocar no agendamento.
+- **O efeito.** O controle deixa de provar que a rota do agendamento continua fechada. Medido: três respostas
+  alteradas no `DELETE /scheduled-scans/{id}` sem token (404, 204 e outro `error`) e o teste ficou verde nas três.
+- **O que mudar.** O endereço do pedido 6, para o mesmo do pedido 1. Um jeito de não divergirem de novo: guardar o
+  caminho inteiro numa constante só e usar nos dois.
+- **O resto passou.** Verde 6 de 6 no corrigido. Na `env-backend-7afef37`, vermelho nos pedidos 1 a 4 (401 nos quatro)
+  e verde nos controles. Mais 20 respostas alteradas, uma mudança por vez: 20 vermelhos, cada um no teste certo. O
+  `Allow` com a ordem invertida (`GET, POST`) passa, como deve.
+- **Opcional.** Dois nomes de método têm erro de digitação, `ContenType` e `Vallida`, e eles aparecem no relatório.
+  O `pt-br` minúsculo do pedido 4 funciona: o servidor não diferencia.
+- **Suíte inteira** (numa cópia): 100 testes, 1 falha. Foi a pré-condição do PLAN-02, com a cota da `qa-plan02`
+  já gasta numa rodada anterior. Depois de reiniciar o backend, o PLAN-02 passou sozinho.
+
+**Rodada 2 (2026-12-22): ✅.** Mudou só o endereço do pedido 6, agora `/scheduled-scans/`. Verde 6 de 6 no corrigido;
+na `env-backend-7afef37`, vermelho nos pedidos 1 a 4 e verde nos controles. As respostas alteradas, repetidas: 21
+vermelhos em 21, cada um no teste certo, incluindo as três do controle 6 que antes escapavam. A suíte inteira não foi
+repetida, porque só essa linha mudou desde a rodada 1.
 
 ---
 
