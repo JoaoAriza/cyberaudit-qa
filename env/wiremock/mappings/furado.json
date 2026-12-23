@@ -1,0 +1,313 @@
+{
+  "mappings": [
+    {
+      "priority": 9,
+      "request": {
+        "method": "GET",
+        "urlPath": "/",
+        "headers": {
+          "Host": {
+            "matches": "furado-mock(:[0-9]+)?"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "text/html; charset=utf-8",
+          "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+          "Content-Security-Policy": "default-src 'self'; frame-ancestors 'none'",
+          "X-Frame-Options": "DENY",
+          "X-Content-Type-Options": "nosniff",
+          "Referrer-Policy": "strict-origin-when-cross-origin",
+          "Permissions-Policy": "camera=(), microphone=(), geolocation=()"
+        },
+        "body": "<!doctype html><html><head><title>furado-mock</title></head><body><p>Alvo de teste: uma falha por modulo do scan.</p></body></html>"
+      },
+      "metadata": {
+        "caso": "SCAN-19 a SCAN-25",
+        "nota": "A raiz: a mesma pagina e os mesmos headers do limpo-mock, para so as falhas plantadas abaixo aparecerem. Usa urlPath, e nao url, para casar tambem com query."
+      }
+    },
+    {
+      "priority": 5,
+      "request": {
+        "method": "GET",
+        "url": "/.well-known/security.txt",
+        "headers": {
+          "Host": {
+            "matches": "furado-mock(:[0-9]+)?"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "text/plain; charset=utf-8"
+        },
+        "body": "Contact: mailto:security@limpo-mock.test\nExpires: 2030-01-01T00:00:00.000Z\n"
+      },
+      "metadata": {
+        "caso": "SCAN-19 a SCAN-25",
+        "nota": "O mesmo security.txt do limpo-mock."
+      }
+    },
+    {
+      "priority": 5,
+      "request": {
+        "method": "GET",
+        "url": "/.env",
+        "headers": {
+          "Host": {
+            "matches": "furado-mock(:[0-9]+)?"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "text/plain; charset=utf-8"
+        },
+        "body": "APP_ENV=production\nDB_PASSWORD=valor-de-teste\n"
+      },
+      "metadata": {
+        "caso": "SCAN-19",
+        "nota": "SENSITIVE_FILES (scan ativo): o unico arquivo sensivel do alvo. Conteudo falso."
+      }
+    },
+    {
+      "priority": 1,
+      "request": {
+        "method": "GET",
+        "urlPath": "/",
+        "queryParameters": {
+          "file": {
+            "contains": "passwd"
+          }
+        },
+        "headers": {
+          "Host": {
+            "matches": "furado-mock(:[0-9]+)?"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "text/plain; charset=utf-8"
+        },
+        "body": "root:x:0:0:root:/root:/bin/bash\ndaemon:x:1:1:daemon:/usr/sbin:/usr/sbin/nologin\n"
+      },
+      "metadata": {
+        "caso": "SCAN-20",
+        "nota": "PATH_TRAVERSAL (scan ativo): o scan so testa o parametro que ja vem na URL, entao ela precisa de ?file="
+      }
+    },
+    {
+      "priority": 1,
+      "request": {
+        "method": "GET",
+        "urlPath": "/",
+        "queryParameters": {
+          "url": {
+            "contains": "169.254.169.254"
+          }
+        },
+        "headers": {
+          "Host": {
+            "matches": "furado-mock(:[0-9]+)?"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "text/plain; charset=utf-8"
+        },
+        "body": "ami-id\nlocal-ipv4\npublic-hostname\nsecurity-credentials/\n"
+      },
+      "metadata": {
+        "caso": "SCAN-21",
+        "nota": "SSRF (scan ativo): imita o servidor que busca o endereco pedido e devolve os metadados da AWS. A URL precisa de ?url="
+      }
+    },
+    {
+      "priority": 2,
+      "request": {
+        "method": "GET",
+        "urlPath": "/",
+        "headers": {
+          "Host": {
+            "matches": "furado-mock(:[0-9]+)?"
+          },
+          "Origin": {
+            "matches": ".+"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "text/html; charset=utf-8",
+          "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+          "Content-Security-Policy": "default-src 'self'; frame-ancestors 'none'",
+          "X-Frame-Options": "DENY",
+          "X-Content-Type-Options": "nosniff",
+          "Referrer-Policy": "strict-origin-when-cross-origin",
+          "Permissions-Policy": "camera=(), microphone=(), geolocation=()",
+          "Access-Control-Allow-Origin": "{{{request.headers.Origin}}}",
+          "Access-Control-Allow-Credentials": "true"
+        },
+        "body": "<!doctype html><html><head><title>furado-mock</title></head><body><p>Alvo de teste: uma falha por modulo do scan.</p></body></html>"
+      },
+      "metadata": {
+        "caso": "SCAN-22",
+        "nota": "CORS (scan ativo): devolve qualquer Origin, com credenciais. Sem Origin no pedido, os headers nao saem."
+      }
+    },
+    {
+      "priority": 1,
+      "request": {
+        "method": "GET",
+        "urlPath": "/",
+        "queryParameters": {
+          "redirect": {
+            "matches": ".+"
+          }
+        },
+        "headers": {
+          "Host": {
+            "matches": "furado-mock(:[0-9]+)?"
+          }
+        }
+      },
+      "response": {
+        "status": 302,
+        "headers": {
+          "Location": "{{{request.query.redirect}}}"
+        }
+      },
+      "metadata": {
+        "caso": "SCAN-23",
+        "nota": "OPEN_REDIRECT (scan ativo): so o parametro redirect, para o achado ser um so. O scan testa a lista dele sozinho, sem precisar do parametro na URL."
+      }
+    },
+    {
+      "priority": 1,
+      "request": {
+        "method": "GET",
+        "urlPath": "/",
+        "headers": {
+          "Host": {
+            "matches": "furado-mock(:[0-9]+)?"
+          },
+          "X-Forwarded-Host": {
+            "matches": ".+"
+          }
+        }
+      },
+      "response": {
+        "status": 302,
+        "headers": {
+          "Location": "http://{{{request.headers.X-Forwarded-Host}}}/"
+        }
+      },
+      "metadata": {
+        "caso": "SCAN-24",
+        "nota": "HOST_HEADER (passivo): redireciona para o host que veio no X-Forwarded-Host."
+      }
+    },
+    {
+      "priority": 5,
+      "request": {
+        "method": "GET",
+        "url": "/v3/api-docs",
+        "headers": {
+          "Host": {
+            "matches": "furado-mock(:[0-9]+)?"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": "{\"openapi\":\"3.0.1\",\"info\":{\"title\":\"qa\",\"version\":\"1\"},\"paths\":{\"/x\":{\"get\":{}}}}"
+      },
+      "metadata": {
+        "caso": "SCAN-25",
+        "nota": "API_DOCS (passivo): a mesma documentacao do docs-rapido-mock."
+      }
+    },
+    {
+      "priority": 5,
+      "request": {
+        "method": "PUT",
+        "urlPath": "/",
+        "headers": {
+          "Host": {
+            "matches": "furado-mock(:[0-9]+)?"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "text/plain; charset=utf-8"
+        },
+        "body": "ok\n"
+      },
+      "metadata": {
+        "caso": "SCAN-25",
+        "nota": "HTTP_METHODS (passivo): PUT aceito. Tem de ser text/plain: com 200 e HTML, a sonda entende que o metodo foi ignorado. Outro metodo cai no 404 padrao."
+      }
+    },
+    {
+      "priority": 5,
+      "request": {
+        "method": "DELETE",
+        "urlPath": "/",
+        "headers": {
+          "Host": {
+            "matches": "furado-mock(:[0-9]+)?"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "text/plain; charset=utf-8"
+        },
+        "body": "ok\n"
+      },
+      "metadata": {
+        "caso": "SCAN-25",
+        "nota": "HTTP_METHODS (passivo): DELETE aceito. Tem de ser text/plain: com 200 e HTML, a sonda entende que o metodo foi ignorado. Outro metodo cai no 404 padrao."
+      }
+    },
+    {
+      "priority": 5,
+      "request": {
+        "method": "TRACE",
+        "urlPath": "/",
+        "headers": {
+          "Host": {
+            "matches": "furado-mock(:[0-9]+)?"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "text/plain; charset=utf-8"
+        },
+        "body": "ok\n"
+      },
+      "metadata": {
+        "caso": "SCAN-25",
+        "nota": "HTTP_METHODS (passivo): TRACE aceito. Tem de ser text/plain: com 200 e HTML, a sonda entende que o metodo foi ignorado. Outro metodo cai no 404 padrao."
+      }
+    }
+  ]
+}

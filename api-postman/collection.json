@@ -647,6 +647,142 @@
           ]
         }
       ]
+    },
+    {
+      "name": "SCAN-19 - Arquivo sensível exposto",
+      "item": [
+        {
+          "name": "1. furado-mock (/.env exposto)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwtEnterprise}}"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "pt-BR"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/scan?url=http://furado-mock: 8080/&active=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "scan"
+              ],
+              "query": [
+                {
+                  "key": "url",
+                  "value": "http://furado-mock:8080/"
+                },
+                {
+                  "key": "active",
+                  "value": "true"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"SCAN-19 (furado) - 200 e moduleStatus.SENSITIVE_FILES OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.moduleStatus && body.moduleStatus.SENSITIVE_FILES).to.eql(\"OK\");",
+                  "});",
+                  "",
+                  "pm.test(\"SCAN-19 (furado) - sensitiveFiles contém exatamente 1 item (/.env EXPOSED CRITICAL)\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.sensitiveFiles).to.be.an(\"array\").with.lengthOf(1);",
+                  "    const envItem = body.sensitiveFiles[0];",
+                  "    pm.expect(envItem.path).to.eql(\"/.env\");",
+                  "    pm.expect(envItem.exposure).to.eql(\"EXPOSED\");",
+                  "    pm.expect(envItem.severity).to.eql(\"CRITICAL\");",
+                  "});",
+                  "",
+                  "pm.test(\"SCAN-19 (furado) - score.issues contém SENSITIVE_FILE_EXPOSED CRITICAL\", function () {",
+                  "    const body = pm.response.json();",
+                  "    const issues = Array.isArray(body.score && body.score.issues) ? body.score.issues : [];",
+                  "    const issue = issues.find((item) => item && item.id === \"SENSITIVE_FILE_EXPOSED\");",
+                  "    pm.expect(issue, `Issues recebidos: ${JSON.stringify(issues)}`).to.exist;",
+                  "    pm.expect(issue.severity).to.eql(\"CRITICAL\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2. spa-mock (controle sem /.env exposto)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwtEnterprise}}"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "pt-BR"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/scan?url=http://spa-mock: 8080/&active=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "scan"
+              ],
+              "query": [
+                {
+                  "key": "url",
+                  "value": "http://spa-mock:8080/"
+                },
+                {
+                  "key": "active",
+                  "value": "true"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"SCAN-19 (spa) - 200 e moduleStatus.SENSITIVE_FILES OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.moduleStatus && body.moduleStatus.SENSITIVE_FILES).to.eql(\"OK\");",
+                  "});",
+                  "",
+                  "pm.test(\"SCAN-19 (spa) - sensitiveFiles é lista vazia\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.sensitiveFiles).to.eql([]);",
+                  "});",
+                  "",
+                  "pm.test(\"SCAN-19 (spa) - score.issues tem SSL_INVALID e não tem SENSITIVE_FILE_EXPOSED\", function () {",
+                  "    const body = pm.response.json();",
+                  "    const issues = Array.isArray(body.score && body.score.issues) ? body.score.issues : [];",
+                  "    const temSslInvalid = issues.some((item) => item && item.id === \"SSL_INVALID\");",
+                  "    const temSensitiveFile = issues.some((item) => item && item.id === \"SENSITIVE_FILE_EXPOSED\");",
+                  "    pm.expect(temSslInvalid, `Issues recebidos: ${JSON.stringify(issues)}`).to.be.true;",
+                  "    pm.expect(temSensitiveFile, `Issues recebidos: ${JSON.stringify(issues)}`).to.be.false;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
     }
   ],
   "event": [

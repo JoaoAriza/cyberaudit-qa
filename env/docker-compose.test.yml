@@ -84,9 +84,11 @@ services:
       # arquivo-lento-mock: raiz rápida, security.txt e robots.txt lentos (SCAN-17/BUG-23).
       # docs-lento-mock, docs-rapido-mock: /v3/api-docs exposto, lento e rápido (SCAN-18/BUG-25).
       # traversal-mock: o alvo limpo com path traversal em ?file= (SCORE-02/BUG-27).
+      # furado-mock: uma falha por módulo do scan; spa-mock: a mesma página em qualquer
+      # caminho, o controle (SCAN-19 a SCAN-25).
       # *.dns-mock.test: alvos do DNS falso (SCAN-06/BUG-09, SCAN-07/BUG-10) — ver o
       # serviço coredns abaixo. A allowlist é por nome exato, por isso a lista inteira.
-      SSRF_TEST_ALLOWLIST: juice-shop,wiremock,redirect-mock,php-banner-mock,sem-hsts-mock,cookies-mock,pesos-mock,textos-mock,eco-mock,eco-escapado-mock,limpo-mock,critico-mock,lento-mock,arquivo-lento-mock,docs-lento-mock,docs-rapido-mock,traversal-mock,dkim-hostinger.dns-mock.test,dkim-revogado.dns-mock.test,dkim-curinga.dns-mock.test,quarantine.dns-mock.test,quarantine-pct50.dns-mock.test,reject-pct25.dns-mock.test,spf-mais-all.dns-mock.test,dmarc-none.dns-mock.test
+      SSRF_TEST_ALLOWLIST: juice-shop,wiremock,redirect-mock,php-banner-mock,sem-hsts-mock,cookies-mock,pesos-mock,textos-mock,eco-mock,eco-escapado-mock,limpo-mock,critico-mock,lento-mock,arquivo-lento-mock,docs-lento-mock,docs-rapido-mock,traversal-mock,furado-mock,spa-mock,dkim-hostinger.dns-mock.test,dkim-revogado.dns-mock.test,dkim-curinga.dns-mock.test,quarantine.dns-mock.test,quarantine-pct50.dns-mock.test,reject-pct25.dns-mock.test,spf-mais-all.dns-mock.test,dmarc-none.dns-mock.test
       # DNS falso: o módulo de DNS (dnsjava) pergunta SPF/DMARC/MX/DKIM ao CoreDNS em
       # vez do DNS do Docker. dns.server é lido pelo dnsjava; o resto da JVM (HTTP,
       # SsrfGuard) segue no DNS do Docker. JAVA_TOOL_OPTIONS soma ao JAVA_OPTS da
@@ -228,6 +230,8 @@ services:
     # mesma documentação de API exposta, com 8 s de atraso num e sem atraso no outro.
     # "traversal-mock": o SCORE-02 (BUG-27) — stub traversal.json, o alvo limpo com path
     # traversal em ?file=. Sem o parâmetro ele é limpo, e serve de controle.
+    # "furado-mock": o SCAN-19 ao SCAN-25 — stub furado.json, uma falha por módulo do scan.
+    # "spa-mock": o controle dos sete — stub spa.json, 200 com a mesma página em tudo.
     # *.dns-mock.test: os alvos do DNS falso (SCAN-06, SCAN-07). O alias dá o A (o
     # HTTP do scan cai aqui, stub dns-mock.json); os registros de email vêm do coredns.
     networks:
@@ -248,6 +252,8 @@ services:
           - docs-lento-mock
           - docs-rapido-mock
           - traversal-mock
+          - furado-mock
+          - spa-mock
           - dkim-hostinger.dns-mock.test
           - dkim-revogado.dns-mock.test
           - dkim-curinga.dns-mock.test

@@ -25,7 +25,7 @@ Criado em 2026-12-18. Complementa o `HANDOFF.md` da raiz: as regras da §0, o ri
 | U | BUG-29 (P3): marca do relatório aceita conta individual | Claude | ✅ 2026-12-21, só Empresa |
 | V | BUG-36 (P1): dois PDFs ao mesmo tempo falham ou misturam dados | Claude | ✅ 2026-12-21 |
 | 1 | Casos dos bugs: SCAN-18 e SCORE-02 (Postman), API-01, PLAN-05 e REP-03 (RestAssured) | dono | ✅ 2026-12-22: SCAN-18 ✅ 2026-12-21 (ficha 35); SCORE-02 ✅ 2026-12-21 (ficha 36); API-01 ✅ 2026-12-22 (ficha 37); PLAN-05 ✅ 2026-12-22 (ficha 38); REP-03 ✅ 2026-12-22 (ficha 39) |
-| 2 | Postman, bloco A: módulos de segurança do scan | dono | 🔲 **próxima.** Começa pela infra, com o Claude: o alvo com as falhas no WireMock (seção 6) |
+| 2 | Postman, bloco A: módulos de segurança do scan | dono | 🔲 **em andamento:** alvos prontos (2026-12-22); SCAN-19 ✅ 2026-12-23 (ficha 40); próximo: SCAN-20 |
 | 3 | Postman, bloco B: módulos da conta | dono | 🔲 |
 | 4 | Playwright: decisões, scaffold, UI-05 (BUG-26) e os casos portados | os dois | 🔲 |
 | 5 | RestAssured: o que o Postman faz mal | dono | 🔲 |
@@ -199,7 +199,7 @@ qa-enterprise (22 s). Doze acusaram:
 | 2 | SCAN-20 | `PATH_TRAVERSAL` (ativo) | `GET /?file=` contendo `passwd`: `root:x:0:0:root:/root:/bin/bash` | `pathTraversal[]`: `parameter` `file`, `target` `/etc/passwd` |
 | 3 | SCAN-21 | `SSRF` (ativo) | `GET /?url=` contendo `169.254.169.254`: `local-ipv4`, `public-hostname`, `security-credentials/` | `ssrfFindings[]`: `parameter` `url`, `indicator` `AWS_METADATA` |
 | 4 | SCAN-22 | `CORS` (ativo) | `Access-Control-Allow-Origin: {{request.headers.Origin}}` e `Allow-Credentials: true` | `corsResult.reflectsOrigin` true; `CORS_REFLECTION_WITH_CREDENTIALS` |
-| 5 | SCAN-23 | `OPEN_REDIRECT` (ativo) | `GET /?redirect=` ou `next=`: 302 com `Location` igual ao parâmetro | `openRedirectFindings[].parameter`; `OPEN_REDIRECT` |
+| 5 | SCAN-23 | `OPEN_REDIRECT` (ativo) | `GET /?redirect=`: 302 com `Location` igual ao parâmetro | `openRedirectFindings[].parameter`; `OPEN_REDIRECT` |
 | 6 | SCAN-24 | `HOST_HEADER` (passivo) | Com `X-Forwarded-Host`: 302 para esse host | `hostHeaderFindings[]`: `injectedHeader`, `reflectionPoint` `LOCATION` |
 | 7 | SCAN-25 | `API_DOCS` e `HTTP_METHODS` (passivos) | `/v3/api-docs` com JSON OpenAPI; `PUT`, `DELETE` e `TRACE` em `/` com 200 `text/plain` | `apiDocsExposure[].path`; `dangerousHttpMethods[].method` |
 | opcional | — | `GRAPHQL`, `SOURCE_MAPS`, `DIRECTORY_LISTING` (passivos) e `WAF` (ativo) | `POST /graphql` com `__schema`; `/app.js.map` e `/actuator/env`; `/uploads/` com "Index of /"; `Server: cloudflare` | `graphQlIntrospection`, `sourceMapFindings`, `directoryListingFindings`, `wafDetectionResult.detected` |
@@ -213,8 +213,11 @@ não pode acusar. Para arquivo sensível e documentação de API, o controle mel
   posse verificada só passa na qa-enterprise, que é da equipe da plataforma no ambiente.
 - ✅ `docs-lento-mock` e `docs-rapido-mock`, os alvos do SCAN-18 (2026-12-18).
 - ✅ `traversal-mock`, o alvo do SCORE-02: só path traversal, em `?file=` (2026-12-20).
-- 🔲 Antes do bloco A, um host novo no WireMock com todas as falhas, com alias e `SSRF_TEST_ALLOWLIST` no
-  compose.
+- ✅ `furado-mock` e `spa-mock`, os alvos do bloco A inteiro (2026-12-22): stubs `furado.json` e `spa.json`, alias e
+  `SSRF_TEST_ALLOWLIST`. O `furado-mock` tem a falha dos sete casos, e os oito módulos acusaram a falha plantada.
+  O `spa-mock` é o controle: a mesma página com 200 em qualquer caminho, e nenhum dos oito acusou. Para o SCAN-20 e o
+  SCAN-21, a URL leva `?file=a&url=b`, nos dois alvos. Com o ambiente novo,
+  as suítes seguiram verdes: Postman com 14 requests e 37 asserções, RestAssured com 105 testes.
 - Armadilha já paga: o mapeamento do `limpo-mock` usa `"url": "/"` e não casa `/?file=a`. Nos novos, use
   `"urlPath": "/"`.
 

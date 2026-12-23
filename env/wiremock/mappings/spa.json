@@ -1,0 +1,56 @@
+{
+  "mappings": [
+    {
+      "priority": 9,
+      "request": {
+        "method": "GET",
+        "urlPathPattern": "/.*",
+        "headers": {
+          "Host": {
+            "matches": "spa-mock(:[0-9]+)?"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "text/html; charset=utf-8",
+          "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+          "Content-Security-Policy": "default-src 'self'; frame-ancestors 'none'",
+          "X-Frame-Options": "DENY",
+          "X-Content-Type-Options": "nosniff",
+          "Referrer-Policy": "strict-origin-when-cross-origin",
+          "Permissions-Policy": "camera=(), microphone=(), geolocation=()"
+        },
+        "body": "<!doctype html><html><head><title>spa-mock</title><meta name=\"csrf-token\" content=\"valor-de-teste\"></head><body><div id=\"root\"></div><script src=\"/assets/index.js\"></script></body></html>"
+      },
+      "metadata": {
+        "caso": "SCAN-19 a SCAN-25",
+        "nota": "Controle: responde 200 com a mesma pagina em qualquer caminho, como um site feito em React sem 404. E o falso positivo classico de /.env e /v3/api-docs. O csrf-token esta ali de proposito: sem a defesa contra HTML, a pagina passaria por um .env (tem \"=\" e a palavra token). Outro metodo cai no 404 padrao."
+      }
+    },
+    {
+      "priority": 5,
+      "request": {
+        "method": "GET",
+        "url": "/.well-known/security.txt",
+        "headers": {
+          "Host": {
+            "matches": "spa-mock(:[0-9]+)?"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "text/plain; charset=utf-8"
+        },
+        "body": "Contact: mailto:security@limpo-mock.test\nExpires: 2030-01-01T00:00:00.000Z\n"
+      },
+      "metadata": {
+        "caso": "SCAN-19 a SCAN-25",
+        "nota": "O mesmo security.txt do limpo-mock."
+      }
+    }
+  ]
+}

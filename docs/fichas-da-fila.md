@@ -141,6 +141,7 @@ ferramenta, três casos liberados pelo BUG-03 que nunca ganharam ficha, e o DOM-
 | 37 | API-01 | P2 | RestAssured · classe nova `ErroDoPedidoTest` | Entrou em 2026-12-21 (BUG-28). Quatro erros do pedido e dois controles, sem scan. |
 | 38 | PLAN-05 | P2 | RestAssured · classe nova `MarcaDoRelatorioTest` | Entrou em 2026-12-22 (BUG-29). Marca do relatório só para conta Empresa; a limpeza é parte do caso. |
 | 39 | REP-03 | P1 | RestAssured · na classe `RelatorioPdfTest` | Entrou em 2026-12-22 (BUG-36). Dois PDFs ao mesmo tempo, cinco vezes; a afirmação não pode ficar presa na thread. |
+| 40 | SCAN-19 | P1 | Postman · `collection.json` | Entrou em 2026-12-22 (bloco A). Arquivo sensível exposto no `furado-mock`; controle no `spa-mock`, que responde 200 com a mesma página em tudo. |
 
 ---
 
@@ -2454,6 +2455,80 @@ alterou uma resposta por vez: 24 erros, 24 vermelhos, incluindo um 500 em cada u
 **Para saber:** se a conexão cai uma vez, o cliente HTTP do RestAssured refaz o `GET` sozinho e o teste passa. Se cai
 sempre, os dois testes ficam vermelhos. A suíte inteira, numa cópia: 105 testes, 0 falhas
 (o PLAN-02 rodou à parte, num backend temporário, porque a cota do dia já estava gasta).
+
+---
+
+### 40. SCAN-19 (P1) · Postman · `collection.json` · acrescentado em 2026-12-22
+
+**O que prova e por quê.** Que o scan ativo acha um arquivo sensível exposto (`/.env`) e não acusa quem não tem. O
+módulo pede 30 caminhos conhecidos ao alvo. O engano clássico é o site que responde 200 com a mesma página em qualquer
+caminho, como muito site em React: sem defesa, cada página dessas viraria "arquivo exposto".
+
+**Preparar.** Nada no ambiente: os dois alvos já estão no WireMock. Na collection, uma pasta própria com dois requests.
+Nome sugerido: `SCAN-19 - Arquivo sensível exposto`.
+
+- `furado-mock`: tem uma falha para cada caso do bloco A. A deste é `GET /.env` com `APP_ENV` e `DB_PASSWORD` falsos.
+- `spa-mock`: 200 com a mesma página HTML em qualquer caminho, inclusive `/.env`.
+
+**Pedido.** Nos dois, `GET {{baseUrl}}/scan` com `url` e `active=true`, e os headers
+`Authorization: Bearer {{jwtEnterprise}}` e `Accept-Language: pt-BR`. O primeiro leva uns 20 s; o segundo, uns 3 s.
+
+**Request 1, `url=http://furado-mock:8080/`. Afirmar:**
+1. 200 e `moduleStatus.SENSITIVE_FILES` = `OK`.
+2. `sensitiveFiles` tem **um** item: `path` = `/.env`, `exposure` = `EXPOSED` e `severity` = `CRITICAL`.
+3. Em `score.issues`, **o mesmo item** tem `id` = `SENSITIVE_FILE_EXPOSED` e `severity` = `CRITICAL`.
+
+**Request 2, `url=http://spa-mock:8080/` (controle). Afirmar:**
+1. 200 e `moduleStatus.SENSITIVE_FILES` = `OK`. Prova que o módulo rodou.
+2. `sensitiveFiles` é uma lista vazia.
+3. Em `score.issues` há um item com `id` = `SSL_INVALID` (prova que a lista foi lida) e **nenhum** com `id` =
+   `SENSITIVE_FILE_EXPOSED`.
+
+**Armadilhas (medidas em 2026-12-22).**
+- **Sem `active=true`, o controle passa sem testar nada.** No scan passivo, `sensitiveFiles` também vem `[]`, e o
+  `SENSITIVE_FILES` nem aparece em `moduleStatus`. Só o passo 1 do request 2 percebe.
+- **No controle, não troque o que faltar por lista vazia.** `Array.isArray(x) ? x : []` esconde um campo com nome errado
+  e também o `null`, que é como o Backend diz "não verificado". Afirme direto sobre `body.sensitiveFiles`.
+- **Não procure `.env` no texto da resposta.** Outro módulo (`SOURCE_MAPS`) também acha esse arquivo e o cita. Com o
+  módulo do caso quebrado, o texto `.env` continuava lá.
+- **O token é o `{{jwtEnterprise}}`.** Com a qa-pro dá 403 `ACCOUNT_DOMAIN_NOT_VERIFIED`; sem token, 401.
+- **Não afirme a nota, o risco nem o total de achados no request 1.** O `furado-mock` tem as falhas dos outros casos
+  também: hoje a nota é 0, com 10 achados.
+- **Não afirme "não inclui `{ id }`".** Compara o item inteiro e passa com o achado na lista, como no SCORE-02.
+- **Cache.** Repetir em menos de 2 min devolve o resultado guardado, que é o mesmo.
+
+**Como rodar só a pasta** (em `api-postman/`):
+`npx newman run collection.json -e environment.local.json --folder "SCAN-19 - Arquivo sensível exposto"`
+
+**Ver o vermelho.** Sozinho, troque os alvos: com o `spa-mock` no request 1, caem os passos 2 e 3; com o `furado-mock`
+no request 2, também. Depois desfaça. Este caso não nasceu de um bug, então não há imagem "de antes". O Claude montou
+uma quebrada de propósito, a `env-backend-scan19red`: não pede `/.env` e perdeu a defesa contra página HTML.
+
+| Imagem | Alvo | `moduleStatus` | `sensitiveFiles` | Passos que acusam |
+|---|---|---|---|---|
+| `env-backend` (certa) | `furado-mock` | OK | `/.env`, CRITICAL | nenhum |
+| `env-backend` (certa) | `spa-mock` | OK | `[]` | nenhum |
+| `env-backend-scan19red` | `furado-mock` | OK | **`[]`** | request 1, passos 2 e 3 |
+| `env-backend-scan19red` | `spa-mock` | OK | **`/.env.local`, `/.env.production` e `/.env.backup`** | request 2, passos 2 e 3 |
+
+**Conferido em 2026-12-22** (18081 e a imagem quebrada numa porta à parte, qa-enterprise, pt-BR): a tabela acima.
+
+**Rodada 1 em 2026-12-23: falta pouco, dois acertos.**
+1. **O request 2 ficou fora da pasta**, solto na raiz da collection. O `--folder` só roda o que está dentro da pasta, então
+   o comando acima mostrava só o `furado-mock` (1 request, 3 asserções). Na collection inteira os dois rodam.
+2. **O passo 2 do request 1 não afirma que a lista tem um item só.** Com um `/.git/config` falso a mais em
+   `sensitiveFiles`, ou com o `/.env` repetido, o teste continuou verde.
+
+O resto está certo. Na imagem quebrada caíram os passos 2 e 3 dos dois requests, como na tabela. De 28 respostas
+alteradas, 26 deram vermelho no passo esperado (as 2 que faltam são do item 2) e os 3 controles ficaram verdes.
+Collection inteira: 16 requests, 43 asserções, 0 falhas. Detalhe: o `raw` das duas URLs tem um espaço em `mock: 8080`;
+o Newman ignora esse campo, mas convém tirar.
+
+**Escrito pelo dono, aprovado em 2026-12-23 na segunda rodada: ✅.** O request 2 entrou na pasta, e o comando acima mostra
+os dois (2 requests, 6 asserções, 0 falhas). O passo 2 do request 1 agora afirma a lista com um item só. As 28 respostas
+alteradas deram 28 vermelhos, cada uma no passo esperado, e os 3 controles ficaram verdes. Na `env-backend-scan19red`
+caíram os passos 2 e 3 dos dois requests. Collection inteira: 16 requests, 43 asserções, 0 falhas. O espaço no `raw`
+ficou; não muda o resultado.
 
 ---
 
