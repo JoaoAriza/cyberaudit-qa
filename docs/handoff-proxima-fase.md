@@ -25,7 +25,7 @@ Criado em 2026-12-18. Complementa o `HANDOFF.md` da raiz: as regras da §0, o ri
 | U | BUG-29 (P3): marca do relatório aceita conta individual | Claude | ✅ 2026-12-21, só Empresa |
 | V | BUG-36 (P1): dois PDFs ao mesmo tempo falham ou misturam dados | Claude | ✅ 2026-12-21 |
 | 1 | Casos dos bugs: SCAN-18 e SCORE-02 (Postman), API-01, PLAN-05 e REP-03 (RestAssured) | dono | ✅ 2026-12-22: SCAN-18 ✅ 2026-12-21 (ficha 35); SCORE-02 ✅ 2026-12-21 (ficha 36); API-01 ✅ 2026-12-22 (ficha 37); PLAN-05 ✅ 2026-12-22 (ficha 38); REP-03 ✅ 2026-12-22 (ficha 39) |
-| 2 | Postman, bloco A: módulos de segurança do scan | dono | 🔲 **em andamento:** alvos prontos (2026-12-22); SCAN-19 ✅ 2026-12-23 (ficha 40); próximo: SCAN-20 |
+| 2 | Postman, bloco A: módulos de segurança do scan | dono | 🔲 **em andamento:** alvos prontos (2026-12-22); SCAN-19 ✅ 2026-12-23 (ficha 40); SCAN-20 ✅ 2026-12-23 (ficha 41); próximo: SCAN-21 |
 | 3 | Postman, bloco B: módulos da conta | dono | 🔲 |
 | 4 | Playwright: decisões, scaffold, UI-05 (BUG-26) e os casos portados | os dois | 🔲 |
 | 5 | RestAssured: o que o Postman faz mal | dono | 🔲 |

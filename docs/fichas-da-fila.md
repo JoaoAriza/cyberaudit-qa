@@ -142,6 +142,7 @@ ferramenta, três casos liberados pelo BUG-03 que nunca ganharam ficha, e o DOM-
 | 38 | PLAN-05 | P2 | RestAssured · classe nova `MarcaDoRelatorioTest` | Entrou em 2026-12-22 (BUG-29). Marca do relatório só para conta Empresa; a limpeza é parte do caso. |
 | 39 | REP-03 | P1 | RestAssured · na classe `RelatorioPdfTest` | Entrou em 2026-12-22 (BUG-36). Dois PDFs ao mesmo tempo, cinco vezes; a afirmação não pode ficar presa na thread. |
 | 40 | SCAN-19 | P1 | Postman · `collection.json` | Entrou em 2026-12-22 (bloco A). Arquivo sensível exposto no `furado-mock`; controle no `spa-mock`, que responde 200 com a mesma página em tudo. |
+| 41 | SCAN-20 | P1 | Postman · `collection.json` | Entrou em 2026-12-23 (bloco A). Path traversal no `furado-mock`; controle no `spa-mock` com os mesmos parâmetros. O campo `url` prova que o parâmetro chegou. |
 
 ---
 
@@ -2529,6 +2530,80 @@ os dois (2 requests, 6 asserções, 0 falhas). O passo 2 do request 1 agora afir
 alteradas deram 28 vermelhos, cada uma no passo esperado, e os 3 controles ficaram verdes. Na `env-backend-scan19red`
 caíram os passos 2 e 3 dos dois requests. Collection inteira: 16 requests, 43 asserções, 0 falhas. O espaço no `raw`
 ficou; não muda o resultado.
+
+### 41. SCAN-20 (P1) · Postman · `collection.json` · acrescentado em 2026-12-23
+
+**O que prova e por quê.** Que o scan ativo acha um path traversal, que é um parâmetro da URL que deixa ler arquivo do
+servidor. O módulo troca o valor do parâmetro por caminhos como `../../../etc/passwd` e lê a resposta. Ele só pode acusar
+quando vem o **conteúdo** do arquivo. Responder 200 não basta: muito site responde 200 a qualquer coisa. O SCORE-02 já usa
+este achado para conferir o risco, mas o controle dele não tem parâmetro, e lá o módulo nem roda. Aqui roda nos dois.
+
+**Preparar.** Nada no ambiente. Na collection, uma pasta própria com os **dois** requests dentro dela. Nome sugerido:
+`SCAN-20 - Path traversal`.
+
+**Pedido.** Nos dois, `GET {{baseUrl}}/scan` com `url` e `active=true`, e os headers
+`Authorization: Bearer {{jwtEnterprise}}` e `Accept-Language: pt-BR`. A URL do alvo leva `?file=a&url=b`. **Dentro do
+parâmetro `url`, escreva esse `&` como `%26`:** `http://furado-mock:8080/?file=a%26url=b`. Cada scan leva de 5 a 20 s.
+
+**Request 1, `furado-mock` com `?file=a&url=b`. Afirmar:**
+1. 200, `moduleStatus.PATH_TRAVERSAL` = `OK` e o campo `url` da resposta = `http://furado-mock:8080/?file=a&url=b` (aqui
+   com `&` mesmo).
+2. `pathTraversal` tem **um** item: `parameter` = `file`, `target` = `/etc/passwd`, `severity` = `CRITICAL` e `evidence`
+   contém `root:x:0:0`.
+3. Em `score.issues`, **o mesmo item** tem `id` = `PATH_TRAVERSAL` e `severity` = `CRITICAL`.
+
+**Request 2, `spa-mock` com `?file=a&url=b` (controle). Afirmar:**
+1. 200, `moduleStatus.PATH_TRAVERSAL` = `OK` e o campo `url` da resposta = `http://spa-mock:8080/?file=a&url=b`.
+2. `pathTraversal` é uma lista vazia.
+3. Em `score.issues` há um item com `id` = `SSL_INVALID` (prova que a lista foi lida) e **nenhum** com `id` =
+   `PATH_TRAVERSAL`.
+
+**Armadilhas (medidas em 2026-12-23).**
+- **O controle pode dar `OK` sem testar nada.** O módulo só testa doze nomes de parâmetro (`file`, `page`, `path`…). Com
+  `?x=1` ele não manda nenhum pedido e responde `OK` com `[]`. Só o campo `url` percebe; por isso ele está no passo 1.
+- **O `&` solto se perde.** Escrito na URL sem `%26`, o `url=b` vira um segundo parâmetro do **nosso** pedido, e o scan
+  recebe `?file=a,b`. O achado continua lá, e os passos 2 e 3 passam. Só o campo `url` percebe.
+- **Sem `?file=`, o módulo sai `SKIPPED`**, com `[]`. **Sem `active=true`**, também vem `[]`, e o `PATH_TRAVERSAL` nem
+  aparece em `moduleStatus`. Nos dois, só o passo 1 percebe.
+- **No controle, não troque o que faltar por lista vazia.** `null` é como o Backend diz "não verificado".
+- **Não afirme o `payload`.** É a primeira tentativa que deu certo; a ordem da lista pode mudar sem ser defeito.
+- **Não afirme a nota, o risco nem o total de achados no request 1.** O `furado-mock` tem as falhas dos outros casos
+  também: hoje a nota é 0, com 12 achados.
+- **O token é o `{{jwtEnterprise}}`.** Com a qa-pro dá 403 `ACCOUNT_DOMAIN_NOT_VERIFIED`; sem token, 401.
+- **Cache.** Repetir em menos de 2 min devolve o resultado guardado, que é o mesmo.
+
+**Como rodar só a pasta** (em `api-postman/`):
+`npx newman run collection.json -e environment.local.json --folder "SCAN-20 - Path traversal"`
+Têm de aparecer 2 requests.
+
+**Ver o vermelho.** Sozinho: no request 2, troque `file=a` por `x=1`, e cai só o passo 1. Depois troque os alvos entre os
+dois requests, sem mexer nas asserções, e caem os três passos dos dois. Desfaça no fim. Este caso não nasceu de um bug: a
+`env-backend-scan20red` foi quebrada de propósito. Ela acusa qualquer página HTML e não reconhece o arquivo.
+
+| Imagem | Alvo | `moduleStatus` | `pathTraversal` | Passos que acusam |
+|---|---|---|---|---|
+| `env-backend` (certa) | `furado-mock` | OK | `file`, `/etc/passwd`, CRITICAL | nenhum |
+| `env-backend` (certa) | `spa-mock` | OK | `[]` | nenhum |
+| `env-backend-scan20red` | `furado-mock` | OK | **`[]`** | request 1, passos 2 e 3 |
+| `env-backend-scan20red` | `spa-mock` | OK | **`file`, `/etc/passwd`, CRITICAL** | request 2, passos 2 e 3 |
+
+**Conferido em 2026-12-23** (18081 e a imagem quebrada numa porta à parte, qa-enterprise, pt-BR): a tabela e as
+armadilhas acima. O Newman mandou o `%26` como está.
+
+**Rodada 1 em 2026-12-23: dois acertos no request 1.**
+1. **As asserções do request 1 não rodam.** Falta o `"listen": "test"` no `event` dele. Sem isso o Newman ignora o script,
+   sem avisar: a pasta mostra 2 requests, mas só 3 asserções, todas do `spa-mock`. Na imagem quebrada o request 1 não
+   acusou nada. O certo são 6 asserções.
+2. **O passo 2 do request 1 não afirma que a lista tem um item só.** Com um achado falso a mais, ou com o mesmo repetido,
+   continuou verde. É o mesmo ponto da rodada 1 do SCAN-19.
+
+O resto está certo. Numa cópia com o `listen` posto, na imagem quebrada caíram os passos 2 e 3 dos dois requests. De 30
+respostas alteradas, 28 deram vermelho no passo esperado (as 2 que faltam são do item 2) e os 3 controles ficaram verdes.
+
+**Escrito pelo dono, aprovado em 2026-12-23 na segunda rodada: ✅.** O `listen` entrou no request 1, e a pasta mostra 2
+requests e 6 asserções, 0 falhas. O passo 2 do request 1 agora afirma a lista com um item só. As 30 respostas alteradas
+deram 30 vermelhos, cada uma no passo esperado, e os 3 controles ficaram verdes. Na `env-backend-scan20red` caíram os
+passos 2 e 3 dos dois requests. Collection inteira: 18 requests, 49 asserções, 0 falhas, e nenhum request sem `listen`.
 
 ---
 

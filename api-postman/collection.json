@@ -783,6 +783,145 @@
           ]
         }
       ]
+    },
+    {
+      "name": "SCAN-20 - Path traversal",
+      "item": [
+        {
+          "name": "1. furado-mock (path traversal em file)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwtEnterprise}}"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "pt-BR"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/scan?url=http://furado-mock:8080/?file=a%26url=b&active=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "scan"
+              ],
+              "query": [
+                {
+                  "key": "url",
+                  "value": "http://furado-mock:8080/?file=a%26url=b"
+                },
+                {
+                  "key": "active",
+                  "value": "true"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"SCAN-20 (furado) - 200, PATH_TRAVERSAL OK e url preservada\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.moduleStatus && body.moduleStatus.PATH_TRAVERSAL).to.eql(\"OK\");",
+                  "    pm.expect(body.url).to.eql(\"http://furado-mock:8080/?file=a&url=b\");",
+                  "});",
+                  "",
+                  "pm.test(\"SCAN-20 (furado) - pathTraversal contém exatamente 1 item (file /etc/passwd CRITICAL com root:x:0:0)\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.pathTraversal).to.be.an(\"array\").with.lengthOf(1);",
+                  "    const item = body.pathTraversal[0];",
+                  "    pm.expect(item.parameter).to.eql(\"file\");",
+                  "    pm.expect(item.target).to.eql(\"/etc/passwd\");",
+                  "    pm.expect(item.severity).to.eql(\"CRITICAL\");",
+                  "    pm.expect(item.evidence).to.be.a(\"string\").and.to.include(\"root:x:0:0\");",
+                  "});",
+                  "",
+                  "pm.test(\"SCAN-20 (furado) - score.issues contém PATH_TRAVERSAL CRITICAL\", function () {",
+                  "    const body = pm.response.json();",
+                  "    const issues = Array.isArray(body.score && body.score.issues) ? body.score.issues : [];",
+                  "    const issue = issues.find((entry) => entry && entry.id === \"PATH_TRAVERSAL\");",
+                  "    pm.expect(issue, `Issues recebidos: ${JSON.stringify(issues)}`).to.exist;",
+                  "    pm.expect(issue.severity).to.eql(\"CRITICAL\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2. spa-mock (controle sem path traversal)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwtEnterprise}}"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "pt-BR"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/scan?url=http://spa-mock:8080/?file=a%26url=b&active=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "scan"
+              ],
+              "query": [
+                {
+                  "key": "url",
+                  "value": "http://spa-mock:8080/?file=a%26url=b"
+                },
+                {
+                  "key": "active",
+                  "value": "true"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"SCAN-20 (spa) - 200, PATH_TRAVERSAL OK e url preservada\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.moduleStatus && body.moduleStatus.PATH_TRAVERSAL).to.eql(\"OK\");",
+                  "    pm.expect(body.url).to.eql(\"http://spa-mock:8080/?file=a&url=b\");",
+                  "});",
+                  "",
+                  "pm.test(\"SCAN-20 (spa) - pathTraversal é lista vazia\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.pathTraversal).to.eql([]);",
+                  "});",
+                  "",
+                  "pm.test(\"SCAN-20 (spa) - score.issues tem SSL_INVALID e nenhum PATH_TRAVERSAL\", function () {",
+                  "    const body = pm.response.json();",
+                  "    const issues = Array.isArray(body.score && body.score.issues) ? body.score.issues : [];",
+                  "    const temSslInvalid = issues.some((entry) => entry && entry.id === \"SSL_INVALID\");",
+                  "    const temPathTraversal = issues.some((entry) => entry && entry.id === \"PATH_TRAVERSAL\");",
+                  "    pm.expect(temSslInvalid, `Issues recebidos: ${JSON.stringify(issues)}`).to.be.true;",
+                  "    pm.expect(temPathTraversal, `Issues recebidos: ${JSON.stringify(issues)}`).to.be.false;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
     }
   ],
   "event": [
