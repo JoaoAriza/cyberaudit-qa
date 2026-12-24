@@ -84,6 +84,7 @@ Backend). Confirme o que a API retorna antes de fixar nos testes de qualquer for
 | SCAN-18 | Motor | Módulo de segurança sem resposta a tempo: documentação de API exposta em `/v3/api-docs`, lenta no `docs-lento-mock` (8 s) e rápida no `docs-rapido-mock`, qa-pro, pt-BR | Lento: `moduleStatus.API_DOCS` ERROR, `apiDocsExposure` vazia e "Documentação de API" no aviso de resultado parcial. Rápido (controle): `API_DOCS` OK, um achado `/v3/api-docs` e o nome fora do aviso | Postman/Newman + WireMock | P2 | ✅ Postman (2026-12-21, pasta `SCAN-18 - Documentação de API sem resposta`, qa-pro, pt-BR). Os dois textos procurados na mesma nota, e o controle com "API docs expostos" antes da ausência. Vermelho conferido no Backend `643b112` (antes do fix): `API_DOCS` OK e o módulo fora do aviso. 17 respostas alteradas, 17 vermelhos. Aprovado na primeira rodada. BUG-25 corrigido no Backend (2026-12-18, `bugs/BUG-25-outras-sondas-sem-resposta-saem-ok.md`). Ficha 35 em `fichas-da-fila.md` |
 | SCAN-19 | Motor | Arquivo sensível exposto: `/.env` no `furado-mock`, scan ativo, qa-enterprise, pt-BR; controle com o `spa-mock`, que responde 200 com a mesma página HTML em qualquer caminho | `sensitiveFiles` com um item, `/.env` CRITICAL, e `SENSITIVE_FILE_EXPOSED` em `score.issues`. Controle: lista vazia com o módulo `OK` | Postman | P1 | ✅ Postman (2026-12-23, pasta `SCAN-19 - Arquivo sensível exposto`, qa-enterprise, pt-BR). Lista com um item só, e o controle afirmado direto em `sensitiveFiles`, com `SSL_INVALID` antes da ausência. Vermelho conferido numa imagem quebrada de propósito (`env-backend-scan19red`, sem `/.env` na lista e sem a defesa contra página HTML): passos 2 e 3 dos dois requests. 28 respostas alteradas, 28 vermelhos. Aprovado na segunda rodada (request 2 fora da pasta e lista sem tamanho afirmado). Alvos no WireMock (`furado.json`, `spa.json`). Ficha 40 em `fichas-da-fila.md` |
 | SCAN-20 | Motor | Path traversal em parâmetro da URL: `furado-mock` com `?file=a&url=b`, scan ativo, qa-enterprise, pt-BR; controle com o `spa-mock` e os mesmos parâmetros | `pathTraversal` com um item (`file`, `/etc/passwd`, CRITICAL, evidência com o conteúdo do arquivo) e `PATH_TRAVERSAL` em `score.issues`. Controle: lista vazia com o módulo `OK`. Nos dois, o campo `url` da resposta com os dois parâmetros | Postman | P1 | ✅ Postman (2026-12-23, pasta `SCAN-20 - Path traversal`, qa-enterprise, pt-BR). Lista com um item só, evidência com `root:x:0:0`, e o campo `url` afirmado nos dois requests: sem ele o controle passaria com um parâmetro que o módulo não testa. Vermelho conferido numa imagem quebrada de propósito (`env-backend-scan20red`, acusa página HTML e não reconhece o arquivo): passos 2 e 3 dos dois requests. 30 respostas alteradas, 30 vermelhos. Aprovado na segunda rodada (request 1 sem `listen`, então sem asserção rodando, e lista sem tamanho afirmado). Ficha 41 em `fichas-da-fila.md` |
+| SCAN-21 | Motor | SSRF em parâmetro da URL: `furado-mock` com `?file=a&url=b`, scan ativo, qa-enterprise, pt-BR; controle com o `spa-mock` e os mesmos parâmetros | `ssrfFindings` com um item (`url`, `AWS_METADATA`, CRITICAL, evidência com o conteúdo dos metadados) e `SSRF` em `score.issues`. Controle: lista vazia com o módulo `OK`. Nos dois, o campo `url` da resposta com os dois parâmetros | Postman | P1 | ✅ Postman (2026-12-24, pasta `SCAN-21 - SSRF`, qa-enterprise, pt-BR). Lista com um item só, evidência com `security-credentials`, e o campo `url` afirmado nos dois requests: sem ele o controle passaria com um parâmetro que o módulo não testa. Vermelho conferido numa imagem quebrada de propósito (`env-backend-scan21red`, acusa página HTML e não reconhece os metadados): passos 2 e 3 dos dois requests. 28 respostas alteradas, 28 vermelhos. Aprovado na segunda rodada (lista sem tamanho afirmado). Ficha 42 em `fichas-da-fila.md` |
 | SCORE-01 | Pontuação | Scan com achado crítico e o resto limpo | `riskLevel` não fica abaixo de HIGH com achado CRITICAL, mesmo com nota na faixa MEDIUM (piso de risco) | RestAssured | P0 | ✅ RestAssured (2026-12-16, `LaudoStubsTest`, qa-pro, pt-BR): no `critico-mock`, `JWT_CRITICAL` CRITICAL, nota ≥ 45 (hoje 50) e `score.riskLevel` HIGH; no `limpo-mock` (controle, 65), MEDIUM. Vermelho conferido em três cópias do Backend: sem o piso, com o piso para qualquer HIGH e com a nota abaixo de 45. Ficha 27 em `fichas-da-fila.md`. Escopo corrigido em 2026-11-26: o piso mexe no nível, não na nota |
 | SCORE-02 | Pontuação | Achado crítico de scan ativo (path traversal) entra na lista e sobe o risco: `traversal-mock` com e sem `?file=a`, `active=true`, qa-enterprise, pt-BR | Com `?file=a`: `PATH_TRAVERSAL` CRITICAL em `score.issues`, nota ≥ 45 e `score.riskLevel` HIGH. Sem (controle): lista sem `PATH_TRAVERSAL` e MEDIUM | Postman/Newman + WireMock | P1 | ✅ Postman (2026-12-21, pasta `SCORE-02 - Achado crítico sobe o risco`, qa-enterprise, pt-BR). O achado é procurado na lista pelo `id`, item por item, e o controle confere o `SSL_INVALID` antes da ausência. Vermelho conferido no Backend `69ab96f` (antes do fix): a falha achada, fora da lista, nota 49 e MEDIUM. 26 respostas alteradas, 26 vermelhos. Aprovado na primeira rodada. BUG-27 corrigido no Backend (2026-12-20, `bugs/BUG-27-achado-critico-fora-da-lista-de-achados.md`). Ficha 36 em `fichas-da-fila.md` |
 
@@ -883,3 +884,36 @@ Achados laterais registrados e não corrigidos:
 Dois downloads do laudo no mesmo instante davam erro 500 ou, mais raro, um PDF com dado de outro cliente. Agora sai um
 por vez (`bugs/BUG-36-pdfs-simultaneos-falham-ou-se-misturam.md`). Regressão no Backend. O caso de QA sugerido é o
 REP-03, em RestAssured, e entra na tabela quando for passado ao dono.
+
+## 2026-12-23 — BUG-38 corrigido (página que repete o endereço virava SSRF crítico); BUG-39 aberto
+
+Achado ao medir o SCAN-21: um site que só repetia a URL na página, como no `canonical`, saía no laudo com SSRF
+CRITICAL. Agora o scan desconta o endereço que ele mesmo enviou (`bugs/BUG-38-pagina-que-repete-o-endereco-vira-ssrf.md`).
+Regressão no Backend. O caso de QA sugerido é o SCAN-26, em Postman, e entra na tabela quando for passado ao dono.
+
+Achado lateral: BUG-39 (P2), corrigido no dia seguinte.
+
+## 2026-12-24 — BUG-39 corrigido (endereço devolvido no redirecionamento virava SSRF crítico); BUG-40 e BUG-41 abertos
+
+O mesmo engano do BUG-38, no header `Location`. Agora só conta um endereço interno que o scan não mandou, e o módulo de
+open redirect testa também a página pedida (`bugs/BUG-39-endereco-devolvido-no-location-vira-ssrf.md`). Regressão no
+Backend. O caso de QA sugerido é o SCAN-27, em Postman, e entra na tabela quando for passado ao dono.
+
+Achados laterais registrados e não corrigidos:
+- BUG-40 (P1), corrigido no mesmo dia (seção abaixo).
+- BUG-41 (P2, `bugs/BUG-41-site-que-sempre-redireciona-para-interno-vira-ssrf.md`).
+
+## 2026-12-24 — BUG-40 corrigido (redirecionamento dispensava a prova de posse); BUG-42 aberto
+
+A posse era conferida só no domínio pedido, e o scan ativo rodava no de chegada. Agora o de chegada também precisa da
+prova, com `site.com` e `www.site.com` valendo como o mesmo (`bugs/BUG-40-redirecionamento-dispensa-a-prova-de-posse.md`).
+Regressão no Backend. Sem caso de QA por enquanto: falta no ambiente um alvo com HTTPS válido.
+
+Achado lateral registrado e não corrigido:
+- BUG-42 (P1), corrigido no mesmo dia (seção abaixo).
+
+## 2026-12-24 — BUG-42 corrigido (arquivo de posse valia para qualquer conta)
+
+O código do arquivo de posse dependia só do domínio, então o arquivo de um cliente servia para qualquer conta. Agora
+depende também da conta (`bugs/BUG-42-arquivo-de-posse-vale-para-qualquer-conta.md`). O arquivo antigo só vale em domínio
+que a conta já tinha verificado. Regressão no Backend. Sem caso de QA por enquanto, pelo mesmo motivo do BUG-40.

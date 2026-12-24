@@ -1546,6 +1546,81 @@ posição dele na fila também é decisão do dono.
   antigo. No vermelho (imagem `env-backend-bcc4d36`), quase todo par tem um 500, mas não todos: por isso cinco vezes.
   A mistura de dados é rara demais para um caso de API; quem a cobre é o `PdfSimultaneoTest`.
 
+### Etapa W — BUG-38 ✅ corrigido (página que repete o endereço virava SSRF crítico) — 2026-12-23
+- **Causa:** o scan põe um endereço interno no parâmetro e procura na resposta um texto que prove o SSRF. Um dos textos
+  estava no próprio endereço enviado, então bastava a página repetir a URL.
+- **Fix (só Backend):** o `SsrfService` tira da resposta o endereço que enviou antes de procurar. O caminho sozinho
+  continua valendo, por causa da página de recusa do GCP.
+- **Regressão:** `SsrfEnderecoRepetidoTest`; no código antigo, 13 vermelhos de 16. Suíte 1108 → 1124. O "antes" está em
+  `env-backend-d7f4468`, e a corrigida em `env-backend-bug38`. O contêiner da 18081 **ainda não foi trocado**: o dono
+  estava escrevendo o SCAN-21.
+- **Ao vivo:** tabela no `docs/bugs/BUG-38`. Suítes do dono: Postman 18 requests e 49 asserções, sem falha; RestAssured
+  105 / 0 / 0.
+- **Lateral:** BUG-39 (P2, pede decisão): o endereço devolvido no `Location` também vira SSRF.
+- **Contrato sugerido do SCAN-26 (Postman), scan ativo com a qa-enterprise.** Falta montar o alvo, uma página que repete
+  a URL no `canonical`:
+
+  | Passo | Resposta |
+  |---|---|
+  | 200, `moduleStatus.SSRF` e o campo `url` | `OK`, com `?url=b` |
+  | `ssrfFindings` | lista vazia |
+  | `score.issues` | tem `SSL_INVALID` e nenhum `SSRF` |
+
+  O par é o SCAN-21, que prova que o módulo continua achando. No vermelho (`env-backend-d7f4468`), `GCP_METADATA`.
+
+### Etapa X — BUG-39 ✅ corrigido (endereço devolvido no redirecionamento virava SSRF crítico) — 2026-12-24
+- **Causa:** o par do BUG-38, no header `Location`. Um site que manda o visitante para a URL recebida, ou a guarda no
+  `next` do login, saía com SSRF CRITICAL.
+- **Fix (só Backend), nas duas partes aprovadas pelo dono:** o `SsrfService` só conta um endereço interno que o scan não
+  mandou; o `OpenRedirectService` testa também a página pedida, com os parâmetros da URL. Antes ele só testava a raiz.
+- **O que não estava no plano:** o scan entrega aos módulos o endereço de chegada, e a página com open redirect é a que
+  redireciona. Por isso o módulo recebe agora os dois endereços, o pedido e o de chegada.
+- **Regressão:** 24 testes em três classes; no código antigo, 17 vermelhos. Suíte 1124 → 1148. O "antes" está em
+  `env-backend-9fe0033`, e a corrigida em `env-backend-bug39`. A 18081 continua sem trocar, como na Etapa W.
+- **Ao vivo:** tabela no `docs/bugs/BUG-39`. Suítes do dono: Postman 20 requests e 55 asserções, sem falha; RestAssured
+  105 / 0 / 0.
+- **Laterais:** **BUG-40 (P1, corrigido na Etapa Y)**: um redirecionamento dispensa a prova de posse no scan ativo. BUG-41 (P2):
+  site que sempre redireciona para um endereço interno vira SSRF.
+- **Contrato sugerido do SCAN-27 (Postman), scan ativo com a qa-enterprise.** Falta montar o alvo, um `/ir?url=` que
+  redireciona para o valor recebido e responde 200 a `?url=b`:
+
+  | Passo | Resposta |
+  |---|---|
+  | 200, `moduleStatus.SSRF`, `moduleStatus.OPEN_REDIRECT` e o campo `url` | `OK`, `OK`, com `/ir?url=b` |
+  | `openRedirectFindings` | um item, `parameter` `url`, `testedUrl` com `/ir?url=` |
+  | `ssrfFindings` | lista vazia |
+  | `score.issues` | `OPEN_REDIRECT` HIGH e nenhum `SSRF` |
+
+  No vermelho (`env-backend-9fe0033`), `INTERNAL_REDIRECT` e nenhum open redirect.
+
+### Etapa Y — BUG-40 ✅ corrigido (redirecionamento dispensava a prova de posse) — 2026-12-24
+- **Causa:** a posse era conferida no domínio pedido, e o scan ativo rodava no de chegada. Quem provava um domínio e o
+  redirecionava atacava o site de outra pessoa pela plataforma.
+- **Fix (só Backend):** o host de chegada também precisa da posse. Decisão do dono: só `site.com` e `www.site.com` valem
+  como o mesmo domínio; subdomínio não.
+- **Mesma causa, mesmo fix:** XSS, erro de banco, WAF e CORS seguiam o redirecionamento sozinhos e agora param na borda
+  do site; a trava do Render é conferida também na chegada; o 403 `OWNERSHIP_REQUIRED` traz `host`.
+- **Regressão:** 28 testes em duas classes; no código antigo, 14 vermelhos. Suíte 1148 → 1176. O "antes" está em
+  `env-backend-3b84c31`, e a corrigida em `env-backend-bug40`. A 18081 continua sem trocar, como na Etapa W.
+- **Ao vivo:** tabela no `docs/bugs/BUG-40`. Suítes do dono: Postman 20 requests e 55 asserções, sem falha; RestAssured
+  105 / 0 / 0.
+- **Sem caso de QA por enquanto:** o ambiente não tem alvo com HTTPS válido, e a qa-enterprise é da equipe e pula a
+  trava. Montei os dois só para a medição. Para sonda nova no scan ativo: usar `ScannerHttp.sendFollowingSameSite`.
+- **Lateral:** **BUG-42 (P1, corrigido na Etapa Z)**: o arquivo de posse de um cliente vale para qualquer conta.
+
+### Etapa Z — BUG-42 ✅ corrigido (arquivo de posse valia para qualquer conta) — 2026-12-24
+- **Causa:** o código do `/.well-known/cyberaudit.txt` dependia só do domínio. Com o arquivo de um cliente no ar, outra
+  conta paga verificava o mesmo domínio e o atacava.
+- **Fix (só Backend):** o código usa a conta e o domínio, em toda conferência. Decisão do dono: o arquivo antigo só vale
+  em domínio que a conta já tinha verificado; a coluna `domains.account_bound_token` marca quem já provou com o novo.
+- **Regressão:** 11 testes; com o comportamento antigo, 8 vermelhos. Suíte 1176 → 1187. O "antes" está em
+  `env-backend-1b5b531`, e a corrigida em `env-backend-bug42`. A 18081 continua sem trocar, como na Etapa W.
+- **Ao vivo:** tabela no `docs/bugs/BUG-42`. Suítes do dono: Postman 20 requests e 55 asserções, sem falha; RestAssured
+  105 / 0 / 0.
+- **Depois do deploy:** rodar no banco de produção a consulta da ficha, que mostra domínio verificado em mais de uma
+  conta. Só depois subir este repositório, que é público e descreve o erro.
+- **Sem caso de QA por enquanto:** precisa de alvo com HTTPS válido, como o BUG-40.
+
 ---
 
 ## 13. Retomar aqui (2026-11-24)

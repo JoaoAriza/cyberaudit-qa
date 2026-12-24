@@ -143,6 +143,7 @@ ferramenta, três casos liberados pelo BUG-03 que nunca ganharam ficha, e o DOM-
 | 39 | REP-03 | P1 | RestAssured · na classe `RelatorioPdfTest` | Entrou em 2026-12-22 (BUG-36). Dois PDFs ao mesmo tempo, cinco vezes; a afirmação não pode ficar presa na thread. |
 | 40 | SCAN-19 | P1 | Postman · `collection.json` | Entrou em 2026-12-22 (bloco A). Arquivo sensível exposto no `furado-mock`; controle no `spa-mock`, que responde 200 com a mesma página em tudo. |
 | 41 | SCAN-20 | P1 | Postman · `collection.json` | Entrou em 2026-12-23 (bloco A). Path traversal no `furado-mock`; controle no `spa-mock` com os mesmos parâmetros. O campo `url` prova que o parâmetro chegou. |
+| 42 | SCAN-21 | P1 | Postman · `collection.json` | Entrou em 2026-12-23 (bloco A). SSRF no `furado-mock`, com a mesma URL do SCAN-20; controle no `spa-mock`. Achou o BUG-38 (página que repete o endereço). |
 
 ---
 
@@ -2604,6 +2605,75 @@ respostas alteradas, 28 deram vermelho no passo esperado (as 2 que faltam são d
 requests e 6 asserções, 0 falhas. O passo 2 do request 1 agora afirma a lista com um item só. As 30 respostas alteradas
 deram 30 vermelhos, cada uma no passo esperado, e os 3 controles ficaram verdes. Na `env-backend-scan20red` caíram os
 passos 2 e 3 dos dois requests. Collection inteira: 18 requests, 49 asserções, 0 falhas, e nenhum request sem `listen`.
+
+### 42. SCAN-21 (P1) · Postman · `collection.json` · acrescentado em 2026-12-23
+
+**O que prova e por quê.** Que o scan ativo acha um SSRF, que é um parâmetro que faz o **servidor** buscar o endereço que o
+visitante mandar. O perigo é ele buscar um endereço interno. O exemplo clássico é o `169.254.169.254`, que na nuvem da AWS
+entrega as credenciais da máquina. O módulo põe esse endereço no parâmetro e só pode acusar quando a resposta traz o
+**conteúdo** dos metadados.
+
+**Preparar.** Nada no ambiente. Na collection, uma pasta própria com os **dois** requests dentro dela. Nome sugerido:
+`SCAN-21 - SSRF`.
+
+**Pedido.** Igual ao do SCAN-20. Nos dois, `GET {{baseUrl}}/scan` com `url` e `active=true`, e os headers
+`Authorization: Bearer {{jwtEnterprise}}` e `Accept-Language: pt-BR`. Na URL do alvo, o `&` vai como `%26`:
+`http://furado-mock:8080/?file=a%26url=b`. Aqui o parâmetro que interessa é o `url=b`. Cada scan leva de 4 a 20 s.
+
+**Request 1, `furado-mock` com `?file=a&url=b`. Afirmar:**
+1. 200, `moduleStatus.SSRF` = `OK` e o campo `url` da resposta = `http://furado-mock:8080/?file=a&url=b`.
+2. `ssrfFindings` tem **um** item: `parameter` = `url`, `indicator` = `AWS_METADATA`, `severity` = `CRITICAL` e `evidence`
+   contém `security-credentials`.
+3. Em `score.issues`, **o mesmo item** tem `id` = `SSRF` e `severity` = `CRITICAL`.
+
+**Request 2, `spa-mock` com `?file=a&url=b` (controle). Afirmar:**
+1. 200, `moduleStatus.SSRF` = `OK` e o campo `url` da resposta = `http://spa-mock:8080/?file=a&url=b`.
+2. `ssrfFindings` é uma lista vazia.
+3. Em `score.issues` há um item com `id` = `SSL_INVALID` (prova que a lista foi lida) e **nenhum** com `id` = `SSRF`.
+
+**Armadilhas (medidas em 2026-12-23).**
+- **O nome do campo muda.** O módulo e o achado se chamam `SSRF`, mas a lista é `ssrfFindings`.
+- **O `&` solto tira o parâmetro do teste.** Sem o `%26`, o scan recebe `?file=a,b`, sem `url=`. O request 1 cai inteiro. O
+  controle **passa** nos passos 2 e 3 sem ter testado nada; só o campo `url` percebe.
+- **O controle pode dar `OK` sem testar nada.** Com um parâmetro que o módulo não conhece, como `?x=1`, ele responde `OK`
+  com `[]`. De novo, só o campo `url` percebe.
+- **Sem parâmetro nenhum, o módulo sai `SKIPPED`**, com `[]`. **Sem `active=true`**, também vem `[]`, e o `SSRF` nem
+  aparece em `moduleStatus`. Nos dois, só o passo 1 percebe.
+- **No controle, não troque o que faltar por lista vazia.** `null` é como o Backend diz "não verificado".
+- **Não afirme o `payload`**, a nota, o risco nem o total de achados do request 1. Hoje a nota é 0, com 12 achados.
+- **Cache.** Repetir em menos de 2 min devolve o resultado guardado, que é o mesmo. O SCAN-20 usa a mesma URL: rodando os
+  dois juntos, o SCAN-21 responde na hora.
+
+**Como rodar só a pasta** (em `api-postman/`):
+`npx newman run collection.json -e environment.local.json --folder "SCAN-21 - SSRF"`
+Têm de aparecer 2 requests e 6 asserções (se você fizer um `pm.test` por passo).
+
+**Ver o vermelho.** Sozinho: no request 2, troque `url=b` por `x=1`, e cai só o passo 1. Depois troque os alvos entre os
+dois requests, sem mexer nas asserções, e caem os três passos dos dois. Desfaça no fim. Este caso não nasceu de um bug: a
+`env-backend-scan21red` foi quebrada de propósito. Ela acusa qualquer página HTML e não reconhece os metadados.
+
+| Imagem | Alvo | `moduleStatus` | `ssrfFindings` | Passos que acusam |
+|---|---|---|---|---|
+| `env-backend` (certa) | `furado-mock` | OK | `url`, `AWS_METADATA`, CRITICAL | nenhum |
+| `env-backend` (certa) | `spa-mock` | OK | `[]` | nenhum |
+| `env-backend-scan21red` | `furado-mock` | OK | **`[]`** | request 1, passos 2 e 3 |
+| `env-backend-scan21red` | `spa-mock` | OK | **`url`, `AWS_METADATA`, CRITICAL** | request 2, passos 2 e 3 |
+
+**O que este caso não cobre.** O `spa-mock` devolve sempre a mesma página, sem repetir o parâmetro. Uma página que repete o
+endereço era acusada à toa: é o BUG-38, achado ao medir este caso e corrigido em 2026-12-23. O caso dele seria o SCAN-26.
+
+**Conferido em 2026-12-23** (18081 e a imagem quebrada numa porta à parte, qa-enterprise, pt-BR): a tabela e as
+armadilhas acima.
+
+**Rodada 1 em 2026-12-24: um acerto no request 1.** O passo 2 não afirmava que a lista tem **um** item só: o `find` parava
+no primeiro certo. Com um achado a mais no `file`, ou com o mesmo repetido, continuou verde. É o mesmo ponto da rodada 1
+do SCAN-19 e do SCAN-20. O resto estava certo: 26 de 28 respostas alteradas deram vermelho no passo esperado.
+
+**Escrito pelo dono, aprovado em 2026-12-24 na segunda rodada: ✅.** O passo 2 agora afirma a lista com um item só. A pasta
+mostra 2 requests e 6 asserções, 0 falhas, na 18081 e na versão atual do Backend (`env-backend-5b30546`). As 28 respostas
+alteradas deram 28 vermelhos, cada uma só no passo esperado. Na `env-backend-scan21red` caíram os passos 2 e 3 dos dois
+requests. Com `x=1` no controle caiu só o passo 1, e com os alvos trocados caíram os seis. Collection inteira na versão
+atual: 20 requests, 55 asserções, 0 falhas.
 
 ---
 

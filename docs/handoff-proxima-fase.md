@@ -24,8 +24,12 @@ Criado em 2026-12-18. Complementa o `HANDOFF.md` da raiz: as regras da §0, o ri
 | T | BUG-28 (P2): erro não tratado responde 401 | Claude | ✅ 2026-12-21 |
 | U | BUG-29 (P3): marca do relatório aceita conta individual | Claude | ✅ 2026-12-21, só Empresa |
 | V | BUG-36 (P1): dois PDFs ao mesmo tempo falham ou misturam dados | Claude | ✅ 2026-12-21 |
+| W | BUG-38 (P2): página que repete o endereço vira SSRF crítico | Claude | ✅ 2026-12-23 |
+| X | BUG-39 (P2): endereço devolvido no redirecionamento vira SSRF crítico | Claude | ✅ 2026-12-24 |
+| Y | BUG-40 (P1): redirecionamento dispensa a prova de posse no scan ativo | Claude | ✅ 2026-12-24 |
+| Z | BUG-42 (P1): arquivo de posse de um cliente vale para qualquer conta | Claude | ✅ 2026-12-24 |
 | 1 | Casos dos bugs: SCAN-18 e SCORE-02 (Postman), API-01, PLAN-05 e REP-03 (RestAssured) | dono | ✅ 2026-12-22: SCAN-18 ✅ 2026-12-21 (ficha 35); SCORE-02 ✅ 2026-12-21 (ficha 36); API-01 ✅ 2026-12-22 (ficha 37); PLAN-05 ✅ 2026-12-22 (ficha 38); REP-03 ✅ 2026-12-22 (ficha 39) |
-| 2 | Postman, bloco A: módulos de segurança do scan | dono | 🔲 **em andamento:** alvos prontos (2026-12-22); SCAN-19 ✅ 2026-12-23 (ficha 40); SCAN-20 ✅ 2026-12-23 (ficha 41); próximo: SCAN-21 |
+| 2 | Postman, bloco A: módulos de segurança do scan | dono | 🔲 **em andamento:** alvos prontos (2026-12-22); SCAN-19 ✅ 2026-12-23 (ficha 40); SCAN-20 ✅ 2026-12-23 (ficha 41); SCAN-21 ✅ 2026-12-24 (ficha 42); próximo: SCAN-22 |
 | 3 | Postman, bloco B: módulos da conta | dono | 🔲 |
 | 4 | Playwright: decisões, scaffold, UI-05 (BUG-26) e os casos portados | os dois | 🔲 |
 | 5 | RestAssured: o que o Postman faz mal | dono | 🔲 |
@@ -38,7 +42,10 @@ nunca são enviadas) continuam abertos, sem data. Também sem data, achados no f
 subdomain takeover não pesa na nota, pede decisão do dono) e BUG-32 (P3, alerta de piora repetido).
 Achados no fix do BUG-28: BUG-33 (P2, auditoria com uma data só dá erro), BUG-34 (P3, recarregar com o
 servidor fora do ar apaga a sessão) e BUG-35 (P3, agendamento sem domínio é aceito). Achados no fix do BUG-29:
-BUG-36 (P1, corrigido na Etapa V) e BUG-37 (P3, nome da marca com 101 a 120 letras dá 500).
+BUG-36 (P1, corrigido na Etapa V) e BUG-37 (P3, nome da marca com 101 a 120 letras dá 500). Achado ao medir o SCAN-21:
+BUG-38 (P2, corrigido na Etapa W). Achado no fix dele: BUG-39 (P2, o mesmo engano no
+`Location`, corrigido na Etapa X). Achados no fix do BUG-39: BUG-40 (P1, corrigido na Etapa Y) e BUG-41 (P2, site que
+sempre redireciona para um endereço interno vira SSRF). Achado no fix do BUG-40: BUG-42 (P1, corrigido na Etapa Z).
 
 ## 3. Ponto de partida (conferido em 2026-12-18)
 
@@ -57,6 +64,10 @@ BUG-36 (P1, corrigido na Etapa V) e BUG-37 (P3, nome da marca com 101 a 120 letr
 - **Depois da Etapa T:** Backend com suíte 1093. O "antes" da Etapa T é a imagem `env-backend-7afef37`.
 - **Depois da Etapa U:** Backend com suíte 1107. O "antes" da Etapa U é a imagem `env-backend-145cf81`.
 - **Depois da Etapa V:** Backend com suíte 1108. O "antes" da Etapa V é a imagem `env-backend-bcc4d36`.
+- **Depois da Etapa W:** Backend com suíte 1124. O "antes" da Etapa W é a imagem `env-backend-d7f4468`.
+- **Depois da Etapa X:** Backend com suíte 1148. O "antes" da Etapa X é a imagem `env-backend-9fe0033`.
+- **Depois da Etapa Y:** Backend com suíte 1176. O "antes" da Etapa Y é a imagem `env-backend-3b84c31`.
+- **Depois da Etapa Z:** Backend com suíte 1187. O "antes" da Etapa Z é a imagem `env-backend-1b5b531`.
 - **Tela nova, aba velha:** o nginx de teste não manda `Cache-Control`, e o navegador pode ficar com o
   pacote antigo depois do `up frontend`. Recarregue sem cache antes de concluir que o fix não funcionou.
 - A máquina tem pouca memória livre (2 a 3 GB): no máximo dois Mavens ao mesmo tempo.
