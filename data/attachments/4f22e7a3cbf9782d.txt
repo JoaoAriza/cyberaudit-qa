@@ -1,0 +1,1 @@
+{"error":"ACCOUNT_DOMAIN_NOT_VERIFIED","host":"juice-shop:3000","timestamp":"2026-12-26T14:14:29.615591046","message":"Scan ativo só é permitido em domínios verificados na sua conta. Cadastre e verifique \"juice-shop:3000\" para continuar."}

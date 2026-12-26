@@ -1,0 +1,22 @@
+pm.test("SCAN-22 (juice-shop) - 200, CORS OK e corsResult com wildcard *", function () {
+    pm.response.to.have.status(200);
+    const body = pm.response.json();
+    pm.expect(body.moduleStatus && body.moduleStatus.CORS).to.eql("OK");
+    pm.expect(body.corsResult).to.be.an("object");
+    pm.expect(body.corsResult.tested).to.eql(true)
+    pm.expect(body.corsResult.credentialsAllowed).to.eql(false);
+    pm.expect(body.corsResult.reflectsOrigin).to.eql(false);
+    pm.expect(body.corsResult.nullOriginAccepted).to.eql(false);
+    pm.expect(body.corsResult.wildcardOrigin).to.eql(true);
+    pm.expect(body.corsResult.allowOriginValue).to.eql("*");
+});
+
+pm.test("SCAN-22 (juice-shop) - nenhum issue CORS_ e SSL_INVALID presente", function () {
+    const body = pm.response.json();
+    const issues = body.score && body.score.issues;
+    pm.expect(issues, "score.issues ausente ou inválido").to.be.an("array");
+    const corsIssues = issues.filter((item) => item && typeof item.id === "string" && item.id.startsWith("CORS_"));
+    pm.expect(corsIssues, `Issues CORS_ recebidos: ${JSON.stringify(corsIssues)}`).to.have.lengthOf(0);
+    const temSslInvalid = issues.some((item) => item && item.id === "SSL_INVALID");
+    pm.expect(temSslInvalid, `Issues recebidos: ${JSON.stringify(issues)}`).to.be.true;
+});
