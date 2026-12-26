@@ -1552,8 +1552,8 @@ posição dele na fila também é decisão do dono.
 - **Fix (só Backend):** o `SsrfService` tira da resposta o endereço que enviou antes de procurar. O caminho sozinho
   continua valendo, por causa da página de recusa do GCP.
 - **Regressão:** `SsrfEnderecoRepetidoTest`; no código antigo, 13 vermelhos de 16. Suíte 1108 → 1124. O "antes" está em
-  `env-backend-d7f4468`, e a corrigida em `env-backend-bug38`. O contêiner da 18081 **ainda não foi trocado**: o dono
-  estava escrevendo o SCAN-21.
+  `env-backend-d7f4468`, e a corrigida em `env-backend-bug38`. A 18081 só foi trocada em
+  2026-12-24, depois do SCAN-21, já com as Etapas W a Z (`env-backend-5b30546`).
 - **Ao vivo:** tabela no `docs/bugs/BUG-38`. Suítes do dono: Postman 18 requests e 49 asserções, sem falha; RestAssured
   105 / 0 / 0.
 - **Lateral:** BUG-39 (P2, pede decisão): o endereço devolvido no `Location` também vira SSRF.
@@ -1576,7 +1576,7 @@ posição dele na fila também é decisão do dono.
 - **O que não estava no plano:** o scan entrega aos módulos o endereço de chegada, e a página com open redirect é a que
   redireciona. Por isso o módulo recebe agora os dois endereços, o pedido e o de chegada.
 - **Regressão:** 24 testes em três classes; no código antigo, 17 vermelhos. Suíte 1124 → 1148. O "antes" está em
-  `env-backend-9fe0033`, e a corrigida em `env-backend-bug39`. A 18081 continua sem trocar, como na Etapa W.
+  `env-backend-9fe0033`, e a corrigida em `env-backend-bug39`.
 - **Ao vivo:** tabela no `docs/bugs/BUG-39`. Suítes do dono: Postman 20 requests e 55 asserções, sem falha; RestAssured
   105 / 0 / 0.
 - **Laterais:** **BUG-40 (P1, corrigido na Etapa Y)**: um redirecionamento dispensa a prova de posse no scan ativo. BUG-41 (P2):
@@ -1601,7 +1601,7 @@ posição dele na fila também é decisão do dono.
 - **Mesma causa, mesmo fix:** XSS, erro de banco, WAF e CORS seguiam o redirecionamento sozinhos e agora param na borda
   do site; a trava do Render é conferida também na chegada; o 403 `OWNERSHIP_REQUIRED` traz `host`.
 - **Regressão:** 28 testes em duas classes; no código antigo, 14 vermelhos. Suíte 1148 → 1176. O "antes" está em
-  `env-backend-3b84c31`, e a corrigida em `env-backend-bug40`. A 18081 continua sem trocar, como na Etapa W.
+  `env-backend-3b84c31`, e a corrigida em `env-backend-bug40`.
 - **Ao vivo:** tabela no `docs/bugs/BUG-40`. Suítes do dono: Postman 20 requests e 55 asserções, sem falha; RestAssured
   105 / 0 / 0.
 - **Sem caso de QA por enquanto:** o ambiente não tem alvo com HTTPS válido, e a qa-enterprise é da equipe e pula a
@@ -1614,12 +1614,52 @@ posição dele na fila também é decisão do dono.
 - **Fix (só Backend):** o código usa a conta e o domínio, em toda conferência. Decisão do dono: o arquivo antigo só vale
   em domínio que a conta já tinha verificado; a coluna `domains.account_bound_token` marca quem já provou com o novo.
 - **Regressão:** 11 testes; com o comportamento antigo, 8 vermelhos. Suíte 1176 → 1187. O "antes" está em
-  `env-backend-1b5b531`, e a corrigida em `env-backend-bug42`. A 18081 continua sem trocar, como na Etapa W.
+  `env-backend-1b5b531`, e a corrigida em `env-backend-bug42`, a mesma da `env-backend-5b30546`, que está
+  na 18081 desde 2026-12-24. Postman nela: 20 requests, 55 asserções, sem falha.
 - **Ao vivo:** tabela no `docs/bugs/BUG-42`. Suítes do dono: Postman 20 requests e 55 asserções, sem falha; RestAssured
   105 / 0 / 0.
-- **Depois do deploy:** rodar no banco de produção a consulta da ficha, que mostra domínio verificado em mais de uma
-  conta. Só depois subir este repositório, que é público e descreve o erro.
+- **Depois do deploy:** o dono rodou no banco de produção a consulta da ficha, em 2026-12-24. Nenhum domínio estava
+  verificado em mais de uma conta, então não há nada a refazer.
 - **Sem caso de QA por enquanto:** precisa de alvo com HTTPS válido, como o BUG-40.
+
+### Etapa AA — BUG-43 ✅ corrigido (CORS com `*` sem credenciais tinha três vereditos no laudo) — 2026-12-24
+- **Causa:** cada parte do laudo tinha a própria regra de CORS. Só a nota estava certa.
+- **Fix (Backend e tela):** a regra da nota virou uma só, `CorsResult.temProblema()`, usada na conformidade, no PDF, no
+  laudo em texto e no módulo. Decisão do dono: `*` sem credenciais não é achado. Na tela, `corsAvisos.ts`.
+- **Mesma causa, mesmo fix:** o site que só aceita a origem `null` agora reprova na A.8.20 e aparece no PDF, como já
+  perdia nota; credenciais com origem fixa deixaram de aparecer como problema no PDF, no laudo em texto e na tela.
+- **Regressão:** `CorsVereditoUnicoTest` (19), com as 16 combinações; no código antigo, 8 vermelhos. Suíte 1187 → 1206.
+  `corsAvisos.test.ts` (6), Vitest 68 → 74. O "antes" está em `env-backend-5b30546`; a corrigida, em `env-backend-bug43`.
+- **Ao vivo:** tabela no `docs/bugs/BUG-43`. Suítes do dono com a imagem corrigida: Postman 20 requests e 55 asserções, sem falha; RestAssured 105 / 0 / 0.
+- **Lateral:** **BUG-44 (P1)**: o PDF dá 500 em todo laudo com achado de Host Header ou Path Traversal. Corrigido na Etapa AB.
+
+### Etapa AB — BUG-44 ✅ corrigido (PDF dava 500 com achado de Host Header ou Path Traversal) — 2026-12-24
+- **Causa:** o título das duas seções tem uma seta, e a fonte do PDF não tem esse sinal. Nenhum teste desenhava as duas.
+- **Fix (só Backend):** `PdfTexto.paraFonte` limpa o texto no ponto em que ele é desenhado e medido, nos dois PDFs. O que a
+  fonte não tem vira equivalente legível ou `?`; acento e travessão ficam iguais.
+- **Mesma causa, mesmo fix:** emoji ou letra de outro alfabeto no nome da marca derrubava todo PDF da conta; no nome da
+  conta, derrubava o relatório executivo.
+- **Regressão:** `PdfTextoForaDaFonteTest` (8), 7 vermelhos no código antigo. `PdfReportLayoutTest` passou a desenhar o laudo
+  inteiro. Suíte 1206 → 1214. O "antes" está em `env-backend-bug43`; a corrigida, em `env-backend-bug44`.
+- **Ao vivo:** tabela no `docs/bugs/BUG-44`. Suítes do dono com a imagem corrigida: Postman 20 requests e 55 asserções, sem falha; RestAssured 105 / 0 / 0.
+- **Contrato sugerido do REP-04 (RestAssured, em `RelatorioPdfTest`), qa-enterprise.** `GET /scan/report/pdf` do
+  `furado-mock`, passivo: 200, `application/pdf` e o texto com `X-Forwarded-Host` e `LOCATION`. Controle: o `limpo-mock`,
+  com 200 e sem a seção `HOST HEADER INJECTION`. Cada download gasta um scan.
+- **Lateral:** BUG-45 (P2): o PDF corta frases no meio, esconde o rótulo de gravidade em SSRF, Path Traversal e
+  CRLF, deixa título sozinho no fim da página e encavala a nota de plataforma. Corrigido na Etapa AC.
+
+### Etapa AC — BUG-45 ✅ corrigido (PDF cortava frase e escondia o rótulo de gravidade) — 2026-12-24
+- **Causa:** quatro erros de desenho no `PdfReportService`. O pior: linha já quebrada ainda era cortada em 110 letras.
+- **Fix (só Backend):** frase inteira; rótulo e caixa desenhados juntos por `selo()`; o título de seção espera o primeiro
+  item; a nota de plataforma desce uma linha inteira. Texto sem espaço, como URL, agora quebra na margem.
+- **Regra para seção nova:** `secHead` só guarda o título. Quem desenha é o `need` seguinte, então todo conteúdo de seção
+  começa por um `need`.
+- **Regressão:** `PdfReportLayoutTest` com 7 testes a mais; 6 vermelhos no código antigo. Suíte 1214 → 1221. O "antes" está em
+  `env-backend-bug44`; a corrigida, em `env-backend-bug45`.
+- **Ao vivo:** tabela no `docs/bugs/BUG-45`. Suítes do dono com a imagem corrigida: Postman 20 requests e 55 asserções, sem falha; RestAssured 105 / 0 / 0.
+- **Sem caso de QA próprio:** é desenho, e o Backend confere as páginas.
+- **Ambiente:** em 2026-12-24 a 18081 passou para o Backend `d6ebfb0` e a 8090 para o Frontend `47145a5`, já com as Etapas
+  AA a AC. O banco não mudou. Collection depois da troca: 20 requests e 55 asserções, sem falha.
 
 ---
 
@@ -1636,13 +1676,14 @@ não mudam: miram a porta de dentro do container, que continua 8081.
 
 ### Estado
 
-- **Bugs:** BUG-01 a BUG-23, BUG-25 a BUG-29 e BUG-36 corrigidos, cada um com regressão no Backend ou no Vitest. **Abertos, sem data para o
+- **Bugs:** BUG-01 a BUG-23, BUG-25 a BUG-29, BUG-36, BUG-38 a BUG-40, BUG-42 a BUG-45 corrigidos, cada um com regressão no Backend ou no Vitest. **Abertos, sem data para o
   fix:** BUG-24 (P3, 2026-12-16), a mensagem de falha da busca (`headers.error`) sai em português no
   laudo em inglês; BUG-30 (P3, 2026-12-18), duas cargas de path traversal
   nunca são enviadas; BUG-31 (P2, 2026-12-20), subdomain takeover não pesa na nota; BUG-32 (P3,
   2026-12-20), alerta de piora repetido a cada scan; BUG-33 (P2, 2026-12-21), auditoria com uma data só dá
   erro; BUG-34 (P3, 2026-12-21), recarregar com o servidor fora do ar apaga a sessão; BUG-35 (P3,
-  2026-12-21), agendamento sem domínio é aceito; BUG-37 (P3, 2026-12-21), nome da marca com 101 a 120 letras dá 500. A ordem dos consertos está no `docs/handoff-proxima-fase.md`.
+  2026-12-21), agendamento sem domínio é aceito; BUG-37 (P3, 2026-12-21), nome da marca com 101 a 120 letras dá 500; BUG-41 (P2,
+  2026-12-24), site que sempre redireciona para um endereço interno vira SSRF. A ordem dos consertos está no `docs/handoff-proxima-fase.md`.
 - **Repositórios:**
   - Backend: `bcc4d36` mais o commit do BUG-36 (suíte 1108, verde);
   - Frontend: `b8d5106`, com o fix do BUG-26 (Vitest 68);

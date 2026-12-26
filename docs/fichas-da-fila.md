@@ -144,6 +144,7 @@ ferramenta, três casos liberados pelo BUG-03 que nunca ganharam ficha, e o DOM-
 | 40 | SCAN-19 | P1 | Postman · `collection.json` | Entrou em 2026-12-22 (bloco A). Arquivo sensível exposto no `furado-mock`; controle no `spa-mock`, que responde 200 com a mesma página em tudo. |
 | 41 | SCAN-20 | P1 | Postman · `collection.json` | Entrou em 2026-12-23 (bloco A). Path traversal no `furado-mock`; controle no `spa-mock` com os mesmos parâmetros. O campo `url` prova que o parâmetro chegou. |
 | 42 | SCAN-21 | P1 | Postman · `collection.json` | Entrou em 2026-12-23 (bloco A). SSRF no `furado-mock`, com a mesma URL do SCAN-20; controle no `spa-mock`. Achou o BUG-38 (página que repete o endereço). |
+| 43 | SCAN-22 | P1 | Postman · `collection.json` | Entrou em 2026-12-24 (bloco A). CORS aberto a qualquer origem no `furado-mock`; dois controles, o `spa-mock` (sem CORS) e o Juice Shop (`*` sem credenciais). Achou o BUG-43 (o laudo se contradiz com `*`). |
 
 ---
 
@@ -2674,6 +2675,122 @@ mostra 2 requests e 6 asserções, 0 falhas, na 18081 e na versão atual do Back
 alteradas deram 28 vermelhos, cada uma só no passo esperado. Na `env-backend-scan21red` caíram os passos 2 e 3 dos dois
 requests. Com `x=1` no controle caiu só o passo 1, e com os alvos trocados caíram os seis. Collection inteira na versão
 atual: 20 requests, 55 asserções, 0 falhas.
+
+### 43. SCAN-22 (P1) · Postman · `collection.json` · acrescentado em 2026-12-24
+
+**O que prova e por quê.** Que o scan ativo acha um CORS aberto a qualquer site. CORS é a regra que diz ao navegador quais
+outros sites podem ler as respostas deste. O erro perigoso é o servidor devolver em `Access-Control-Allow-Origin` a origem
+que veio no pedido, qualquer que seja, junto com `Access-Control-Allow-Credentials: true`. Aí um site malicioso lê os dados
+do usuário logado. O módulo manda uma origem inventada, depois a origem `null`, e olha o que volta.
+
+**Preparar.** Nada no ambiente. Na collection, uma pasta própria com os **três** requests dentro dela. Nome sugerido:
+`SCAN-22 - CORS`.
+
+- `furado-mock`: devolve qualquer origem, com credenciais. É a falha.
+- `spa-mock`: não manda nenhum header de CORS. É o controle mais simples.
+- `juice-shop`: responde `*`, sem credenciais. É o controle que tem CORS e mesmo assim não é achado: com `*`, o navegador
+  não deixa ler resposta de pedido com login, e o outro site só lê o que já é público.
+
+**Pedido.** Nos três, `GET {{baseUrl}}/scan` com `url` e `active=true`, e os headers
+`Authorization: Bearer {{jwtEnterprise}}` e `Accept-Language: pt-BR`. A URL do alvo não leva parâmetro, então aqui não tem
+`%26`. Cada scan leva de 4 a 20 s.
+
+**Request 1, `url=http://furado-mock:8080/`. Afirmar:**
+1. 200 e `moduleStatus.CORS` = `OK`.
+2. Em `corsResult`: `tested` = `true`, `reflectsOrigin` = `true`, `credentialsAllowed` = `true`, `nullOriginAccepted` =
+   `true` e `wildcardOrigin` = `false`.
+3. Em `score.issues`, há **um** item só com `id` começando por `CORS_`. Ele tem `id` =
+   `CORS_REFLECTION_WITH_CREDENTIALS` e `severity` = `CRITICAL`.
+
+**Request 2, `url=http://spa-mock:8080/` (controle sem CORS). Afirmar:**
+1. 200 e `moduleStatus.CORS` = `OK`.
+2. Em `corsResult`: `tested` = `true`, `allowOriginValue` = `NOT_SET`, e `reflectsOrigin`, `credentialsAllowed`,
+   `nullOriginAccepted` e `wildcardOrigin` = `false`.
+3. Em `score.issues` há um item com `id` = `SSL_INVALID` (prova que a lista foi lida) e **nenhum** com `id` começando por
+   `CORS_`.
+
+**Request 3, `url=http://juice-shop:3000/` (controle com `*`). Afirmar:**
+1. 200 e `moduleStatus.CORS` = `OK`.
+2. Em `corsResult`: `tested` = `true`, `allowOriginValue` = `*`, `wildcardOrigin` = `true`, e `reflectsOrigin`,
+   `credentialsAllowed` e `nullOriginAccepted` = `false`.
+3. Igual ao passo 3 do request 2.
+
+**Armadilhas (medidas em 2026-12-24).**
+- **Conte os itens `CORS_`, não pare no primeiro certo.** Foi o ponto da rodada 1 do SCAN-19, do SCAN-20 e do SCAN-21. O
+  alvo aceita a origem inventada e também a `null`, mas a nota só pode trazer o achado mais grave.
+- **Nos controles, afirme `false`, e não "vazio ou falso".** Um campo com o nome errado vem `undefined`, e uma asserção
+  frouxa passa com ele. O nome certo é `credentialsAllowed`, sem o `is` na frente.
+- **Afirme o `tested`.** Se o alvo não responde, os outros campos também vêm `false`. É como o Backend diz "não testado".
+- **`allowOriginValue` nunca vem vazio.** Sem header, ele traz o texto `NOT_SET`.
+- **Procure pelo começo do `id`.** São quatro achados possíveis de CORS (`CORS_ORIGIN_REFLECTION`,
+  `CORS_WILDCARD_CREDENTIALS`…). Procurando só o do request 1, um controle acusado com outro `id` passaria.
+- **Sem `active=true`**, `corsResult` vem `null` e o `CORS` nem aparece em `moduleStatus`. Nos controles, o passo 3 passa
+  assim mesmo; os passos 1 e 2 percebem.
+- **Não afirme o `allowOriginValue` do request 1.** É a origem que o scan inventou, e ela pode mudar sem ser defeito.
+- **Não afirme o `message`.** É texto de tela e muda sem ser defeito. O do Juice Shop mudou em 2026-12-24, no BUG-43.
+- **Não afirme a nota, o risco nem o total de achados.** O `furado-mock` tem as falhas dos outros casos, e o Juice Shop tem
+  as dele.
+- **O token é o `{{jwtEnterprise}}`.** Com a qa-pro dá 403 `ACCOUNT_DOMAIN_NOT_VERIFIED`; sem token, 401.
+- **Cache.** Repetir em menos de 2 min devolve o resultado guardado, que é o mesmo. O SCAN-19 usa as mesmas URLs do
+  `furado-mock` e do `spa-mock`: rodando os dois juntos, esses dois respondem na hora.
+
+**Como rodar só a pasta** (em `api-postman/`):
+`npx newman run collection.json -e environment.local.json --folder "SCAN-22 - CORS"`
+Têm de aparecer 3 requests e 9 asserções (se você fizer um `pm.test` por passo).
+
+**Ver o vermelho.** Sozinho: troque os alvos do request 1 e do request 2, sem mexer nas asserções, e caem os passos 2 e 3
+dos dois. Depois ponha o `spa-mock` no request 3, e cai só o passo 2. Desfaça no fim. Este caso não nasceu de um bug: as
+duas imagens abaixo foram quebradas de propósito. A `env-backend-scan22red` inverte a comparação da origem. A
+`env-backend-scan22curinga` toma qualquer valor do header por origem devolvida, e só o request 3 percebe.
+
+| Imagem | Alvo | `moduleStatus` | `reflectsOrigin` | Achado `CORS_` | Passos que acusam |
+|---|---|---|---|---|---|
+| `env-backend` (certa) | `furado-mock` | OK | `true` | `CORS_REFLECTION_WITH_CREDENTIALS`, CRITICAL | nenhum |
+| `env-backend` (certa) | `spa-mock` | OK | `false` | nenhum | nenhum |
+| `env-backend` (certa) | `juice-shop` | OK | `false` | nenhum | nenhum |
+| `env-backend-scan22red` | `furado-mock` | OK | **`false`** | **`CORS_NULL_ORIGIN`, MEDIUM** | request 1, passos 2 e 3 |
+| `env-backend-scan22red` | `spa-mock` | OK | **`true`** | **`CORS_ORIGIN_REFLECTION`, HIGH** | request 2, passos 2 e 3 |
+| `env-backend-scan22red` | `juice-shop` | OK | **`true`** | **`CORS_ORIGIN_REFLECTION`, HIGH** | request 3, passos 2 e 3 |
+| `env-backend-scan22curinga` | `juice-shop` | OK | **`true`** | **`CORS_ORIGIN_REFLECTION`, HIGH** | request 3, passos 2 e 3 |
+
+**O que este caso não cobre.** A origem devolvida sem credenciais (`CORS_ORIGIN_REFLECTION`), o `*` com credenciais e o
+site que só aceita `null`. Cada um precisaria de um alvo próprio.
+
+**Conferido em 2026-12-24** (18081 e as imagens quebradas em portas à parte, qa-enterprise, pt-BR): a tabela e as
+armadilhas acima. Alterei a resposta um campo por vez: 53 mudanças, cada uma percebida só no passo esperado. A collection
+inteira com três requests a mais, numa cópia, não esbarrou em limite nenhum.
+
+**Rodada 1 em 2026-12-26: quatro acertos.** Rodei o caso como está e em cópias.
+1. **Os três requests vão com `active=false`.** O módulo de CORS não roda. Como está, 4 das 6 asserções falham, e as duas
+   que passam são o "nenhum `CORS_`" dos controles, que passa sem ter testado nada.
+2. **O campo é `corsResult`, e não `cors`.** Só com o `active=true`, os três primeiros testes ainda falham:
+   `body.cors` vem `undefined`.
+3. **O passo 2 está incompleto.** Faltam `reflectsOrigin`, `nullOriginAccepted` e `wildcardOrigin` nos três requests, e o
+   `allowOriginValue` nos dois controles. Sem eles, o request 3 fica verde com o `spa-mock` no lugar do Juice Shop.
+4. **O passo 3 está incompleto.** Falta o `id` no request 1 e o `SSL_INVALID` nos controles. Sem o `SSL_INVALID`, uma
+   lista que não veio conta como lista sem achado.
+
+Com os acertos 1 e 2 numa cópia, o caso fica verde e as duas imagens quebradas acusam, mas só pela nota. Das 53 respostas
+alteradas, ele percebe 28: o acerto 3 resolve 20 das que faltam, e o acerto 4, as outras 5. A contagem dos itens `CORS_`
+já está certa. Os outros casos da collection continuam verdes (55 asserções).
+
+**Rodada 2 em 2026-12-26: faltam três acertos, todos no passo 2.** O `active=true`, o `corsResult` e o passo 3 estão
+certos. Duas das seis asserções falham no ambiente bom.
+1. **Dois valores esperados estão trocados.** No `spa-mock`, o `allowOriginValue` é o texto `NOT_SET`, e não `null`. No
+   Juice Shop, o `wildcardOrigin` é `true`, e não `false`.
+2. **No `furado-mock`, `nullOriginAccepted` e `wildcardOrigin` só conferem o tipo.** `true` e `false` são os dois
+   booleanos, então passa com o valor errado. O certo é `true` e `false`, nessa ordem.
+3. **O `tested` saiu dos três requests.** Ele estava na rodada 1.
+
+Com o acerto 1 numa cópia, o caso fica verde, as duas imagens quebradas acusam nos passos 2 e 3, e as trocas de alvo caem
+como a ficha diz. Das 53 respostas alteradas, ele percebe 48: o acerto 2 resolve duas das que faltam, e o acerto 3, as
+outras três. Os outros casos da collection continuam verdes (55 asserções).
+
+**Escrito pelo dono, aprovado em 2026-12-26 na terceira rodada: ✅.** A pasta mostra 3 requests e 6 asserções, 0 falhas, na
+18081: os passos 1 e 2 ficaram no mesmo `pm.test`, por isso são 6 e não 9. As 53 respostas alteradas deram vermelho. Na
+`env-backend-scan22red` caíram as seis asserções, e na `env-backend-scan22curinga`, as duas do request 3. Com os alvos do
+request 1 e do 2 trocados caíram as quatro deles, e com o `spa-mock` no request 3 caiu só a do passo 2. Collection inteira:
+23 requests, 61 asserções, 0 falhas.
 
 ---
 

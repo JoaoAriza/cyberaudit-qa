@@ -85,6 +85,7 @@ Backend). Confirme o que a API retorna antes de fixar nos testes de qualquer for
 | SCAN-19 | Motor | Arquivo sensível exposto: `/.env` no `furado-mock`, scan ativo, qa-enterprise, pt-BR; controle com o `spa-mock`, que responde 200 com a mesma página HTML em qualquer caminho | `sensitiveFiles` com um item, `/.env` CRITICAL, e `SENSITIVE_FILE_EXPOSED` em `score.issues`. Controle: lista vazia com o módulo `OK` | Postman | P1 | ✅ Postman (2026-12-23, pasta `SCAN-19 - Arquivo sensível exposto`, qa-enterprise, pt-BR). Lista com um item só, e o controle afirmado direto em `sensitiveFiles`, com `SSL_INVALID` antes da ausência. Vermelho conferido numa imagem quebrada de propósito (`env-backend-scan19red`, sem `/.env` na lista e sem a defesa contra página HTML): passos 2 e 3 dos dois requests. 28 respostas alteradas, 28 vermelhos. Aprovado na segunda rodada (request 2 fora da pasta e lista sem tamanho afirmado). Alvos no WireMock (`furado.json`, `spa.json`). Ficha 40 em `fichas-da-fila.md` |
 | SCAN-20 | Motor | Path traversal em parâmetro da URL: `furado-mock` com `?file=a&url=b`, scan ativo, qa-enterprise, pt-BR; controle com o `spa-mock` e os mesmos parâmetros | `pathTraversal` com um item (`file`, `/etc/passwd`, CRITICAL, evidência com o conteúdo do arquivo) e `PATH_TRAVERSAL` em `score.issues`. Controle: lista vazia com o módulo `OK`. Nos dois, o campo `url` da resposta com os dois parâmetros | Postman | P1 | ✅ Postman (2026-12-23, pasta `SCAN-20 - Path traversal`, qa-enterprise, pt-BR). Lista com um item só, evidência com `root:x:0:0`, e o campo `url` afirmado nos dois requests: sem ele o controle passaria com um parâmetro que o módulo não testa. Vermelho conferido numa imagem quebrada de propósito (`env-backend-scan20red`, acusa página HTML e não reconhece o arquivo): passos 2 e 3 dos dois requests. 30 respostas alteradas, 30 vermelhos. Aprovado na segunda rodada (request 1 sem `listen`, então sem asserção rodando, e lista sem tamanho afirmado). Ficha 41 em `fichas-da-fila.md` |
 | SCAN-21 | Motor | SSRF em parâmetro da URL: `furado-mock` com `?file=a&url=b`, scan ativo, qa-enterprise, pt-BR; controle com o `spa-mock` e os mesmos parâmetros | `ssrfFindings` com um item (`url`, `AWS_METADATA`, CRITICAL, evidência com o conteúdo dos metadados) e `SSRF` em `score.issues`. Controle: lista vazia com o módulo `OK`. Nos dois, o campo `url` da resposta com os dois parâmetros | Postman | P1 | ✅ Postman (2026-12-24, pasta `SCAN-21 - SSRF`, qa-enterprise, pt-BR). Lista com um item só, evidência com `security-credentials`, e o campo `url` afirmado nos dois requests: sem ele o controle passaria com um parâmetro que o módulo não testa. Vermelho conferido numa imagem quebrada de propósito (`env-backend-scan21red`, acusa página HTML e não reconhece os metadados): passos 2 e 3 dos dois requests. 28 respostas alteradas, 28 vermelhos. Aprovado na segunda rodada (lista sem tamanho afirmado). Ficha 42 em `fichas-da-fila.md` |
+| SCAN-22 | Motor | CORS aberto a qualquer origem: `furado-mock`, que devolve a origem do pedido com credenciais, scan ativo, qa-enterprise, pt-BR; controles com o `spa-mock` (nenhum header de CORS) e o Juice Shop (`*` sem credenciais) | `corsResult` com `reflectsOrigin`, `credentialsAllowed` e `nullOriginAccepted` `true`, e um só achado `CORS_` em `score.issues`: `CORS_REFLECTION_WITH_CREDENTIALS`, CRITICAL. Controles: `tested` `true`, `reflectsOrigin` `false` e nenhum achado `CORS_` | Postman | P1 | ✅ 2026-12-26, pasta "SCAN-22 - CORS" na `collection.json`. Aprovado na terceira rodada (scan passivo e campo errado; depois, dois valores trocados). Ficha 43 em `fichas-da-fila.md` |
 | SCORE-01 | Pontuação | Scan com achado crítico e o resto limpo | `riskLevel` não fica abaixo de HIGH com achado CRITICAL, mesmo com nota na faixa MEDIUM (piso de risco) | RestAssured | P0 | ✅ RestAssured (2026-12-16, `LaudoStubsTest`, qa-pro, pt-BR): no `critico-mock`, `JWT_CRITICAL` CRITICAL, nota ≥ 45 (hoje 50) e `score.riskLevel` HIGH; no `limpo-mock` (controle, 65), MEDIUM. Vermelho conferido em três cópias do Backend: sem o piso, com o piso para qualquer HIGH e com a nota abaixo de 45. Ficha 27 em `fichas-da-fila.md`. Escopo corrigido em 2026-11-26: o piso mexe no nível, não na nota |
 | SCORE-02 | Pontuação | Achado crítico de scan ativo (path traversal) entra na lista e sobe o risco: `traversal-mock` com e sem `?file=a`, `active=true`, qa-enterprise, pt-BR | Com `?file=a`: `PATH_TRAVERSAL` CRITICAL em `score.issues`, nota ≥ 45 e `score.riskLevel` HIGH. Sem (controle): lista sem `PATH_TRAVERSAL` e MEDIUM | Postman/Newman + WireMock | P1 | ✅ Postman (2026-12-21, pasta `SCORE-02 - Achado crítico sobe o risco`, qa-enterprise, pt-BR). O achado é procurado na lista pelo `id`, item por item, e o controle confere o `SSL_INVALID` antes da ausência. Vermelho conferido no Backend `69ab96f` (antes do fix): a falha achada, fora da lista, nota 49 e MEDIUM. 26 respostas alteradas, 26 vermelhos. Aprovado na primeira rodada. BUG-27 corrigido no Backend (2026-12-20, `bugs/BUG-27-achado-critico-fora-da-lista-de-achados.md`). Ficha 36 em `fichas-da-fila.md` |
 
@@ -917,3 +918,28 @@ Achado lateral registrado e não corrigido:
 O código do arquivo de posse dependia só do domínio, então o arquivo de um cliente servia para qualquer conta. Agora
 depende também da conta (`bugs/BUG-42-arquivo-de-posse-vale-para-qualquer-conta.md`). O arquivo antigo só vale em domínio
 que a conta já tinha verificado. Regressão no Backend. Sem caso de QA por enquanto, pelo mesmo motivo do BUG-40.
+
+## 2026-12-24 — BUG-43 corrigido (CORS com `*` sem credenciais tinha três vereditos no laudo); BUG-44 aberto
+
+Achado ao medir o SCAN-22, no Juice Shop: a nota não acusa, a conformidade reprova, e o texto diz "origem específica: *"
+(P3, `bugs/BUG-43-cors-aberto-sem-credenciais-tem-tres-vereditos.md`). Agora o laudo inteiro e a tela seguem a regra da
+nota, em que `*` sem credenciais não é achado. Regressão no Backend e no Vitest. O SCAN-22 já cobre a parte da nota.
+
+Achado lateral, corrigido em seguida:
+- BUG-44 (P1, `bugs/BUG-44-pdf-da-erro-com-host-header-ou-path-traversal.md`).
+
+## 2026-12-24 — BUG-44 corrigido (PDF dava 500 com achado de Host Header ou Path Traversal); BUG-45 aberto
+
+O título das duas seções tem uma seta que a fonte do PDF não conhece, e o laudo inteiro caía
+(`bugs/BUG-44-pdf-da-erro-com-host-header-ou-path-traversal.md`). O mesmo valia para emoji no nome da marca e no nome da
+conta. Agora o texto é limpo na hora de desenhar. Regressão no Backend. O caso de QA sugerido é o REP-04, em RestAssured,
+e entra na tabela quando for passado ao dono.
+
+Achado lateral, corrigido em seguida:
+- BUG-45 (P2, `bugs/BUG-45-pdf-corta-frase-e-esconde-a-gravidade.md`).
+
+## 2026-12-24 — BUG-45 corrigido (PDF cortava frase e escondia o rótulo de gravidade)
+
+Quatro erros de desenho: frase cortada em 110 letras, rótulo fora da caixa colorida, título de seção sozinho no fim da
+página e nota de plataforma por cima de outra linha (`bugs/BUG-45-pdf-corta-frase-e-esconde-a-gravidade.md`). Regressão no
+Backend, medida nas páginas geradas. Sem caso de QA próprio.

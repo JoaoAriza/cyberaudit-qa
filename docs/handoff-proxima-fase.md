@@ -28,8 +28,11 @@ Criado em 2026-12-18. Complementa o `HANDOFF.md` da raiz: as regras da §0, o ri
 | X | BUG-39 (P2): endereço devolvido no redirecionamento vira SSRF crítico | Claude | ✅ 2026-12-24 |
 | Y | BUG-40 (P1): redirecionamento dispensa a prova de posse no scan ativo | Claude | ✅ 2026-12-24 |
 | Z | BUG-42 (P1): arquivo de posse de um cliente vale para qualquer conta | Claude | ✅ 2026-12-24 |
+| AA | BUG-43 (P3): CORS com `*` sem credenciais tem três vereditos no laudo | Claude | ✅ 2026-12-24 |
+| AB | BUG-44 (P1): o PDF dá 500 com achado de Host Header ou Path Traversal | Claude | ✅ 2026-12-24 |
+| AC | BUG-45 (P2): o PDF corta frases no meio e esconde o rótulo de gravidade | Claude | ✅ 2026-12-24 |
 | 1 | Casos dos bugs: SCAN-18 e SCORE-02 (Postman), API-01, PLAN-05 e REP-03 (RestAssured) | dono | ✅ 2026-12-22: SCAN-18 ✅ 2026-12-21 (ficha 35); SCORE-02 ✅ 2026-12-21 (ficha 36); API-01 ✅ 2026-12-22 (ficha 37); PLAN-05 ✅ 2026-12-22 (ficha 38); REP-03 ✅ 2026-12-22 (ficha 39) |
-| 2 | Postman, bloco A: módulos de segurança do scan | dono | 🔲 **em andamento:** alvos prontos (2026-12-22); SCAN-19 ✅ 2026-12-23 (ficha 40); SCAN-20 ✅ 2026-12-23 (ficha 41); SCAN-21 ✅ 2026-12-24 (ficha 42); próximo: SCAN-22 |
+| 2 | Postman, bloco A: módulos de segurança do scan | dono | 🔲 **em andamento:** alvos prontos (2026-12-22); SCAN-19 ✅ 2026-12-23 (ficha 40); SCAN-20 ✅ 2026-12-23 (ficha 41); SCAN-21 ✅ 2026-12-24 (ficha 42); SCAN-22 ✅ 2026-12-26 (ficha 43); próximo: SCAN-23 |
 | 3 | Postman, bloco B: módulos da conta | dono | 🔲 |
 | 4 | Playwright: decisões, scaffold, UI-05 (BUG-26) e os casos portados | os dois | 🔲 |
 | 5 | RestAssured: o que o Postman faz mal | dono | 🔲 |
@@ -46,6 +49,8 @@ BUG-36 (P1, corrigido na Etapa V) e BUG-37 (P3, nome da marca com 101 a 120 letr
 BUG-38 (P2, corrigido na Etapa W). Achado no fix dele: BUG-39 (P2, o mesmo engano no
 `Location`, corrigido na Etapa X). Achados no fix do BUG-39: BUG-40 (P1, corrigido na Etapa Y) e BUG-41 (P2, site que
 sempre redireciona para um endereço interno vira SSRF). Achado no fix do BUG-40: BUG-42 (P1, corrigido na Etapa Z).
+Achado ao medir o SCAN-22: BUG-43 (P3, corrigido na Etapa AA). Achado no fix dele: BUG-44 (P1, corrigido na Etapa AB).
+Achado no fix do BUG-44: BUG-45 (P2, desenho do PDF, corrigido na Etapa AC).
 
 ## 3. Ponto de partida (conferido em 2026-12-18)
 
@@ -67,7 +72,17 @@ sempre redireciona para um endereço interno vira SSRF). Achado no fix do BUG-40
 - **Depois da Etapa W:** Backend com suíte 1124. O "antes" da Etapa W é a imagem `env-backend-d7f4468`.
 - **Depois da Etapa X:** Backend com suíte 1148. O "antes" da Etapa X é a imagem `env-backend-9fe0033`.
 - **Depois da Etapa Y:** Backend com suíte 1176. O "antes" da Etapa Y é a imagem `env-backend-3b84c31`.
-- **Depois da Etapa Z:** Backend com suíte 1187. O "antes" da Etapa Z é a imagem `env-backend-1b5b531`.
+- **Depois da Etapa Z:** Backend com suíte 1187. O "antes" da Etapa Z é a imagem `env-backend-1b5b531`. A versão
+  desta etapa é a `env-backend-5b30546`.
+- **Depois da Etapa AA:** Backend com suíte 1206, Vitest 74. O "antes" da Etapa AA são as imagens `env-backend-5b30546` e
+  `env-frontend-b8d5106`.
+- **Depois da Etapa AB:** Backend com suíte 1214. O "antes" da Etapa AB é a imagem `env-backend-bug43`; a corrigida,
+  `env-backend-bug44`, tem as Etapas AA e AB.
+- **Depois da Etapa AC:** Backend com suíte 1221. O "antes" da Etapa AC é a imagem `env-backend-bug44`; a corrigida,
+  `env-backend-bug45`, tem as Etapas AA a AC.
+- **No ar desde 2026-12-24:** a 18081 roda o Backend `d6ebfb0` (`env-backend-d6ebfb0`) e a 8090, o Frontend `47145a5`
+  (`env-frontend-47145a5`), as versões da Etapa AC. A 8099 continua na antiga. Para voltar, `docker tag` da imagem antiga
+  e `up -d --no-deps --no-build`.
 - **Tela nova, aba velha:** o nginx de teste não manda `Cache-Control`, e o navegador pode ficar com o
   pacote antigo depois do `up frontend`. Recarregue sem cache antes de concluir que o fix não funcionou.
 - A máquina tem pouca memória livre (2 a 3 GB): no máximo dois Mavens ao mesmo tempo.
@@ -187,6 +202,7 @@ Os ids são sugestão: antes de usar, confira o maior número da área em `casos
 | API-01 | BUG-28 | RestAssured | Com sessão válida: agendamento inexistente → 404, JSON quebrado → 400, método errado → 405, mídia errada → 415. Controles: `GET /auth/me` segue 200, e sem sessão a rota fechada segue 401. Contrato no `HANDOFF.md`, Etapa T |
 | PLAN-05 | BUG-29 | RestAssured | Conta individual não grava a marca do relatório: 403. Controle: a qa-enterprise grava, lê e limpa com `null`. Contrato no `HANDOFF.md`, Etapa U |
 | REP-03 | BUG-36 | RestAssured | Dois downloads do laudo ao mesmo tempo dão 200 os dois, cinco vezes seguidas. Controle: um download sozinho. Contrato no `HANDOFF.md`, Etapa V |
+| REP-04 | BUG-44 | RestAssured | O PDF do `furado-mock` sai com 200 e traz o achado de Host Header. Controle: o `limpo-mock`, sem a seção. Contrato no `HANDOFF.md`, Etapa AB |
 | UI-05 | BUG-26 | Playwright (etapa 4) | Depois de "Voltar ao login", outra conta chega à etapa do código. Segunda parte, que o Playwright faz bem: com outra aba aberta no meio da etapa, o código certo ainda entra |
 
 O SCAN-18 é o irmão do SCAN-17, que o dono escreveu em RestAssured. No Postman ele serve de ponte para
