@@ -1,0 +1,16 @@
+// INFRA (QA, Regra 3): forja um JWT HS256 de SESSAO do qa-pro em {{jwtPro}} e um do
+// qa-enterprise em {{jwtEnterprise}}, com o segredo do ambiente de teste ({{jwtSecret}}).
+// Dispensa o 2FA nos casos que precisam de sessao (ex.: DOM-01). O qa-enterprise e da
+// equipe da plataforma no ambiente: so ele faz scan ativo em dominio sem posse verificada.
+// Roda antes de cada request. As asserces (pm.test) de cada caso ficam em cada request, nao aqui.
+function b64url(wa){ return CryptoJS.enc.Base64.stringify(wa).split('+').join('-').split('/').join('_').split('=').join(''); }
+function b64urlStr(s){ return b64url(CryptoJS.enc.Utf8.parse(s)); }
+function jwtDeSessao(email, userId, nome){
+  var now = Math.floor(Date.now() / 1000);
+  var header = { alg: 'HS256', typ: 'JWT' };
+  var payload = { sub: email, role: 'OWNER', userId: userId, name: nome, twoFactorPending: false, iat: now, exp: now + 3600 };
+  var signingInput = b64urlStr(JSON.stringify(header)) + '.' + b64urlStr(JSON.stringify(payload));
+  return signingInput + '.' + b64url(CryptoJS.HmacSHA256(signingInput, pm.environment.get('jwtSecret')));
+}
+pm.environment.set('jwtPro', jwtDeSessao(pm.environment.get('emailPro'), pm.environment.get('userIdPro'), 'QA Pro'));
+pm.environment.set('jwtEnterprise', jwtDeSessao(pm.environment.get('emailEnterprise'), pm.environment.get('userIdEnterprise'), 'QA Enterprise'));
