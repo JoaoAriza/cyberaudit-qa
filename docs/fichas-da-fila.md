@@ -145,6 +145,7 @@ ferramenta, três casos liberados pelo BUG-03 que nunca ganharam ficha, e o DOM-
 | 41 | SCAN-20 | P1 | Postman · `collection.json` | Entrou em 2026-12-23 (bloco A). Path traversal no `furado-mock`; controle no `spa-mock` com os mesmos parâmetros. O campo `url` prova que o parâmetro chegou. |
 | 42 | SCAN-21 | P1 | Postman · `collection.json` | Entrou em 2026-12-23 (bloco A). SSRF no `furado-mock`, com a mesma URL do SCAN-20; controle no `spa-mock`. Achou o BUG-38 (página que repete o endereço). |
 | 43 | SCAN-22 | P1 | Postman · `collection.json` | Entrou em 2026-12-24 (bloco A). CORS aberto a qualquer origem no `furado-mock`; dois controles, o `spa-mock` (sem CORS) e o Juice Shop (`*` sem credenciais). Achou o BUG-43 (o laudo se contradiz com `*`). |
+| 44 | SCAN-23 | P1 | Postman · `collection.json` | Entrou em 2026-12-26 (bloco A). Redirecionamento aberto no `furado-mock`; controle no `spa-mock`, que redireciona para o próprio login com o endereço de fora num parâmetro. |
 
 ---
 
@@ -2791,6 +2792,86 @@ outras três. Os outros casos da collection continuam verdes (55 asserções).
 `env-backend-scan22red` caíram as seis asserções, e na `env-backend-scan22curinga`, as duas do request 3. Com os alvos do
 request 1 e do 2 trocados caíram as quatro deles, e com o `spa-mock` no request 3 caiu só a do passo 2. Collection inteira:
 23 requests, 61 asserções, 0 falhas.
+
+### 44. SCAN-23 (P1) · Postman · `collection.json` · acrescentado em 2026-12-26
+
+**O que prova e por quê.** Que o scan ativo acha um redirecionamento aberto: um parâmetro que manda o visitante para
+qualquer endereço que vier nele. O golpe é mandar um link que começa com o site de confiança e termina numa página falsa. O
+módulo põe um endereço de fora em nomes conhecidos (`redirect`, `next`, `url`…) e olha para onde o site manda. Só pode
+acusar quando o visitante **sai** do site.
+
+**Preparar.** Nada no ambiente. Na collection, uma pasta própria com os **dois** requests dentro dela. Nome sugerido:
+`SCAN-23 - Open redirect`.
+
+- `furado-mock`: em `?redirect=`, manda para o endereço que veio, qualquer que seja. É a falha.
+- `spa-mock`: em `?next=`, manda para o login do próprio site e guarda o endereço que veio num parâmetro:
+  `/entrar?volta=https://…`. É o controle, e é o falso positivo clássico: há um redirecionamento, e o endereço de fora
+  aparece nele, mas o visitante não sai do site. Este desvio entrou no `spa-mock` em 2026-12-26, para este caso.
+
+**Pedido.** Nos dois, `GET {{baseUrl}}/scan` com `url` e **`active=true`**, e os headers
+`Authorization: Bearer {{jwtEnterprise}}` e `Accept-Language: pt-BR`. A URL do alvo não leva parâmetro: o scan testa os
+nomes sozinho. Cada scan leva de 3 a 25 s.
+
+**Afirmar:**
+
+| Passo | Campo | Request 1, `url=http://furado-mock:8080/` | Request 2, `url=http://spa-mock:8080/` (controle) |
+|---|---|---|---|
+| 1 | status HTTP | 200 | 200 |
+| 1 | `moduleStatus.OPEN_REDIRECT` | `OK` | `OK` |
+| 2 | `openRedirectFindings` | lista com **um** item | lista vazia |
+| 2 | `parameter` do item | `redirect` | — |
+| 2 | `severity` do item | `HIGH` | — |
+| 2 | `vulnerable` do item | `true` | — |
+| 2 | `redirectedTo` do item | **começa** com `https://open-redirect-probe` | — |
+| 3 | `score.issues`, itens com `id` = `OPEN_REDIRECT` | **um**, com `severity` = `HIGH` | nenhum |
+| 3 | `score.issues`, item com `id` = `SSL_INVALID` | não precisa | existe (prova que a lista foi lida) |
+
+**Armadilhas (medidas em 2026-12-26).**
+- **`active=true` nos dois.** Sem ele, `openRedirectFindings` vem `[]`, e não `null`, e o `OPEN_REDIRECT` nem aparece em
+  `moduleStatus`. O controle **passa** nos passos 2 e 3 sem ter testado nada; só o passo 1 percebe.
+- **O nome do campo muda.** O módulo e o achado se chamam `OPEN_REDIRECT`, mas a lista é `openRedirectFindings`.
+- **Afirme o tamanho da lista e a quantidade na nota**, não só o primeiro item certo. É o ponto que se repetiu nas rodadas
+  1 do SCAN-19, do SCAN-20 e do SCAN-21.
+- **No `redirectedTo`, use "começa com", e não "contém".** O desvio para o login também contém o endereço de fora. É o
+  começo que prova que o visitante saiu do site.
+- **No controle, não troque o que faltar por lista vazia.** `null` é como o Backend diz "não verificado".
+- **Não afirme o `testedUrl`**, a nota, o risco nem o total de achados. O `furado-mock` tem as falhas dos outros casos.
+- **O token é o `{{jwtEnterprise}}`.** Com a qa-pro dá 403 `ACCOUNT_DOMAIN_NOT_VERIFIED`; sem token, 401.
+- **Cache.** Repetir em menos de 2 min devolve o resultado guardado, que é o mesmo. O SCAN-19 e o SCAN-22 usam as mesmas
+  URLs: rodando a collection inteira, o SCAN-23 responde na hora.
+
+**Como rodar só a pasta** (em `api-postman/`):
+`npx newman run collection.json -e environment.local.json --folder "SCAN-23 - Open redirect"`
+Têm de aparecer 2 requests e 6 asserções (se você fizer um `pm.test` por passo).
+
+**Ver o vermelho.** Sozinho: troque os alvos entre os dois requests, sem mexer nas asserções, e caem os passos 2 e 3 dos
+dois. Depois tire o `active=true`: caem os três passos do request 1 e só o passo 1 do request 2. Desfaça no fim. Este caso
+não nasceu de um bug: as duas imagens abaixo foram quebradas de propósito. A `env-backend-scan23red` acusa quem fica no site
+e ignora quem sai. A `env-backend-scan23contem` acusa todo redirecionamento que traga o endereço de fora em qualquer parte,
+e só o controle percebe.
+
+| Imagem | Alvo | `moduleStatus` | `openRedirectFindings` | Passos que acusam |
+|---|---|---|---|---|
+| `env-backend` (certa) | `furado-mock` | OK | `redirect`, HIGH | nenhum |
+| `env-backend` (certa) | `spa-mock` | OK | `[]` | nenhum |
+| `env-backend-scan23red` | `furado-mock` | OK | **`[]`** | request 1, passos 2 e 3 |
+| `env-backend-scan23red` | `spa-mock` | OK | **`next`, HIGH** | request 2, passos 2 e 3 |
+| `env-backend-scan23contem` | `furado-mock` | OK | `redirect`, HIGH | nenhum |
+| `env-backend-scan23contem` | `spa-mock` | OK | **`next`, HIGH** | request 2, passos 2 e 3 |
+
+**O que este caso não cobre.** A falha numa página fora da raiz, como `/ir?url=`. É o BUG-39, e o caso dele seria o SCAN-27.
+
+**Conferido em 2026-12-26** (18081 e as imagens quebradas em portas à parte, qa-enterprise, pt-BR): a tabela e as
+armadilhas acima. Alterei a resposta um campo por vez: 27 mudanças, cada uma percebida só no passo esperado. Com o desvio
+novo no `spa-mock`, a collection continua verde: 23 requests e 61 asserções.
+
+**Escrito pelo dono, aprovado em 2026-12-26 na primeira rodada: ✅.** A pasta mostra 2 requests e 6 asserções, 0 falhas, na
+18081. As 27 respostas alteradas deram vermelho. Na `env-backend-scan23red` caíram os passos 2 e 3 dos dois requests, e na
+`env-backend-scan23contem`, só os do controle. Com os alvos trocados caíram os passos 2 e 3 dos dois. Sem o `active=true`
+caíram os três do request 1 e só o passo 1 do controle. Collection inteira: 25 requests, 67 asserções, 0 falhas.
+
+Detalhe que não muda o resultado: no `raw` do SCAN-19 e do SCAN-23 há um espaço antes da porta (`furado-mock: 8080`). O
+Newman monta o endereço pelo `query`, que está certo. Quem copiar o `raw` para outro lugar recebe 403 `DOMAIN_BLOCKED`.
 
 ---
 

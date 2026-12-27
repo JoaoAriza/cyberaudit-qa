@@ -26,7 +26,7 @@
       },
       "metadata": {
         "caso": "SCAN-19 a SCAN-25",
-        "nota": "Controle: responde 200 com a mesma pagina em qualquer caminho, como um site feito em React sem 404. E o falso positivo classico de /.env e /v3/api-docs. O csrf-token esta ali de proposito: sem a defesa contra HTML, a pagina passaria por um .env (tem \"=\" e a palavra token). Outro metodo cai no 404 padrao."
+        "nota": "Controle: responde 200 com a mesma pagina em qualquer caminho, como um site feito em React sem 404. E o falso positivo classico de /.env e /v3/api-docs. O csrf-token esta ali de proposito: sem a defesa contra HTML, a pagina passaria por um .env (tem \"=\" e a palavra token). Outro metodo cai no 404 padrao. Unica excecao: ?next= na raiz, no stub do SCAN-23."
       }
     },
     {
@@ -50,6 +50,33 @@
       "metadata": {
         "caso": "SCAN-19 a SCAN-25",
         "nota": "O mesmo security.txt do limpo-mock."
+      }
+    },
+    {
+      "priority": 1,
+      "request": {
+        "method": "GET",
+        "urlPath": "/",
+        "queryParameters": {
+          "next": {
+            "matches": ".+"
+          }
+        },
+        "headers": {
+          "Host": {
+            "matches": "spa-mock(:[0-9]+)?"
+          }
+        }
+      },
+      "response": {
+        "status": 302,
+        "headers": {
+          "Location": "/entrar?volta={{{request.query.next}}}"
+        }
+      },
+      "metadata": {
+        "caso": "SCAN-23",
+        "nota": "OPEN_REDIRECT (scan ativo), falso positivo classico: redireciona para o login do proprio site e guarda o endereco recebido num parametro. O visitante nao sai do site, entao nao e falha. So na raiz e so com ?next=; o scan testa esse nome sozinho. Nenhum outro modulo manda next na raiz."
       }
     }
   ]

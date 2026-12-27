@@ -231,7 +231,8 @@ services:
     # "traversal-mock": o SCORE-02 (BUG-27) — stub traversal.json, o alvo limpo com path
     # traversal em ?file=. Sem o parâmetro ele é limpo, e serve de controle.
     # "furado-mock": o SCAN-19 ao SCAN-25 — stub furado.json, uma falha por módulo do scan.
-    # "spa-mock": o controle dos sete — stub spa.json, 200 com a mesma página em tudo.
+    # "spa-mock": o controle dos sete — stub spa.json, 200 com a mesma página em tudo
+    # (menos em /?next=, que redireciona para o próprio login: SCAN-23).
     # *.dns-mock.test: os alvos do DNS falso (SCAN-06, SCAN-07). O alias dá o A (o
     # HTTP do scan cai aqui, stub dns-mock.json); os registros de email vêm do coredns.
     networks:

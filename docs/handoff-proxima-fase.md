@@ -32,7 +32,7 @@ Criado em 2026-12-18. Complementa o `HANDOFF.md` da raiz: as regras da §0, o ri
 | AB | BUG-44 (P1): o PDF dá 500 com achado de Host Header ou Path Traversal | Claude | ✅ 2026-12-24 |
 | AC | BUG-45 (P2): o PDF corta frases no meio e esconde o rótulo de gravidade | Claude | ✅ 2026-12-24 |
 | 1 | Casos dos bugs: SCAN-18 e SCORE-02 (Postman), API-01, PLAN-05 e REP-03 (RestAssured) | dono | ✅ 2026-12-22: SCAN-18 ✅ 2026-12-21 (ficha 35); SCORE-02 ✅ 2026-12-21 (ficha 36); API-01 ✅ 2026-12-22 (ficha 37); PLAN-05 ✅ 2026-12-22 (ficha 38); REP-03 ✅ 2026-12-22 (ficha 39) |
-| 2 | Postman, bloco A: módulos de segurança do scan | dono | 🔲 **em andamento:** alvos prontos (2026-12-22); SCAN-19 ✅ 2026-12-23 (ficha 40); SCAN-20 ✅ 2026-12-23 (ficha 41); SCAN-21 ✅ 2026-12-24 (ficha 42); SCAN-22 ✅ 2026-12-26 (ficha 43); próximo: SCAN-23 |
+| 2 | Postman, bloco A: módulos de segurança do scan | dono | 🔲 **em andamento:** alvos prontos (2026-12-22); SCAN-19 ✅ 2026-12-23 (ficha 40); SCAN-20 ✅ 2026-12-23 (ficha 41); SCAN-21 ✅ 2026-12-24 (ficha 42); SCAN-22 ✅ 2026-12-26 (ficha 43); SCAN-23 ✅ 2026-12-26 (ficha 44); próximo: SCAN-24 |
 | 3 | Postman, bloco B: módulos da conta | dono | 🔲 |
 | 4 | Playwright: decisões, scaffold, UI-05 (BUG-26) e os casos portados | os dois | 🔲 |
 | 5 | RestAssured: o que o Postman faz mal | dono | 🔲 |
@@ -242,7 +242,8 @@ não pode acusar. Para arquivo sensível e documentação de API, o controle mel
 - ✅ `traversal-mock`, o alvo do SCORE-02: só path traversal, em `?file=` (2026-12-20).
 - ✅ `furado-mock` e `spa-mock`, os alvos do bloco A inteiro (2026-12-22): stubs `furado.json` e `spa.json`, alias e
   `SSRF_TEST_ALLOWLIST`. O `furado-mock` tem a falha dos sete casos, e os oito módulos acusaram a falha plantada.
-  O `spa-mock` é o controle: a mesma página com 200 em qualquer caminho, e nenhum dos oito acusou. Para o SCAN-20 e o
+  O `spa-mock` é o controle: a mesma página com 200 em qualquer caminho, e nenhum dos oito acusou. Desde 2026-12-26
+  há uma exceção, para o SCAN-23: `/?next=` manda para o `/entrar` do próprio site. Para o SCAN-20 e o
   SCAN-21, a URL leva `?file=a&url=b`, nos dois alvos. Com o ambiente novo,
   as suítes seguiram verdes: Postman com 14 requests e 37 asserções, RestAssured com 105 testes.
 - Armadilha já paga: o mapeamento do `limpo-mock` usa `"url": "/"` e não casa `/?file=a`. Nos novos, use

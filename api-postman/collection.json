@@ -1266,6 +1266,146 @@
           ]
         }
       ]
+    },
+    {
+      "name": "SCAN-23 - Open redirect",
+      "item": [
+        {
+          "name": "1. furado-mock (open redirect em redirect)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwtEnterprise}}"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "pt-BR"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/scan?url=http://furado-mock: 8080/&active=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "scan"
+              ],
+              "query": [
+                {
+                  "key": "url",
+                  "value": "http://furado-mock:8080/"
+                },
+                {
+                  "key": "active",
+                  "value": "true"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"SCAN-23 (furado) - 200 e moduleStatus.OPEN_REDIRECT OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.moduleStatus && body.moduleStatus.OPEN_REDIRECT).to.eql(\"OK\");",
+                  "});",
+                  "",
+                  "pm.test(\"SCAN-23 (furado) - openRedirectFindings contém exatamente 1 item válido\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.openRedirectFindings).to.be.an(\"array\").with.lengthOf(1);",
+                  "    const item = body.openRedirectFindings[0];",
+                  "    pm.expect(item.parameter).to.eql(\"redirect\");",
+                  "    pm.expect(item.severity).to.eql(\"HIGH\");",
+                  "    pm.expect(item.vulnerable).to.eql(true);",
+                  "    pm.expect(item.redirectedTo).to.be.a(\"string\");",
+                  "    pm.expect(item.redirectedTo.startsWith(\"https://open-redirect-probe\"), `redirectedTo inesperado: ${item.redirectedTo}`).to.be.true;",
+                  "});",
+                  "",
+                  "pm.test(\"SCAN-23 (furado) - score.issues contém exatamente 1 OPEN_REDIRECT HIGH\", function () {",
+                  "    const body = pm.response.json();",
+                  "    const issues = body.score && body.score.issues;",
+                  "    pm.expect(issues, \"score.issues ausente ou inválido\").to.be.an(\"array\");",
+                  "    const openRedirectIssues = issues.filter((entry) => entry && entry.id === \"OPEN_REDIRECT\");",
+                  "    pm.expect(openRedirectIssues, `Issues OPEN_REDIRECT recebidos: ${JSON.stringify(openRedirectIssues)}`).to.have.lengthOf(1);",
+                  "    pm.expect(openRedirectIssues[0].severity).to.eql(\"HIGH\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2. spa-mock (controle sem open redirect)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwtEnterprise}}"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "pt-BR"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/scan?url=http://spa-mock: 8080/&active=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "scan"
+              ],
+              "query": [
+                {
+                  "key": "url",
+                  "value": "http://spa-mock:8080/"
+                },
+                {
+                  "key": "active",
+                  "value": "true"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"SCAN-23 (spa) - 200 e moduleStatus.OPEN_REDIRECT OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.moduleStatus && body.moduleStatus.OPEN_REDIRECT).to.eql(\"OK\");",
+                  "});",
+                  "",
+                  "pm.test(\"SCAN-23 (spa) - openRedirectFindings é lista vazia\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.openRedirectFindings).to.eql([]);",
+                  "});",
+                  "",
+                  "pm.test(\"SCAN-23 (spa) - score.issues tem SSL_INVALID e nenhum OPEN_REDIRECT\", function () {",
+                  "    const body = pm.response.json();",
+                  "    const issues = body.score && body.score.issues;",
+                  "    pm.expect(issues, \"score.issues ausente ou inválido\").to.be.an(\"array\");",
+                  "    const temOpenRedirect = issues.some((entry) => entry && entry.id === \"OPEN_REDIRECT\");",
+                  "    const temSslInvalid = issues.some((entry) => entry && entry.id === \"SSL_INVALID\");",
+                  "    pm.expect(temOpenRedirect, `Issues recebidos: ${JSON.stringify(issues)}`).to.be.false;",
+                  "    pm.expect(temSslInvalid, `Issues recebidos: ${JSON.stringify(issues)}`).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
     }
   ],
   "event": [
