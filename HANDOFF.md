@@ -1581,7 +1581,8 @@ posição dele na fila também é decisão do dono.
   105 / 0 / 0.
 - **Laterais:** **BUG-40 (P1, corrigido na Etapa Y)**: um redirecionamento dispensa a prova de posse no scan ativo. BUG-41 (P2):
   site que sempre redireciona para um endereço interno vira SSRF.
-- **Contrato sugerido do SCAN-27 (Postman), scan ativo com a qa-enterprise.** Falta montar o alvo, um `/ir?url=` que
+- **SCAN-27 (Postman):** ✅ 2026-12-28, escrito pelo dono. Vale a ficha 48, que tem também o par em que o SSRF é de verdade.
+  Contrato que eu tinha sugerido aqui, scan ativo com a qa-enterprise e um `/ir?url=` que
   redireciona para o valor recebido e responde 200 a `?url=b`:
 
   | Passo | Resposta |

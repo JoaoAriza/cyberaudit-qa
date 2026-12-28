@@ -167,6 +167,60 @@
         "caso": "SCAN-26",
         "nota": "SSRF (ativo), o falso positivo do BUG-38: a pagina so repete o endereco recebido, no canonical (codificado) e num campo escondido (puro), sem buscar nada. As chaves duplas escapam o HTML, para nao virar XSS."
       }
+    },
+    {
+      "priority": 1,
+      "request": {
+        "method": "GET",
+        "urlPath": "/ir",
+        "queryParameters": {
+          "url": {
+            "matches": "(https?:)?//.+"
+          }
+        },
+        "headers": {
+          "Host": {
+            "matches": "spa-mock(:[0-9]+)?"
+          }
+        }
+      },
+      "response": {
+        "status": 302,
+        "headers": {
+          "Location": "{{{request.query.url}}}"
+        }
+      },
+      "metadata": {
+        "caso": "SCAN-27",
+        "nota": "Open redirect (ativo), o falso SSRF do BUG-39: manda o visitante para o endereco recebido, sem buscar nada. Com ?url=b, responde a pagina normal. Falha de proposito, so neste caminho: o spa-mock nao tem outra que atrapalhe a contagem."
+      }
+    },
+    {
+      "priority": 1,
+      "request": {
+        "method": "GET",
+        "urlPath": "/buscar",
+        "queryParameters": {
+          "url": {
+            "equalTo": "http://127.0.0.1/"
+          }
+        },
+        "headers": {
+          "Host": {
+            "matches": "spa-mock(:[0-9]+)?"
+          }
+        }
+      },
+      "response": {
+        "status": 302,
+        "headers": {
+          "Location": "http://127.0.0.1/login"
+        }
+      },
+      "metadata": {
+        "caso": "SCAN-27",
+        "nota": "SSRF (ativo) de verdade: o servidor buscou http://127.0.0.1/ e devolveu o redirecionamento do servico interno para o /login dele. Esse caminho o scan nao mandou. E o par do /ir. Falha de proposito, so neste caminho."
+      }
     }
   ]
 }

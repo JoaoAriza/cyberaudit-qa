@@ -235,6 +235,7 @@ services:
     # (menos em /?next=, que redireciona para o próprio login: SCAN-23; e com X-Forwarded-Host,
     # que volta no canonical da página: SCAN-24). Na raiz, aceita qualquer método: SCAN-25.
     # Em /login?url=, repete o endereço recebido: SCAN-26.
+    # Em /ir?url= (open redirect) e /buscar?url= (SSRF), tem falha de propósito: SCAN-27.
     # *.dns-mock.test: os alvos do DNS falso (SCAN-06, SCAN-07). O alias dá o A (o
     # HTTP do scan cai aqui, stub dns-mock.json); os registros de email vêm do coredns.
     networks:

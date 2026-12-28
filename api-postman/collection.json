@@ -1858,6 +1858,158 @@
           ]
         }
       ]
+    },
+    {
+      "name": "SCAN-27 - Endereço no redirecionamento não é SSRF",
+      "item": [
+        {
+          "name": "1. spa-mock /ir (open redirect, sem SSRF)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwtEnterprise}}"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "pt-BR"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/scan?url=http://spa-mock: 8080/ir?url=&active=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "scan"
+              ],
+              "query": [
+                {
+                  "key": "url",
+                  "value": "http://spa-mock:8080/ir?url=b"
+                },
+                {
+                  "key": "active",
+                  "value": "true"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('SCAN-27 (/ir) - 200, módulos OK e url preservada', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.moduleStatus && b.moduleStatus.SSRF).to.eql('OK');",
+                  "  pm.expect(b.moduleStatus && b.moduleStatus.OPEN_REDIRECT).to.eql('OK');",
+                  "  pm.expect(b.url).to.eql('http://spa-mock:8080/ir?url=b');",
+                  "});",
+                  "",
+                  "pm.test('SCAN-27 (/ir) - openRedirect 1 item e ssrf vazio', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.openRedirectFindings).to.be.an('array').with.lengthOf(1);",
+                  "  const r = b.openRedirectFindings[0];",
+                  "  pm.expect(r.parameter).to.eql('url');",
+                  "  pm.expect(r.severity).to.eql('HIGH');",
+                  "  pm.expect(r.testedUrl).to.be.a('string').and.include('/ir?url=');",
+                  "  pm.expect(b.ssrfFindings).to.eql([]);",
+                  "});",
+                  "",
+                  "pm.test('SCAN-27 (/ir) - issues: 1 OPEN_REDIRECT HIGH, 0 SSRF', () => {",
+                  "  const b = pm.response.json();",
+                  "  const issues = b.score && b.score.issues;",
+                  "  pm.expect(issues, 'score.issues inválido').to.be.an('array');",
+                  "  const or = issues.filter((i) => i && i.id === 'OPEN_REDIRECT');",
+                  "  const ssrf = issues.filter((i) => i && i.id === 'SSRF');",
+                  "  pm.expect(or).to.have.lengthOf(1);",
+                  "  pm.expect(or[0].severity).to.eql('HIGH');",
+                  "  pm.expect(ssrf).to.have.lengthOf(0);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2. spa-mock /buscar (SSRF INTERNAL_REDIRECT, sem opne redirect)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwtEnterprise}}"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "pt-BR"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/scan?url=http://spa-mock: 8080/buscar?url=&active=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "scan"
+              ],
+              "query": [
+                {
+                  "key": "url",
+                  "value": "http://spa-mock:8080/buscar?url=b"
+                },
+                {
+                  "key": "active",
+                  "value": "true"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('SCAN-27 (/buscar) - 200, módulos OK e url preservada', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.moduleStatus && b.moduleStatus.SSRF).to.eql('OK');",
+                  "  pm.expect(b.moduleStatus && b.moduleStatus.OPEN_REDIRECT).to.eql('OK');",
+                  "  pm.expect(b.url).to.eql('http://spa-mock:8080/buscar?url=b');",
+                  "});",
+                  "",
+                  "pm.test('SCAN-27 (/buscar) - ssrf 1 item e openRedirect vazio', () => {",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.openRedirectFindings).to.eql([]);",
+                  "  pm.expect(b.ssrfFindings).to.be.an('array').with.lengthOf(1);",
+                  "  const s = b.ssrfFindings[0];",
+                  "  pm.expect(s.parameter).to.eql('url');",
+                  "  pm.expect(s.indicator).to.eql('INTERNAL_REDIRECT');",
+                  "  pm.expect(s.severity).to.eql('CRITICAL');",
+                  "  pm.expect(s.evidence).to.eql('Location: http://127.0.0.1/login');",
+                  "});",
+                  "",
+                  "pm.test('SCAN-27 (/buscar) - issues: 1 SSRF CRITICAL, 0 OPEN_REDIRECT', () => {",
+                  "  const b = pm.response.json();",
+                  "  const issues = b.score && b.score.issues;",
+                  "  pm.expect(issues, 'score.issues inválido').to.be.an('array');",
+                  "  const ssrf = issues.filter((i) => i && i.id === 'SSRF');",
+                  "  const or = issues.filter((i) => i && i.id === 'OPEN_REDIRECT');",
+                  "  pm.expect(ssrf).to.have.lengthOf(1);",
+                  "  pm.expect(ssrf[0].severity).to.eql('CRITICAL');",
+                  "  pm.expect(or).to.have.lengthOf(0);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
     }
   ],
   "event": [

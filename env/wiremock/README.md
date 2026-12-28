@@ -17,6 +17,7 @@ reload).
   próprio site (SCAN-23), e o `X-Forwarded-Host` volta no `canonical` da página (SCAN-24).
   Na raiz, aceita qualquer método além do `GET`, com 200 e JSON (SCAN-25).
   Em `/login?url=`, repete o endereço recebido (SCAN-26).
+  Em `/ir?url=` (open redirect) e `/buscar?url=` (SSRF), tem falha de propósito (SCAN-27).
 - Os outros são um alvo por caso. O comentário do serviço `wiremock`, no
   `docker-compose.test.yml`, lista todos.
 

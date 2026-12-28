@@ -39,7 +39,7 @@ módulo de open redirect não acusou: no scan ativo ele só testa a raiz do site
 
 ## Caso de teste relacionado
 
-Nenhum ainda. Sugestão: SCAN-27 (Postman), com o contrato no `HANDOFF.md`, Etapa X.
+SCAN-27 (Postman), ✅ 2026-12-28, ficha 48.
 
 ## Causa raiz
 

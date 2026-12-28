@@ -149,6 +149,7 @@ ferramenta, três casos liberados pelo BUG-03 que nunca ganharam ficha, e o DOM-
 | 45 | SCAN-24 | P1 | Postman · `collection.json` | Entrou em 2026-12-26 (bloco A). Host Header Injection no `furado-mock`, em scan passivo; controle no `spa-mock`, que só repete o host no texto da página. Achou o BUG-46 (o laudo trata esse controle como falha grave). |
 | 46 | SCAN-25 | P1 | Postman · `collection.json` | Entrou em 2026-12-28 (bloco A). Documentação de API aberta e métodos HTTP perigosos no `furado-mock`, em scan passivo; controle no `spa-mock`, que responde 200 para qualquer caminho e qualquer método. |
 | 47 | SCAN-26 | P1 | Postman · `collection.json` | Entrou em 2026-12-28, do BUG-38. SSRF de verdade no `furado-mock` (`/proxy`, com a recusa do Google); controle no `spa-mock` (`/login`, que só repete o endereço recebido). |
+| 48 | SCAN-27 | P1 | Postman · `collection.json` | Entrou em 2026-12-28, do BUG-39. Dois redirecionamentos para endereço interno no `spa-mock`: `/ir` é open redirect, e não SSRF; `/buscar` é SSRF, e não open redirect. |
 
 ---
 
@@ -2862,7 +2863,7 @@ e só o controle percebe.
 | `env-backend-scan23contem` | `furado-mock` | OK | `redirect`, HIGH | nenhum |
 | `env-backend-scan23contem` | `spa-mock` | OK | **`next`, HIGH** | request 2, passos 2 e 3 |
 
-**O que este caso não cobre.** A falha numa página fora da raiz, como `/ir?url=`. É o BUG-39, e o caso dele seria o SCAN-27.
+**O que este caso não cobre.** A falha numa página fora da raiz, como `/ir?url=`. É o BUG-39, e o caso dele é o SCAN-27 (ficha 48).
 
 **Conferido em 2026-12-26** (18081 e as imagens quebradas em portas à parte, qa-enterprise, pt-BR): a tabela e as
 armadilhas acima. Alterei a resposta um campo por vez: 27 mudanças, cada uma percebida só no passo esperado. Com o desvio
@@ -3108,7 +3109,7 @@ conserta demais, e para de achar o Google.
 | `env-backend-scan26demais` | `/proxy` | OK | **`[]`** | request 1, passos 2 e 3 |
 | `env-backend-scan26demais` | `/login` | OK | `[]` | nenhum |
 
-**O que este caso não cobre.** O endereço devolvido no redirecionamento, que é o BUG-39 e seria o SCAN-27. As outras formas de
+**O que este caso não cobre.** O endereço devolvido no redirecionamento, que é o BUG-39 e fica no SCAN-27. As outras formas de
 escrever o endereço na página (JSON, JavaScript, entidade HTML) ficam com o teste do Backend, `SsrfEnderecoRepetidoTest`.
 
 **Conferido em 2026-12-28** (18081 e as outras imagens em portas à parte, qa-enterprise, pt-BR): a tabela e as armadilhas
@@ -3119,6 +3120,89 @@ mesmo. Com os endereços novos nos alvos, a collection continua verde: 29 reques
 18081. As 37 respostas alteradas deram vermelho, cada uma só no passo esperado. Na `env-backend-d7f4468`, a do BUG-38, caíram
 os passos 2 e 3 do controle. Na `env-backend-scan26demais`, os passos 2 e 3 do request 1. Com os alvos trocados, caiu tudo, e
 com `x=1` no controle, só o passo 1. Collection inteira: 31 requests, 86 asserções, 0 falhas.
+
+### 48. SCAN-27 (P1) · Postman · `collection.json` · acrescentado em 2026-12-28
+
+**O que prova e por quê.** O par do SCAN-26, agora no header `Location`. As duas páginas respondem ao scan com um
+redirecionamento para um endereço interno, e as falhas são diferentes. Numa, o site só manda o **visitante** para a URL que
+recebeu: é open redirect. Na outra, o **servidor** buscou o endereço interno, e o serviço de lá respondeu mandando para o
+`/login` dele: é SSRF. O BUG-39 era trocar uma pela outra: a primeira saía como SSRF crítico, e o open redirect não aparecia.
+Cada request é o controle do outro.
+
+**Preparar.** Nada no ambiente. Na collection, uma pasta própria com os **dois** requests dentro dela. Nome sugerido:
+`SCAN-27 - Endereço no redirecionamento não é SSRF`. Os dois endereços entraram no `spa-mock` em 2026-12-28, para este caso.
+
+- `/ir?url=`: redireciona para o endereço recebido. Com `url=b`, é uma página normal.
+- `/buscar?url=`: com `http://127.0.0.1/`, redireciona para `http://127.0.0.1/login`. Com o resto, é uma página normal.
+
+São os dois no `spa-mock` porque o `furado-mock` já tem um open redirect na raiz, o do SCAN-23, e ele entraria na contagem.
+
+**Pedido.** Nos dois, `GET {{baseUrl}}/scan` com `url` e **`active=true`**, e os headers
+`Authorization: Bearer {{jwtEnterprise}}` e `Accept-Language: pt-BR`. O alvo leva um parâmetro só, então não há `&` para
+codificar. Cada scan leva perto de 20 s.
+
+**Afirmar:**
+
+| Passo | Campo | Request 1, `url=http://spa-mock:8080/ir?url=b` | Request 2, `url=http://spa-mock:8080/buscar?url=b` |
+|---|---|---|---|
+| 1 | status HTTP | 200 | 200 |
+| 1 | `moduleStatus.SSRF` e `moduleStatus.OPEN_REDIRECT` | `OK` e `OK` | `OK` e `OK` |
+| 1 | `url` da resposta | `http://spa-mock:8080/ir?url=b` | `http://spa-mock:8080/buscar?url=b` |
+| 2 | `openRedirectFindings` | lista com **um** item | lista **vazia** (`[]`) |
+| 2 | `parameter` do item | `url` | — |
+| 2 | `severity` do item | `HIGH` | — |
+| 2 | `testedUrl` do item | **contém** `/ir?url=` | — |
+| 3 | `ssrfFindings` | lista **vazia** (`[]`) | lista com **um** item |
+| 3 | `parameter` do item | — | `url` |
+| 3 | `indicator` do item | — | `INTERNAL_REDIRECT` |
+| 3 | `severity` do item | — | `CRITICAL` |
+| 3 | `evidence` do item | — | `Location: http://127.0.0.1/login` |
+| 4 | `score.issues`, itens com `id` = `OPEN_REDIRECT` | **um**, com `severity` = `HIGH` | nenhum |
+| 4 | `score.issues`, itens com `id` = `SSRF` | nenhum | **um**, com `severity` = `CRITICAL` |
+
+**Armadilhas (medidas em 2026-12-28).**
+- **No `evidence`, o que prova é o `/login`.** O `127.0.0.1` foi o próprio scan que mandou. Procurar só por ele aceita o
+  endereço devolvido, que é o engano do BUG-39.
+- **No `testedUrl`, confira o `/ir`.** O módulo testa `url` também na raiz. Antes do conserto ele só testava a raiz, e por isso
+  não via esta falha.
+- **É `active=true`.** No scan passivo, os dois módulos nem aparecem em `moduleStatus`, e as duas listas vêm `[]`.
+- **Não esqueça o caminho nem o `?url=b`.** Na raiz, em `/?url=b`, os módulos saem `OK` com as duas listas vazias. Em `/ir` sem
+  parâmetro, o SSRF sai `SKIPPED`.
+- **Use a qa-enterprise.** Com a qa-pro, o scan ativo dá 403: o domínio não é verificado na conta dela.
+- **Nas listas vazias, afirme a lista, e não a ausência do campo.** `null` é como o Backend diz "não verificado".
+- **Não afirme a nota nem o risco.** O request 1 fica com nota menor que o request 2, mesmo sendo a falha mais leve. É a escada de
+  pesos, anotada no BUG-14.
+- **Cache.** Repetir em menos de 2 min devolve o resultado guardado, que é o mesmo. Nenhum outro caso usa estes endereços.
+
+**Como rodar só a pasta** (em `api-postman/`):
+`npx newman run collection.json -e environment.local.json --folder "SCAN-27 - Endereço no redirecionamento não é SSRF"`
+Têm de aparecer 2 requests e 8 asserções (se você fizer um `pm.test` por passo).
+
+**Ver o vermelho.** Sozinho: troque os alvos entre os dois requests, sem mexer nas asserções, e caem os quatro passos dos dois.
+Desfaça no fim. Este caso nasceu de um bug, e o vermelho de verdade é a `env-backend-9fe0033`, a versão de antes do conserto. A
+`env-backend-scan27demais` foi quebrada de propósito: conserta demais, e desconta tudo que começa com o endereço enviado.
+
+| Imagem | Alvo | `openRedirectFindings` | `ssrfFindings` | Passos que acusam |
+|---|---|---|---|---|
+| `env-backend` (certa) | `/ir` | `url`, HIGH | `[]` | nenhum |
+| `env-backend` (certa) | `/buscar` | `[]` | `url`, `INTERNAL_REDIRECT`, CRITICAL | nenhum |
+| `env-backend-9fe0033` (BUG-39) | `/ir` | **`[]`** | **`url`, `INTERNAL_REDIRECT`, CRITICAL** | request 1, passos 2, 3 e 4 |
+| `env-backend-9fe0033` (BUG-39) | `/buscar` | `[]` | `url`, `INTERNAL_REDIRECT`, CRITICAL | nenhum |
+| `env-backend-scan27demais` | `/ir` | `url`, HIGH | `[]` | nenhum |
+| `env-backend-scan27demais` | `/buscar` | `[]` | **`[]`** | request 2, passos 3 e 4 |
+
+**O que este caso não cobre.** O site que guarda a URL no `next` do login, que não é falha nenhuma, e a página que já redireciona
+na visita normal. Ficam com os testes do Backend, `SsrfEnderecoNoLocationTest` e `OpenRedirectPaginaPedidaIntegrationTest`. O
+site que sempre redireciona para um endereço interno é o BUG-41, ainda aberto.
+
+**Conferido em 2026-12-28** (18081 e as outras imagens em portas à parte, qa-enterprise, pt-BR): a tabela e as armadilhas
+acima. Alterei a resposta um campo por vez: 57 mudanças, cada uma percebida só no passo esperado. Em inglês, o resultado é o
+mesmo. Com os endereços novos no `spa-mock`, a collection continua verde: 31 requests e 86 asserções.
+
+**Escrito pelo dono, aprovado em 2026-12-28 na primeira rodada: ✅.** A pasta mostra 2 requests e 6 asserções, 0 falhas, na
+18081. São 6, e não 8, porque os passos 2 e 3 ficaram num teste só. As 57 respostas alteradas deram vermelho, cada uma só no
+passo esperado. Na `env-backend-9fe0033`, a do BUG-39, caiu só o `/ir`, nos passos 2, 3 e 4. Na `env-backend-scan27demais`, só o
+`/buscar`, nos passos 3 e 4. Com os alvos trocados, caiu tudo. Collection inteira: 33 requests, 92 asserções, 0 falhas.
 
 ---
 

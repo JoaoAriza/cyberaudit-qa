@@ -33,7 +33,7 @@ Criado em 2026-12-18. Complementa o `HANDOFF.md` da raiz: as regras da §0, o ri
 | AC | BUG-45 (P2): o PDF corta frases no meio e esconde o rótulo de gravidade | Claude | ✅ 2026-12-24 |
 | AD | BUG-46 (P2): host repetido só no texto da página sai como falha grave no laudo | Claude | ✅ 2026-12-28 |
 | 1 | Casos dos bugs: SCAN-18 e SCORE-02 (Postman), API-01, PLAN-05 e REP-03 (RestAssured) | dono | ✅ 2026-12-22: SCAN-18 ✅ 2026-12-21 (ficha 35); SCORE-02 ✅ 2026-12-21 (ficha 36); API-01 ✅ 2026-12-22 (ficha 37); PLAN-05 ✅ 2026-12-22 (ficha 38); REP-03 ✅ 2026-12-22 (ficha 39) |
-| 2 | Postman, bloco A: módulos de segurança do scan | dono | 🔲 **em andamento:** alvos prontos (2026-12-22); SCAN-19 ✅ 2026-12-23 (ficha 40); SCAN-20 ✅ 2026-12-23 (ficha 41); SCAN-21 ✅ 2026-12-24 (ficha 42); SCAN-22 ✅ 2026-12-26 (ficha 43); SCAN-23 ✅ 2026-12-26 (ficha 44); SCAN-24 ✅ 2026-12-28 (ficha 45); SCAN-25 ✅ 2026-12-28 (ficha 46). Os sete casos do bloco estão prontos. Dos bugs: SCAN-26 (BUG-38) ✅ 2026-12-28 (ficha 47); faltam o SCAN-27 (BUG-39) e o REP-04 (BUG-44) |
+| 2 | Postman, bloco A: módulos de segurança do scan | dono | 🔲 **em andamento:** alvos prontos (2026-12-22); SCAN-19 ✅ 2026-12-23 (ficha 40); SCAN-20 ✅ 2026-12-23 (ficha 41); SCAN-21 ✅ 2026-12-24 (ficha 42); SCAN-22 ✅ 2026-12-26 (ficha 43); SCAN-23 ✅ 2026-12-26 (ficha 44); SCAN-24 ✅ 2026-12-28 (ficha 45); SCAN-25 ✅ 2026-12-28 (ficha 46). Os sete casos do bloco estão prontos. Dos bugs: SCAN-26 (BUG-38) ✅ 2026-12-28 (ficha 47); SCAN-27 (BUG-39) ✅ 2026-12-28 (ficha 48); falta o REP-04 (BUG-44) |
 | 3 | Postman, bloco B: módulos da conta | dono | 🔲 |
 | 4 | Playwright: decisões, scaffold, UI-05 (BUG-26) e os casos portados | os dois | 🔲 |
 | 5 | RestAssured: o que o Postman faz mal | dono | 🔲 |
@@ -209,7 +209,7 @@ Os ids são sugestão: antes de usar, confira o maior número da área em `casos
 | PLAN-05 | BUG-29 | RestAssured | Conta individual não grava a marca do relatório: 403. Controle: a qa-enterprise grava, lê e limpa com `null`. Contrato no `HANDOFF.md`, Etapa U |
 | REP-03 | BUG-36 | RestAssured | Dois downloads do laudo ao mesmo tempo dão 200 os dois, cinco vezes seguidas. Controle: um download sozinho. Contrato no `HANDOFF.md`, Etapa V |
 | SCAN-26 | BUG-38 | Postman | `spa-mock` em `/login?url=b`, que só repete o endereço: `ssrfFindings` vazia e nenhum `SSRF` na nota. O par, `furado-mock` em `/proxy?url=b`: um `GCP_METADATA` CRITICAL. Ficha 47 |
-| SCAN-27 | BUG-39 | Postman | Endereço devolvido no redirecionamento não é SSRF. Falta montar o alvo. Contrato no `HANDOFF.md`, Etapa X |
+| SCAN-27 | BUG-39 | Postman | `spa-mock` em `/ir?url=b`, que manda o visitante para a URL recebida: um `OPEN_REDIRECT` HIGH e nenhum `SSRF`. O par, `/buscar?url=b`: um `INTERNAL_REDIRECT` CRITICAL e nenhum open redirect. Ficha 48 |
 | REP-04 | BUG-44 | RestAssured | O PDF do `furado-mock` sai com 200 e traz o achado de Host Header. Controle: o `limpo-mock`, sem a seção. Contrato no `HANDOFF.md`, Etapa AB |
 | UI-05 | BUG-26 | Playwright (etapa 4) | Depois de "Voltar ao login", outra conta chega à etapa do código. Segunda parte, que o Playwright faz bem: com outra aba aberta no meio da etapa, o código certo ainda entra |
 
@@ -253,7 +253,8 @@ não pode acusar. Para arquivo sensível e documentação de API, o controle mel
   O `spa-mock` é o controle: a mesma página com 200 em qualquer caminho, e nenhum dos oito acusou. Desde 2026-12-26
   há exceções: `/?next=` manda para o `/entrar` do próprio site (SCAN-23), e o `X-Forwarded-Host` volta no `canonical`
   da página (SCAN-24). Desde 2026-12-28, a raiz aceita qualquer método além do `GET`, com 200 e JSON (SCAN-25), e
-  `/login?url=` repete o endereço recebido (SCAN-26; o par é o `/proxy?url=` do `furado-mock`). Para o SCAN-20 e o
+  `/login?url=` repete o endereço recebido (SCAN-26; o par é o `/proxy?url=` do `furado-mock`).
+  Em `/ir?url=` e `/buscar?url=` ele tem falha de propósito, só nesses caminhos (SCAN-27). Para o SCAN-20 e o
   SCAN-21, a URL leva `?file=a&url=b`, nos dois alvos. Com o ambiente novo,
   as suítes seguiram verdes: Postman com 14 requests e 37 asserções, RestAssured com 105 testes.
 - Armadilha já paga: o mapeamento do `limpo-mock` usa `"url": "/"` e não casa `/?file=a`. Nos novos, use

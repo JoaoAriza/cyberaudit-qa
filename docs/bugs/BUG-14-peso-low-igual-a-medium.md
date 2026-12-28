@@ -116,3 +116,6 @@ idiomas.
   GraphQL playground (-8). E a spec de API (achado MEDIUM) custa -3. Nenhum desses foi
   contestado; mexer muda a nota de todo cliente de novo, então fica para quando o dono
   quiser fechar a escada inteira.
+- **Um CRITICAL pode custar menos que um HIGH** (visto em 2026-12-28, ao medir o SCAN-27). SSRF e path traversal, CRITICAL,
+  custam -15 por achado. Open redirect, HIGH, custa -20, e XSS refletido, HIGH, -25. O nível de risco não erra, porque o
+  crítico tem piso. Fica para a mesma decisão.
