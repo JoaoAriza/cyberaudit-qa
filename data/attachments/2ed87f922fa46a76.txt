@@ -1,0 +1,25 @@
+pm.test("SCAN-24 (furado) - 200 e moduleStatus.HOST_HEADER OK", function () {
+    pm.response.to.have.status(200);
+    const body = pm.response.json();
+    pm.expect(body.moduleStatus && body.moduleStatus.HOST_HEADER).to.eql("OK");
+});
+
+pm.test("SCAN-24 (furado) - hostHeaderFindings contém exatamente 1 item HIGH em LOCATION", function () {
+    const body = pm.response.json();
+    pm.expect(body.hostHeaderFindings).to.be.an("array").with.lengthOf(1);
+    const item = body.hostHeaderFindings[0];
+    pm.expect(item.injectedHeader).to.eql("X-Forwarded-Host");
+    pm.expect(item.reflectionPoint).to.eql("LOCATION");
+    pm.expect(item.severity).to.eql("HIGH");
+    pm.expect(item.evidence).to.be.a("string");
+    pm.expect(item.evidence.startsWith("Location: http://cyberaudit-probe"), `evidence inesperado: ${item.evidence}`).to.be.true;
+});
+
+pm.test("SCAN-24 (furado) - score.issues contém exatamente 1 HOST_HEADER HIGH", function () {
+    const body = pm.response.json();
+    const issues = body.score && body.score.issues;
+    pm.expect(issues, "score.issues ausente ou inválido").to.be.an("array");
+    const hostIssues = issues.filter((entry) => entry && entry.id === "HOST_HEADER");
+    pm.expect(hostIssues, `Issues HOST_HEADER recebidos: ${JSON.stringify(hostIssues)}`).to.have.lengthOf(1);
+    pm.expect(hostIssues[0].severity).to.eql("HIGH");
+});
