@@ -147,6 +147,7 @@ ferramenta, três casos liberados pelo BUG-03 que nunca ganharam ficha, e o DOM-
 | 43 | SCAN-22 | P1 | Postman · `collection.json` | Entrou em 2026-12-24 (bloco A). CORS aberto a qualquer origem no `furado-mock`; dois controles, o `spa-mock` (sem CORS) e o Juice Shop (`*` sem credenciais). Achou o BUG-43 (o laudo se contradiz com `*`). |
 | 44 | SCAN-23 | P1 | Postman · `collection.json` | Entrou em 2026-12-26 (bloco A). Redirecionamento aberto no `furado-mock`; controle no `spa-mock`, que redireciona para o próprio login com o endereço de fora num parâmetro. |
 | 45 | SCAN-24 | P1 | Postman · `collection.json` | Entrou em 2026-12-26 (bloco A). Host Header Injection no `furado-mock`, em scan passivo; controle no `spa-mock`, que só repete o host no texto da página. Achou o BUG-46 (o laudo trata esse controle como falha grave). |
+| 46 | SCAN-25 | P1 | Postman · `collection.json` | Entrou em 2026-12-28 (bloco A). Documentação de API aberta e métodos HTTP perigosos no `furado-mock`, em scan passivo; controle no `spa-mock`, que responde 200 para qualquer caminho e qualquer método. |
 
 ---
 
@@ -2955,6 +2956,91 @@ dois. Collection inteira: 27 requests, 73 asserções, 0 falhas.
 
 Detalhe que não muda o resultado: o `raw` do request 2 tem um espaço antes da porta (`spa-mock: 8080`), como já acontecia no
 SCAN-19 e no SCAN-23. O Newman usa o `query`, que está certo.
+
+### 46. SCAN-25 (P1) · Postman · `collection.json` · acrescentado em 2026-12-28
+
+**O que prova e por quê.** Duas coisas que o scan passivo olha. A primeira é a documentação da API aberta: com o
+`/v3/api-docs` na mão, o atacante tem a lista de todas as rotas. A segunda são os métodos HTTP perigosos: um `PUT` ou um
+`DELETE` sem senha pode deixar gravar ou apagar arquivo. As duas têm um falso positivo clássico, o site que responde 200
+para tudo, e é isso que o controle testa.
+
+**Preparar.** Nada no ambiente. Na collection, uma pasta própria com os **dois** requests dentro dela. Nome sugerido:
+`SCAN-25 - Documentação de API e métodos HTTP`.
+
+- `furado-mock`: tem um `/v3/api-docs` de verdade e aceita `PUT`, `DELETE` e `TRACE`. É a falha.
+- `spa-mock`: devolve a mesma página em `/v3/api-docs` e em qualquer outro caminho, e aceita qualquer método na raiz, até um
+  inventado. É o controle: nada disso prova falha. A parte dos métodos entrou no `spa-mock` em 2026-12-28, para este caso.
+
+**Pedido.** Nos dois, `GET {{baseUrl}}/scan` com `url` e **`active=false`**, e os headers
+`Authorization: Bearer {{jwtEnterprise}}` e `Accept-Language: pt-BR`. A URL do alvo não leva parâmetro nem caminho: quem
+procura o `/v3/api-docs` e manda os métodos é o scan. Cada scan leva de 3 a 25 s.
+
+**Afirmar:**
+
+| Passo | Campo | Request 1, `url=http://furado-mock:8080/` | Request 2, `url=http://spa-mock:8080/` (controle) |
+|---|---|---|---|
+| 1 | status HTTP | 200 | 200 |
+| 1 | `moduleStatus.API_DOCS` | `OK` | `OK` |
+| 1 | `moduleStatus.HTTP_METHODS` | `OK` | `OK` |
+| 2 | `apiDocsExposure` | lista com **um** item: `path` `/v3/api-docs`, `type` `OPENAPI_JSON`, `severity` `HIGH` | lista **vazia** (`[]`) |
+| 3 | `dangerousHttpMethods` | **três** itens: `PUT` `HIGH`, `DELETE` `HIGH`, `TRACE` `LOW` (campos `method` e `severity`) | lista **vazia** (`[]`) |
+| 4 | `score.issues`, `id` que **começa** com `API_DOCS` | **um**: `API_DOCS_OPENAPI_JSON`, `severity` `MEDIUM` | nenhum |
+| 4 | `score.issues`, `id` = `DANGEROUS_HTTP_METHOD` | **três**: dois `HIGH` e um `LOW` | nenhum |
+| 4 | `score.issues`, `id` = `SSL_INVALID` | não precisa | existe (prova que a lista foi lida) |
+
+**Armadilhas (medidas em 2026-12-28).**
+- **A ordem dos métodos muda.** Ela é sorteada quando o backend inicia: em três containers, saíram três ordens. Procure
+  cada método pelo nome, nunca pela posição. Um teste por posição passa hoje e quebra no próximo reinício.
+- **A gravidade da documentação tem dois valores, de propósito.** É `HIGH` em `apiDocsExposure` e `MEDIUM` em `score.issues`.
+- **O `TRACE` é `LOW`, de propósito.** Os navegadores já bloqueiam o ataque que ele permitia.
+- **Os três métodos têm o mesmo `id` na nota.** O nome do método só aparece no `title`, que muda com o idioma. Na nota,
+  conte os itens e as gravidades. O nome você já conferiu no passo 3.
+- **No controle, use "começa com `API_DOCS`".** O `id` leva o tipo no fim (`API_DOCS_SWAGGER_UI`, `API_DOCS_REDOC`…). Procurar
+  só o `API_DOCS_OPENAPI_JSON` deixaria os outros passarem.
+- **No controle, afirme a lista vazia, e não a ausência do campo.** Com a qa-free ou sem token, o scan dá 200, mas as duas
+  listas vêm `null`: o detalhe é bloqueado no plano grátis.
+- **Não afirme a nota, o risco nem o total de achados.** O `furado-mock` tem as falhas dos outros casos. No scan passivo
+  aparece também um `DEBUG_ENDPOINT`: é o `/.env` do SCAN-19, visto por outro módulo.
+- **Não afirme `title`, `risk` nem `description`.** São texto de tela.
+- **Cache.** Repetir em menos de 2 min devolve o resultado guardado. O pedido é igual ao do SCAN-24, então, rodando a
+  collection inteira, este caso responde na hora. É o mesmo scan, e o resultado vale.
+
+**Como rodar só a pasta** (em `api-postman/`):
+`npx newman run collection.json -e environment.local.json --folder "SCAN-25 - Documentação de API e métodos HTTP"`
+Têm de aparecer 2 requests e 8 asserções (se você fizer um `pm.test` por passo).
+
+**Ver o vermelho.** Sozinho: troque os alvos entre os dois requests, sem mexer nas asserções, e caem os passos 2, 3 e 4 dos
+dois. Desfaça no fim. Este caso não nasceu de um bug: as duas imagens abaixo foram quebradas de propósito, uma por módulo. A
+`env-backend-scan25docs` só olha se a página abre como HTML, sem ler o conteúdo. A `env-backend-scan25metodos` usa ao
+contrário a conferência com o método inventado.
+
+| Imagem | Alvo | `apiDocsExposure` | `dangerousHttpMethods` | Passos que acusam |
+|---|---|---|---|---|
+| `env-backend` (certa) | `furado-mock` | `/v3/api-docs`, HIGH | os três | nenhum |
+| `env-backend` (certa) | `spa-mock` | `[]` | `[]` | nenhum |
+| `env-backend-scan25docs` | `furado-mock` | **`[]`** | os três | request 1, passos 2 e 4 |
+| `env-backend-scan25docs` | `spa-mock` | **19 itens** | `[]` | request 2, passos 2 e 4 |
+| `env-backend-scan25metodos` | `furado-mock` | `/v3/api-docs`, HIGH | **`[]`** | request 1, passos 3 e 4 |
+| `env-backend-scan25metodos` | `spa-mock` | `[]` | **os três** | request 2, passos 3 e 4 |
+
+**O que este caso não cobre.** Swagger UI, ReDoc e OpenAPI em YAML, que têm conferência própria no módulo, e método que pede
+senha (401 ou 403). O módulo de documentação sem resposta a tempo é o SCAN-18.
+
+**Conferido em 2026-12-28** (18081 e as imagens quebradas em portas à parte, qa-enterprise, pt-BR): a tabela e as
+armadilhas acima. Alterei a resposta um campo por vez: 49 mudanças, cada uma percebida só no passo esperado, e a mesma
+resposta com os métodos em outra ordem continua verde. O scan ativo dá o mesmo resultado nesses campos. Com o controle novo no
+`spa-mock`, a collection continua verde: 27 requests e 73 asserções.
+
+**Escrito pelo dono, aprovado em 2026-12-28 na segunda rodada: ✅.** A pasta mostra 2 requests e 7 asserções, 0 falhas, na
+18081. São 7, e não 8, porque o controle confere as duas listas vazias num teste só.
+
+- **Primeira rodada, dois acertos no request 1.** O nome do método era aceito em três campos (`method`, `name` ou
+  `httpMethod`), e na nota só o `API_DOCS_OPENAPI_JSON` era contado. Com o campo trocado de nome, ou com um
+  `API_DOCS_SWAGGER_UI` a mais na nota, o teste ficava verde.
+- **Segunda rodada.** As 49 respostas alteradas e mais essas três deram vermelho, cada uma só no passo esperado. Com os métodos
+  em outra ordem, continua verde. Na `env-backend-scan25docs` caiu só a parte da documentação, e na
+  `env-backend-scan25metodos`, só a dos métodos, nos dois requests. Com os alvos trocados, caiu tudo menos o passo 1.
+  Collection inteira: 29 requests, 80 asserções, 0 falhas.
 
 ---
 

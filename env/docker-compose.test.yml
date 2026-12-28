@@ -233,7 +233,7 @@ services:
     # "furado-mock": o SCAN-19 ao SCAN-25 — stub furado.json, uma falha por módulo do scan.
     # "spa-mock": o controle dos sete — stub spa.json, 200 com a mesma página em tudo
     # (menos em /?next=, que redireciona para o próprio login: SCAN-23; e com X-Forwarded-Host,
-    # que volta no canonical da página: SCAN-24).
+    # que volta no canonical da página: SCAN-24). Na raiz, aceita qualquer método: SCAN-25.
     # *.dns-mock.test: os alvos do DNS falso (SCAN-06, SCAN-07). O alias dá o A (o
     # HTTP do scan cai aqui, stub dns-mock.json); os registros de email vêm do coredns.
     networks:

@@ -110,6 +110,29 @@
         "caso": "SCAN-24",
         "nota": "HOST_HEADER (passivo), reflexao benigna: repete o host recebido so no canonical da pagina, sem redirecionar e sem cookie. O modulo registra como BODY e LOW, e isso nao entra na nota. So com X-Forwarded-Host no pedido; nenhum outro modulo manda esse header."
       }
+    },
+    {
+      "priority": 10,
+      "request": {
+        "method": "ANY",
+        "urlPath": "/",
+        "headers": {
+          "Host": {
+            "matches": "spa-mock(:[0-9]+)?"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "application/json"
+        },
+        "body": "{\"ok\":true}"
+      },
+      "metadata": {
+        "caso": "SCAN-25",
+        "nota": "HTTP_METHODS (passivo), falso positivo classico: aceita qualquer metodo na raiz, ate um inventado, como um site com front-controller. O modulo manda antes um metodo que nao existe e, se ele passa, nao confia em PUT, DELETE e TRACE. Nao pode ser HTML: com 200 e HTML a sonda ja descarta cada metodo sozinha. O GET cai nos outros stubs, que tem prioridade maior."
+      }
     }
   ]
 }

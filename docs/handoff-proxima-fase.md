@@ -33,7 +33,7 @@ Criado em 2026-12-18. Complementa o `HANDOFF.md` da raiz: as regras da §0, o ri
 | AC | BUG-45 (P2): o PDF corta frases no meio e esconde o rótulo de gravidade | Claude | ✅ 2026-12-24 |
 | AD | BUG-46 (P2): host repetido só no texto da página sai como falha grave no laudo | Claude | ✅ 2026-12-28 |
 | 1 | Casos dos bugs: SCAN-18 e SCORE-02 (Postman), API-01, PLAN-05 e REP-03 (RestAssured) | dono | ✅ 2026-12-22: SCAN-18 ✅ 2026-12-21 (ficha 35); SCORE-02 ✅ 2026-12-21 (ficha 36); API-01 ✅ 2026-12-22 (ficha 37); PLAN-05 ✅ 2026-12-22 (ficha 38); REP-03 ✅ 2026-12-22 (ficha 39) |
-| 2 | Postman, bloco A: módulos de segurança do scan | dono | 🔲 **em andamento:** alvos prontos (2026-12-22); SCAN-19 ✅ 2026-12-23 (ficha 40); SCAN-20 ✅ 2026-12-23 (ficha 41); SCAN-21 ✅ 2026-12-24 (ficha 42); SCAN-22 ✅ 2026-12-26 (ficha 43); SCAN-23 ✅ 2026-12-26 (ficha 44); SCAN-24 ✅ 2026-12-28 (ficha 45); próximo: SCAN-25 |
+| 2 | Postman, bloco A: módulos de segurança do scan | dono | 🔲 **em andamento:** alvos prontos (2026-12-22); SCAN-19 ✅ 2026-12-23 (ficha 40); SCAN-20 ✅ 2026-12-23 (ficha 41); SCAN-21 ✅ 2026-12-24 (ficha 42); SCAN-22 ✅ 2026-12-26 (ficha 43); SCAN-23 ✅ 2026-12-26 (ficha 44); SCAN-24 ✅ 2026-12-28 (ficha 45); SCAN-25 ✅ 2026-12-28 (ficha 46). Os sete casos do bloco estão prontos |
 | 3 | Postman, bloco B: módulos da conta | dono | 🔲 |
 | 4 | Playwright: decisões, scaffold, UI-05 (BUG-26) e os casos portados | os dois | 🔲 |
 | 5 | RestAssured: o que o Postman faz mal | dono | 🔲 |
@@ -53,6 +53,8 @@ sempre redireciona para um endereço interno vira SSRF). Achado no fix do BUG-40
 Achado ao medir o SCAN-22: BUG-43 (P3, corrigido na Etapa AA). Achado no fix dele: BUG-44 (P1, corrigido na Etapa AB).
 Achado no fix do BUG-44: BUG-45 (P2, desenho do PDF, corrigido na Etapa AC). Achado ao medir o SCAN-24: BUG-46 (P2, host
 repetido só no texto da página saía como HIGH no PDF e na tela, e reprovava na conformidade; corrigido na Etapa AD).
+Achados ao medir o SCAN-25, os dois P3 e abertos: BUG-47 (a comparação de scans ignora a gravidade do item) e BUG-48 (textos
+sem acento no laudo em português).
 
 ## 3. Ponto de partida (conferido em 2026-12-18)
 
@@ -247,8 +249,8 @@ não pode acusar. Para arquivo sensível e documentação de API, o controle mel
 - ✅ `furado-mock` e `spa-mock`, os alvos do bloco A inteiro (2026-12-22): stubs `furado.json` e `spa.json`, alias e
   `SSRF_TEST_ALLOWLIST`. O `furado-mock` tem a falha dos sete casos, e os oito módulos acusaram a falha plantada.
   O `spa-mock` é o controle: a mesma página com 200 em qualquer caminho, e nenhum dos oito acusou. Desde 2026-12-26
-  há duas exceções: `/?next=` manda para o `/entrar` do próprio site (SCAN-23), e o `X-Forwarded-Host` volta no `canonical`
-  da página (SCAN-24). Para o SCAN-20 e o
+  há exceções: `/?next=` manda para o `/entrar` do próprio site (SCAN-23), e o `X-Forwarded-Host` volta no `canonical`
+  da página (SCAN-24). Desde 2026-12-28, a raiz aceita qualquer método além do `GET`, com 200 e JSON (SCAN-25). Para o SCAN-20 e o
   SCAN-21, a URL leva `?file=a&url=b`, nos dois alvos. Com o ambiente novo,
   as suítes seguiram verdes: Postman com 14 requests e 37 asserções, RestAssured com 105 testes.
 - Armadilha já paga: o mapeamento do `limpo-mock` usa `"url": "/"` e não casa `/?file=a`. Nos novos, use

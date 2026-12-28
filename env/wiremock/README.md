@@ -15,6 +15,7 @@ reload).
 - `mappings/spa.json` — o `spa-mock`, controle dos sete: 200 com a mesma página
   em qualquer caminho. Exceções: `/?next=` redireciona para o `/entrar` do
   próprio site (SCAN-23), e o `X-Forwarded-Host` volta no `canonical` da página (SCAN-24).
+  Na raiz, aceita qualquer método além do `GET`, com 200 e JSON (SCAN-25).
 - Os outros são um alvo por caso. O comentário do serviço `wiremock`, no
   `docker-compose.test.yml`, lista todos.
 

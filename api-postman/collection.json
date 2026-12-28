@@ -1550,6 +1550,173 @@
           ]
         }
       ]
+    },
+    {
+      "name": "SCAN-25 - Documentação de API e métodos HTTP",
+      "item": [
+        {
+          "name": "1. furado-mock (API docs e métodos HTTP perigosos)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwtEnterprise}}"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "pt-BR"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/scan?url=http://furado-mock:8080/&active=false",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "scan"
+              ],
+              "query": [
+                {
+                  "key": "url",
+                  "value": "http://furado-mock:8080/"
+                },
+                {
+                  "key": "active",
+                  "value": "false"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"SCAN-25 (furado) - 200 e moduleStatus API_DOCS / HTTP_METHODS OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.moduleStatus && body.moduleStatus.API_DOCS).to.eql(\"OK\");",
+                  "    pm.expect(body.moduleStatus && body.moduleStatus.HTTP_METHODS).to.eql(\"OK\");",
+                  "});",
+                  "",
+                  "pm.test(\"SCAN-25 (furado) - apiDocsExposure tem 1 item (/v3/api-docs, OPENAPI_JSON, HIGH)\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.apiDocsExposure).to.be.an(\"array\").with.lengthOf(1);",
+                  "    const item = body.apiDocsExposure[0];",
+                  "    pm.expect(item.path).to.eql(\"/v3/api-docs\");",
+                  "    pm.expect(item.type).to.eql(\"OPENAPI_JSON\");",
+                  "    pm.expect(item.severity).to.eql(\"HIGH\");",
+                  "});",
+                  "",
+                  "pm.test(\"SCAN-25 (furado) - dangerousHttpMethods tem PUT/DELETE HIGH e TRACE LOW (qualquer ordem)\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.dangerousHttpMethods).to.be.an(\"array\").with.lengthOf(3);",
+                  "    const expectedSeverities = { PUT: \"HIGH\", DELETE: \"HIGH\", TRACE: \"LOW\" };",
+                  "    const byMethod = new Map();",
+                  "    for (const entry of body.dangerousHttpMethods) {",
+                  "        const method = entry && entry.method;",
+                  "        pm.expect(method, `Item sem campo method: ${JSON.stringify(entry)}`).to.be.a(\"string\");",
+                  "        pm.expect(byMethod.has(method), `Método duplicado em dangerousHttpMethods: ${method}`).to.be.false;",
+                  "        byMethod.set(method, entry.severity);",
+                  "    }",
+                  "    pm.expect([...byMethod.keys()].sort()).to.eql([\"DELETE\", \"PUT\", \"TRACE\"]);",
+                  "    for (const [method, expectedSeverity] of Object.entries(expectedSeverities)) {",
+                  "        pm.expect(byMethod.get(method), `Severidade de ${method}`).to.eql(expectedSeverity);",
+                  "    }",
+                  "});",
+                  "",
+                  "pm.test(\"SCAN-25 (furado) - score.issues tem 1 API_DOCS* (API_DOCS_OPENAPI_JSON MEDIUM) e 3 DANGEROUS_HTTP_METHOD (2 HIGH, 1 LOW)\", function () {",
+                  "    const body = pm.response.json();",
+                  "    const issues = body.score && body.score.issues;",
+                  "    pm.expect(issues, \"score.issues ausente ou inválido\").to.be.an(\"array\");",
+                  "    const apiDocsIssues = issues.filter((entry) => entry && typeof entry.id === \"string\" && entry.id.startsWith(\"API_DOCS\"));",
+                  "    pm.expect(apiDocsIssues, `Issues API_DOCS*: ${JSON.stringify(apiDocsIssues)}`).to.have.lengthOf(1);",
+                  "    pm.expect(apiDocsIssues[0].id).to.eql(\"API_DOCS_OPENAPI_JSON\");",
+                  "    pm.expect(apiDocsIssues[0].severity).to.eql(\"MEDIUM\");",
+                  "    const methodIssues = issues.filter((entry) => entry && entry.id === \"DANGEROUS_HTTP_METHOD\");",
+                  "    pm.expect(methodIssues, `Issues DANGEROUS_HTTP_METHOD: ${JSON.stringify(methodIssues)}`).to.have.lengthOf(3);",
+                  "    const highCount = methodIssues.filter((entry) => entry.severity === \"HIGH\").length;",
+                  "    const lowCount = methodIssues.filter((entry) => entry.severity === \"LOW\").length;",
+                  "    pm.expect(highCount, `Esperado 2 HIGH em DANGEROUS_HTTP_METHOD: ${JSON.stringify(methodIssues)}`).to.eql(2);",
+                  "    pm.expect(lowCount, `Esperado 1 LOW em DANGEROUS_HTTP_METHOD: ${JSON.stringify(methodIssues)}`).to.eql(1);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2. spa-mock (controle sem API docs e sem métodos perigosos)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwtEnterprise}}"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "pt-BR"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/scan?url=http://spa-mock: 8080/&active=false",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "scan"
+              ],
+              "query": [
+                {
+                  "key": "url",
+                  "value": "http://spa-mock:8080/"
+                },
+                {
+                  "key": "active",
+                  "value": "false"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"SCAN-25 (spa) - 200 e moduleStatus API_DOCS / HTTP_METHODS OK\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.moduleStatus && body.moduleStatus.API_DOCS).to.eql(\"OK\");",
+                  "    pm.expect(body.moduleStatus && body.moduleStatus.HTTP_METHODS).to.eql(\"OK\");",
+                  "});",
+                  "",
+                  "pm.test(\"SCAN-25 (spa) - apiDocsExposure e dangerousHttpMethods vazios\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.apiDocsExposure).to.eql([]);",
+                  "    pm.expect(body.dangerousHttpMethods).to.eql([]);",
+                  "});",
+                  "",
+                  "pm.test(\"SCAN-25 (spa) - score.issues sem API_DOCS*/DANGEROUS_HTTP_METHOD e com SSL_INVALID\", function () {",
+                  "    const body = pm.response.json();",
+                  "    const issues = body.score && body.score.issues;",
+                  "    pm.expect(issues, \"score.issues ausente ou inválido\").to.be.an(\"array\");",
+                  "    const apiDocsIssues = issues.filter((entry) => entry && typeof entry.id === \"string\" && entry.id.startsWith(\"API_DOCS\"));",
+                  "    pm.expect(apiDocsIssues, `Issues API_DOCS*: ${JSON.stringify(apiDocsIssues)}`).to.have.lengthOf(0);",
+                  "    const methodIssues = issues.filter((entry) => entry && entry.id === \"DANGEROUS_HTTP_METHOD\");",
+                  "    pm.expect(methodIssues, `Issues DANGEROUS_HTTP_METHOD: ${JSON.stringify(methodIssues)}`).to.have.lengthOf(0);",
+                  "    const temSslInvalid = issues.some((entry) => entry && entry.id === \"SSL_INVALID\");",
+                  "    pm.expect(temSslInvalid, `Issues recebidos: ${JSON.stringify(issues)}`).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
     }
   ],
   "event": [
