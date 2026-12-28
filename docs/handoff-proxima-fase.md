@@ -31,8 +31,9 @@ Criado em 2026-12-18. Complementa o `HANDOFF.md` da raiz: as regras da §0, o ri
 | AA | BUG-43 (P3): CORS com `*` sem credenciais tem três vereditos no laudo | Claude | ✅ 2026-12-24 |
 | AB | BUG-44 (P1): o PDF dá 500 com achado de Host Header ou Path Traversal | Claude | ✅ 2026-12-24 |
 | AC | BUG-45 (P2): o PDF corta frases no meio e esconde o rótulo de gravidade | Claude | ✅ 2026-12-24 |
+| AD | BUG-46 (P2): host repetido só no texto da página sai como falha grave no laudo | Claude | ✅ 2026-12-28 |
 | 1 | Casos dos bugs: SCAN-18 e SCORE-02 (Postman), API-01, PLAN-05 e REP-03 (RestAssured) | dono | ✅ 2026-12-22: SCAN-18 ✅ 2026-12-21 (ficha 35); SCORE-02 ✅ 2026-12-21 (ficha 36); API-01 ✅ 2026-12-22 (ficha 37); PLAN-05 ✅ 2026-12-22 (ficha 38); REP-03 ✅ 2026-12-22 (ficha 39) |
-| 2 | Postman, bloco A: módulos de segurança do scan | dono | 🔲 **em andamento:** alvos prontos (2026-12-22); SCAN-19 ✅ 2026-12-23 (ficha 40); SCAN-20 ✅ 2026-12-23 (ficha 41); SCAN-21 ✅ 2026-12-24 (ficha 42); SCAN-22 ✅ 2026-12-26 (ficha 43); SCAN-23 ✅ 2026-12-26 (ficha 44); próximo: SCAN-24 |
+| 2 | Postman, bloco A: módulos de segurança do scan | dono | 🔲 **em andamento:** alvos prontos (2026-12-22); SCAN-19 ✅ 2026-12-23 (ficha 40); SCAN-20 ✅ 2026-12-23 (ficha 41); SCAN-21 ✅ 2026-12-24 (ficha 42); SCAN-22 ✅ 2026-12-26 (ficha 43); SCAN-23 ✅ 2026-12-26 (ficha 44); SCAN-24 ✅ 2026-12-28 (ficha 45); próximo: SCAN-25 |
 | 3 | Postman, bloco B: módulos da conta | dono | 🔲 |
 | 4 | Playwright: decisões, scaffold, UI-05 (BUG-26) e os casos portados | os dois | 🔲 |
 | 5 | RestAssured: o que o Postman faz mal | dono | 🔲 |
@@ -50,7 +51,8 @@ BUG-38 (P2, corrigido na Etapa W). Achado no fix dele: BUG-39 (P2, o mesmo engan
 `Location`, corrigido na Etapa X). Achados no fix do BUG-39: BUG-40 (P1, corrigido na Etapa Y) e BUG-41 (P2, site que
 sempre redireciona para um endereço interno vira SSRF). Achado no fix do BUG-40: BUG-42 (P1, corrigido na Etapa Z).
 Achado ao medir o SCAN-22: BUG-43 (P3, corrigido na Etapa AA). Achado no fix dele: BUG-44 (P1, corrigido na Etapa AB).
-Achado no fix do BUG-44: BUG-45 (P2, desenho do PDF, corrigido na Etapa AC).
+Achado no fix do BUG-44: BUG-45 (P2, desenho do PDF, corrigido na Etapa AC). Achado ao medir o SCAN-24: BUG-46 (P2, host
+repetido só no texto da página saía como HIGH no PDF e na tela, e reprovava na conformidade; corrigido na Etapa AD).
 
 ## 3. Ponto de partida (conferido em 2026-12-18)
 
@@ -80,8 +82,10 @@ Achado no fix do BUG-44: BUG-45 (P2, desenho do PDF, corrigido na Etapa AC).
   `env-backend-bug44`, tem as Etapas AA e AB.
 - **Depois da Etapa AC:** Backend com suíte 1221. O "antes" da Etapa AC é a imagem `env-backend-bug44`; a corrigida,
   `env-backend-bug45`, tem as Etapas AA a AC.
-- **No ar desde 2026-12-24:** a 18081 roda o Backend `d6ebfb0` (`env-backend-d6ebfb0`) e a 8090, o Frontend `47145a5`
-  (`env-frontend-47145a5`), as versões da Etapa AC. A 8099 continua na antiga. Para voltar, `docker tag` da imagem antiga
+- **Depois da Etapa AD:** Backend com suíte 1228, Vitest 78. O "antes" da Etapa AD são as imagens `env-backend-d6ebfb0` e
+  `env-frontend-47145a5`.
+- **No ar desde 2026-12-28:** a 18081 roda o Backend `45b1732` (`env-backend-45b1732`) e a 8090, o Frontend `cca8242`
+  (`env-frontend-cca8242`), as versões da Etapa AD. A 8099 continua na antiga. Para voltar, `docker tag` da imagem antiga
   e `up -d --no-deps --no-build`.
 - **Tela nova, aba velha:** o nginx de teste não manda `Cache-Control`, e o navegador pode ficar com o
   pacote antigo depois do `up frontend`. Recarregue sem cache antes de concluir que o fix não funcionou.
@@ -243,7 +247,8 @@ não pode acusar. Para arquivo sensível e documentação de API, o controle mel
 - ✅ `furado-mock` e `spa-mock`, os alvos do bloco A inteiro (2026-12-22): stubs `furado.json` e `spa.json`, alias e
   `SSRF_TEST_ALLOWLIST`. O `furado-mock` tem a falha dos sete casos, e os oito módulos acusaram a falha plantada.
   O `spa-mock` é o controle: a mesma página com 200 em qualquer caminho, e nenhum dos oito acusou. Desde 2026-12-26
-  há uma exceção, para o SCAN-23: `/?next=` manda para o `/entrar` do próprio site. Para o SCAN-20 e o
+  há duas exceções: `/?next=` manda para o `/entrar` do próprio site (SCAN-23), e o `X-Forwarded-Host` volta no `canonical`
+  da página (SCAN-24). Para o SCAN-20 e o
   SCAN-21, a URL leva `?file=a&url=b`, nos dois alvos. Com o ambiente novo,
   as suítes seguiram verdes: Postman com 14 requests e 37 asserções, RestAssured com 105 testes.
 - Armadilha já paga: o mapeamento do `limpo-mock` usa `"url": "/"` e não casa `/?file=a`. Nos novos, use

@@ -26,7 +26,7 @@
       },
       "metadata": {
         "caso": "SCAN-19 a SCAN-25",
-        "nota": "Controle: responde 200 com a mesma pagina em qualquer caminho, como um site feito em React sem 404. E o falso positivo classico de /.env e /v3/api-docs. O csrf-token esta ali de proposito: sem a defesa contra HTML, a pagina passaria por um .env (tem \"=\" e a palavra token). Outro metodo cai no 404 padrao. Unica excecao: ?next= na raiz, no stub do SCAN-23."
+        "nota": "Controle: responde 200 com a mesma pagina em qualquer caminho, como um site feito em React sem 404. E o falso positivo classico de /.env e /v3/api-docs. O csrf-token esta ali de proposito: sem a defesa contra HTML, a pagina passaria por um .env (tem \"=\" e a palavra token). Outro metodo cai no 404 padrao. Excecoes, so na raiz: ?next= (stub do SCAN-23) e o header X-Forwarded-Host (stub do SCAN-24)."
       }
     },
     {
@@ -77,6 +77,38 @@
       "metadata": {
         "caso": "SCAN-23",
         "nota": "OPEN_REDIRECT (scan ativo), falso positivo classico: redireciona para o login do proprio site e guarda o endereco recebido num parametro. O visitante nao sai do site, entao nao e falha. So na raiz e so com ?next=; o scan testa esse nome sozinho. Nenhum outro modulo manda next na raiz."
+      }
+    },
+    {
+      "priority": 2,
+      "request": {
+        "method": "GET",
+        "urlPath": "/",
+        "headers": {
+          "Host": {
+            "matches": "spa-mock(:[0-9]+)?"
+          },
+          "X-Forwarded-Host": {
+            "matches": ".+"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "text/html; charset=utf-8",
+          "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+          "Content-Security-Policy": "default-src 'self'; frame-ancestors 'none'",
+          "X-Frame-Options": "DENY",
+          "X-Content-Type-Options": "nosniff",
+          "Referrer-Policy": "strict-origin-when-cross-origin",
+          "Permissions-Policy": "camera=(), microphone=(), geolocation=()"
+        },
+        "body": "<!doctype html><html><head><title>spa-mock</title><link rel=\"canonical\" href=\"http://{{{request.headers.X-Forwarded-Host}}}/\"><meta name=\"csrf-token\" content=\"valor-de-teste\"></head><body><div id=\"root\"></div><script src=\"/assets/index.js\"></script></body></html>"
+      },
+      "metadata": {
+        "caso": "SCAN-24",
+        "nota": "HOST_HEADER (passivo), reflexao benigna: repete o host recebido so no canonical da pagina, sem redirecionar e sem cookie. O modulo registra como BODY e LOW, e isso nao entra na nota. So com X-Forwarded-Host no pedido; nenhum outro modulo manda esse header."
       }
     }
   ]

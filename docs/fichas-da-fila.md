@@ -146,6 +146,7 @@ ferramenta, três casos liberados pelo BUG-03 que nunca ganharam ficha, e o DOM-
 | 42 | SCAN-21 | P1 | Postman · `collection.json` | Entrou em 2026-12-23 (bloco A). SSRF no `furado-mock`, com a mesma URL do SCAN-20; controle no `spa-mock`. Achou o BUG-38 (página que repete o endereço). |
 | 43 | SCAN-22 | P1 | Postman · `collection.json` | Entrou em 2026-12-24 (bloco A). CORS aberto a qualquer origem no `furado-mock`; dois controles, o `spa-mock` (sem CORS) e o Juice Shop (`*` sem credenciais). Achou o BUG-43 (o laudo se contradiz com `*`). |
 | 44 | SCAN-23 | P1 | Postman · `collection.json` | Entrou em 2026-12-26 (bloco A). Redirecionamento aberto no `furado-mock`; controle no `spa-mock`, que redireciona para o próprio login com o endereço de fora num parâmetro. |
+| 45 | SCAN-24 | P1 | Postman · `collection.json` | Entrou em 2026-12-26 (bloco A). Host Header Injection no `furado-mock`, em scan passivo; controle no `spa-mock`, que só repete o host no texto da página. Achou o BUG-46 (o laudo trata esse controle como falha grave). |
 
 ---
 
@@ -2872,6 +2873,88 @@ caíram os três do request 1 e só o passo 1 do controle. Collection inteira: 2
 
 Detalhe que não muda o resultado: no `raw` do SCAN-19 e do SCAN-23 há um espaço antes da porta (`furado-mock: 8080`). O
 Newman monta o endereço pelo `query`, que está certo. Quem copiar o `raw` para outro lugar recebe 403 `DOMAIN_BLOCKED`.
+
+### 45. SCAN-24 (P1) · Postman · `collection.json` · acrescentado em 2026-12-26
+
+**O que prova e por quê.** Que o scan passivo acha um Host Header Injection: o site monta os próprios endereços com um header
+que o visitante controla. O golpe clássico é o e-mail de "redefinir senha": o atacante pede a troca com o host dele no
+header, e o link que chega à vítima aponta para o site do atacante. O módulo manda um host inventado em cinco headers e olha
+onde ele volta. No redirecionamento ou no cookie, é falha. Só no texto da página, é informativo e não tira nota.
+
+**Preparar.** Nada no ambiente. Na collection, uma pasta própria com os **dois** requests dentro dela. Nome sugerido:
+`SCAN-24 - Host header`.
+
+- `furado-mock`: com `X-Forwarded-Host`, redireciona para o host que veio. É a falha.
+- `spa-mock`: com `X-Forwarded-Host`, só repete o host no `canonical` da página, sem redirecionar. É o controle: o valor
+  volta, o módulo registra, mas não pode virar achado na nota. Isso entrou no `spa-mock` em 2026-12-26, para este caso.
+
+**Pedido.** Nos dois, `GET {{baseUrl}}/scan` com `url` e **`active=false`**, e os headers
+`Authorization: Bearer {{jwtEnterprise}}` e `Accept-Language: pt-BR`. Este módulo é passivo, ao contrário dos do SCAN-19 ao
+SCAN-23. A URL do alvo não leva parâmetro, e você não manda o `X-Forwarded-Host`: quem manda é o scan. Cada scan leva de 4
+a 25 s.
+
+**Afirmar:**
+
+| Passo | Campo | Request 1, `url=http://furado-mock:8080/` | Request 2, `url=http://spa-mock:8080/` (controle) |
+|---|---|---|---|
+| 1 | status HTTP | 200 | 200 |
+| 1 | `moduleStatus.HOST_HEADER` | `OK` | `OK` |
+| 2 | `hostHeaderFindings` | lista com **um** item | lista com **um** item |
+| 2 | `injectedHeader` do item | `X-Forwarded-Host` | `X-Forwarded-Host` |
+| 2 | `reflectionPoint` do item | `LOCATION` | `BODY` |
+| 2 | `severity` do item | `HIGH` | `LOW` |
+| 2 | `evidence` do item | **começa** com `Location: http://cyberaudit-probe` | não afirmar |
+| 3 | `score.issues`, itens com `id` = `HOST_HEADER` | **um**, com `severity` = `HIGH` | nenhum |
+| 3 | `score.issues`, item com `id` = `SSL_INVALID` | não precisa | existe (prova que a lista foi lida) |
+
+**Armadilhas (medidas em 2026-12-26).**
+- **No controle, a lista não é vazia.** Ela tem um item, `BODY` e `LOW`. O que tem de faltar é o `HOST_HEADER` na nota.
+- **O nome do campo muda.** O módulo e o achado se chamam `HOST_HEADER`, mas a lista é `hostHeaderFindings`.
+- **Afirme o tamanho da lista e a quantidade na nota**, não só o primeiro item certo. O módulo testa cinco headers, e os
+  dois alvos só reagem a um.
+- **No `evidence`, use "começa com", e não "contém".** Um desvio para dentro do site, com o host só num parâmetro, também
+  conteria o valor.
+- **Não afirme o `evidence` do controle.** É texto de tela e muda com o idioma.
+- **Use um token de plano pago.** Com a qa-free ou sem token, o scan passivo dá 200, mas a lista vem `null`: o detalhe é
+  bloqueado no plano grátis.
+- **Não afirme a nota, o risco nem o total de achados.** O `furado-mock` tem as falhas dos outros casos.
+- **Não afirme a conformidade (`compliance`).** Ela reprovava o controle por engano no `spa-mock`. É o BUG-46, achado ao
+  medir este caso. A 18081 já tem a correção desde 2026-12-28, mas a conformidade fica fora deste caso.
+- **Cache.** Repetir em menos de 2 min devolve o resultado guardado, que é o mesmo. O scan passivo e o ativo são guardados
+  separados, então este caso não aproveita os do SCAN-19 ao SCAN-23.
+
+**Como rodar só a pasta** (em `api-postman/`):
+`npx newman run collection.json -e environment.local.json --folder "SCAN-24 - Host header"`
+Têm de aparecer 2 requests e 6 asserções (se você fizer um `pm.test` por passo).
+
+**Ver o vermelho.** Sozinho: troque os alvos entre os dois requests, sem mexer nas asserções, e caem os passos 2 e 3 dos
+dois. Desfaça no fim. Este caso não nasceu de um bug: as duas imagens abaixo foram quebradas de propósito. A
+`env-backend-scan24red` não olha o redirecionamento e trata o texto da página como falha. A `env-backend-scan24corpo` só
+trata o texto da página como falha, e só o controle percebe.
+
+| Imagem | Alvo | `moduleStatus` | `hostHeaderFindings` | `HOST_HEADER` na nota | Passos que acusam |
+|---|---|---|---|---|---|
+| `env-backend` (certa) | `furado-mock` | OK | `LOCATION`, HIGH | HIGH | nenhum |
+| `env-backend` (certa) | `spa-mock` | OK | `BODY`, LOW | nenhum | nenhum |
+| `env-backend-scan24red` | `furado-mock` | OK | **`[]`** | **nenhum** | request 1, passos 2 e 3 |
+| `env-backend-scan24red` | `spa-mock` | OK | **`BODY`, HIGH** | **HIGH** | request 2, passos 2 e 3 |
+| `env-backend-scan24corpo` | `furado-mock` | OK | `LOCATION`, HIGH | HIGH | nenhum |
+| `env-backend-scan24corpo` | `spa-mock` | OK | **`BODY`, HIGH** | **HIGH** | request 2, passos 2 e 3 |
+
+**O que este caso não cobre.** O host devolvido num cookie (`SET_COOKIE`) e os outros quatro headers. O PDF do mesmo alvo
+seria o REP-04, em RestAssured.
+
+**Conferido em 2026-12-26** (18081 e as imagens quebradas em portas à parte, qa-enterprise, pt-BR): a tabela e as
+armadilhas acima. Alterei a resposta um campo por vez: 33 mudanças, cada uma percebida só no passo esperado. Com o
+`canonical` novo no `spa-mock`, a collection continua verde: 25 requests e 67 asserções.
+
+**Escrito pelo dono, aprovado em 2026-12-28 na primeira rodada: ✅.** A pasta mostra 2 requests e 6 asserções, 0 falhas, na
+18081. As 33 respostas alteradas deram vermelho, cada uma só no passo esperado. Na `env-backend-scan24red` caíram os passos
+2 e 3 dos dois requests, e na `env-backend-scan24corpo`, só os do controle. Com os alvos trocados caíram os passos 2 e 3 dos
+dois. Collection inteira: 27 requests, 73 asserções, 0 falhas.
+
+Detalhe que não muda o resultado: o `raw` do request 2 tem um espaço antes da porta (`spa-mock: 8080`), como já acontecia no
+SCAN-19 e no SCAN-23. O Newman usa o `query`, que está certo.
 
 ---
 

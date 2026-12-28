@@ -1661,6 +1661,19 @@ posição dele na fila também é decisão do dono.
 - **Ambiente:** em 2026-12-24 a 18081 passou para o Backend `d6ebfb0` e a 8090 para o Frontend `47145a5`, já com as Etapas
   AA a AC. O banco não mudou. Collection depois da troca: 20 requests e 55 asserções, sem falha.
 
+### Etapa AD — BUG-46 ✅ corrigido (host repetido só na página saía como falha grave) — 2026-12-28
+- **Causa:** só a nota olhava a gravidade do achado. A conformidade reprovava com qualquer item na lista, e o PDF, o laudo em
+  texto e a tela tinham `HIGH` escrito fixo.
+- **Fix (Backend e tela):** a regra da nota virou uma só, `HostHeaderFinding.exploravel()`, usada também na conformidade. Os
+  laudos e a tela mostram a gravidade do próprio achado. Na tela, `hostHeader.ts`. O texto de ajuda do módulo foi corrigido.
+- **Regressão:** `HostHeaderVereditoUnicoTest` (7), 2 vermelhos no código antigo. Suíte 1221 → 1228. `hostHeader.test.ts` (4),
+  Vitest 74 → 78. O "antes" está em `env-backend-d6ebfb0` e `env-frontend-47145a5`; a corrigida, em `env-backend-45b1732` e
+  `env-frontend-cca8242`.
+- **Ao vivo:** tabela no `docs/bugs/BUG-46`. Suítes do dono com a imagem corrigida: Postman 25 requests e 67 asserções, sem falha; RestAssured 105 / 0 / 0.
+- **Caso de QA:** o SCAN-24 (✅ 2026-12-28) usa o mesmo alvo e confere a nota e a gravidade na lista.
+- **Ambiente:** em 2026-12-28 a 18081 passou para o Backend `45b1732` e a 8090 para o Frontend `cca8242`. O banco não mudou.
+  Collection depois da troca: 25 requests e 67 asserções, sem falha.
+
 ---
 
 ## 13. Retomar aqui (2026-11-24)
@@ -1676,7 +1689,7 @@ não mudam: miram a porta de dentro do container, que continua 8081.
 
 ### Estado
 
-- **Bugs:** BUG-01 a BUG-23, BUG-25 a BUG-29, BUG-36, BUG-38 a BUG-40, BUG-42 a BUG-45 corrigidos, cada um com regressão no Backend ou no Vitest. **Abertos, sem data para o
+- **Bugs:** BUG-01 a BUG-23, BUG-25 a BUG-29, BUG-36, BUG-38 a BUG-40, BUG-42 a BUG-46 corrigidos, cada um com regressão no Backend ou no Vitest. **Abertos, sem data para o
   fix:** BUG-24 (P3, 2026-12-16), a mensagem de falha da busca (`headers.error`) sai em português no
   laudo em inglês; BUG-30 (P3, 2026-12-18), duas cargas de path traversal
   nunca são enviadas; BUG-31 (P2, 2026-12-20), subdomain takeover não pesa na nota; BUG-32 (P3,
