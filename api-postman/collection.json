@@ -1717,6 +1717,147 @@
           ]
         }
       ]
+    },
+    {
+      "name": "SCAN-26 - Endereço repetido não é SSRF",
+      "item": [
+        {
+          "name": "1. furado-mock (SSRF em /proxy com GCP_METADATA)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwtEnterprise}}"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "pt-BR"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/scan?url=http://furado-mock: 8080/proxy?url=&active=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "scan"
+              ],
+              "query": [
+                {
+                  "key": "url",
+                  "value": "http://furado-mock:8080/proxy?url=b"
+                },
+                {
+                  "key": "active",
+                  "value": "true"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"SCAN-26 (furado) - 200, SSRF OK e url preservada\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.moduleStatus && body.moduleStatus.SSRF).to.eql(\"OK\");",
+                  "    pm.expect(body.url).to.eql(\"http://furado-mock:8080/proxy?url=b\");",
+                  "});",
+                  "",
+                  "pm.test(\"SCAN-26 (furado) - ssrfFindings contém exatamente 1 item (url / GCP_METADATA / CRITICAL)\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.ssrfFindings).to.be.an(\"array\").with.lengthOf(1);",
+                  "    const item = body.ssrfFindings[0];",
+                  "    pm.expect(item.parameter).to.eql(\"url\");",
+                  "    pm.expect(item.indicator).to.eql(\"GCP_METADATA\");",
+                  "    pm.expect(item.severity).to.eql(\"CRITICAL\");",
+                  "    pm.expect(item.evidence).to.be.a(\"string\").and.to.include(\"Missing Metadata-Flavor\");",
+                  "});",
+                  "",
+                  "pm.test(\"SCAN-26 (furado) - score.issues contém exatamente 1 SSRF CRITICAL\", function () {",
+                  "    const body = pm.response.json();",
+                  "    const issues = body.score && body.score.issues;",
+                  "    pm.expect(issues, \"score.issues ausente ou inválido\").to.be.an(\"array\");",
+                  "    const ssrfIssues = issues.filter((entry) => entry && entry.id === \"SSRF\");",
+                  "    pm.expect(ssrfIssues, `Issues SSRF recebidos: ${JSON.stringify(ssrfIssues)}`).to.have.lengthOf(1);",
+                  "    pm.expect(ssrfIssues[0].severity).to.eql(\"CRITICAL\");",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2. spa-mock (controle /login sem SSRF)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwtEnterprise}}"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "pt-BR"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/scan?url=http://spa-mock: 8080/login?url=&active=true",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "scan"
+              ],
+              "query": [
+                {
+                  "key": "url",
+                  "value": "http://spa-mock:8080/login?url=b"
+                },
+                {
+                  "key": "active",
+                  "value": "true"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test(\"SCAN-26 (spa) - 200, SSRF OK e url preservada\", function () {",
+                  "    pm.response.to.have.status(200);",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.moduleStatus && body.moduleStatus.SSRF).to.eql(\"OK\");",
+                  "    pm.expect(body.url).to.eql(\"http://spa-mock:8080/login?url=b\");",
+                  "});",
+                  "",
+                  "pm.test(\"SCAN-26 (spa) - ssrfFindings é lista vazia\", function () {",
+                  "    const body = pm.response.json();",
+                  "    pm.expect(body.ssrfFindings).to.eql([]);",
+                  "});",
+                  "",
+                  "pm.test(\"SCAN-26 (spa) - score.issues sem SSRF e com SSL_INVALID\", function () {",
+                  "    const body = pm.response.json();",
+                  "    const issues = body.score && body.score.issues;",
+                  "    pm.expect(issues, \"score.issues ausente ou inválido\").to.be.an(\"array\");",
+                  "    const temSsrf = issues.some((entry) => entry && entry.id === \"SSRF\");",
+                  "    const temSslInvalid = issues.some((entry) => entry && entry.id === \"SSL_INVALID\");",
+                  "    pm.expect(temSsrf, `Issues recebidos: ${JSON.stringify(issues)}`).to.be.false;",
+                  "    pm.expect(temSslInvalid, `Issues recebidos: ${JSON.stringify(issues)}`).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
     }
   ],
   "event": [

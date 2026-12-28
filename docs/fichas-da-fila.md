@@ -148,6 +148,7 @@ ferramenta, três casos liberados pelo BUG-03 que nunca ganharam ficha, e o DOM-
 | 44 | SCAN-23 | P1 | Postman · `collection.json` | Entrou em 2026-12-26 (bloco A). Redirecionamento aberto no `furado-mock`; controle no `spa-mock`, que redireciona para o próprio login com o endereço de fora num parâmetro. |
 | 45 | SCAN-24 | P1 | Postman · `collection.json` | Entrou em 2026-12-26 (bloco A). Host Header Injection no `furado-mock`, em scan passivo; controle no `spa-mock`, que só repete o host no texto da página. Achou o BUG-46 (o laudo trata esse controle como falha grave). |
 | 46 | SCAN-25 | P1 | Postman · `collection.json` | Entrou em 2026-12-28 (bloco A). Documentação de API aberta e métodos HTTP perigosos no `furado-mock`, em scan passivo; controle no `spa-mock`, que responde 200 para qualquer caminho e qualquer método. |
+| 47 | SCAN-26 | P1 | Postman · `collection.json` | Entrou em 2026-12-28, do BUG-38. SSRF de verdade no `furado-mock` (`/proxy`, com a recusa do Google); controle no `spa-mock` (`/login`, que só repete o endereço recebido). |
 
 ---
 
@@ -2664,7 +2665,7 @@ dois requests, sem mexer nas asserções, e caem os três passos dos dois. Desfa
 | `env-backend-scan21red` | `spa-mock` | OK | **`url`, `AWS_METADATA`, CRITICAL** | request 2, passos 2 e 3 |
 
 **O que este caso não cobre.** O `spa-mock` devolve sempre a mesma página, sem repetir o parâmetro. Uma página que repete o
-endereço era acusada à toa: é o BUG-38, achado ao medir este caso e corrigido em 2026-12-23. O caso dele seria o SCAN-26.
+endereço era acusada à toa: é o BUG-38, achado ao medir este caso e corrigido em 2026-12-23. O caso dele é o SCAN-26 (ficha 47).
 
 **Conferido em 2026-12-23** (18081 e a imagem quebrada numa porta à parte, qa-enterprise, pt-BR): a tabela e as
 armadilhas acima.
@@ -3041,6 +3042,83 @@ resposta com os métodos em outra ordem continua verde. O scan ativo dá o mesmo
   em outra ordem, continua verde. Na `env-backend-scan25docs` caiu só a parte da documentação, e na
   `env-backend-scan25metodos`, só a dos métodos, nos dois requests. Com os alvos trocados, caiu tudo menos o passo 1.
   Collection inteira: 29 requests, 80 asserções, 0 falhas.
+
+### 47. SCAN-26 (P1) · Postman · `collection.json` · acrescentado em 2026-12-28
+
+**O que prova e por quê.** Que o scan sabe separar duas páginas parecidas. As duas mostram o endereço de metadados do Google
+que o scan pôs no parâmetro. Numa, o servidor foi mesmo buscar esse endereço, e a resposta é a recusa do Google: isso é SSRF. Na
+outra, a página só repetiu a URL que recebeu, como faz um login que guarda para onde voltar: isso não é nada. O BUG-38 era
+acusar a segunda como SSRF crítico. O SCAN-21 não percebia, porque o controle dele não repete o parâmetro.
+
+**Preparar.** Nada no ambiente. Na collection, uma pasta própria com os **dois** requests dentro dela. Nome sugerido:
+`SCAN-26 - Endereço repetido não é SSRF`. Os dois endereços entraram nos alvos em 2026-12-28, para este caso.
+
+- `furado-mock`, em `/proxy?url=`: com o endereço do Google, devolve a página de recusa dele. É a falha.
+- `spa-mock`, em `/login?url=`: repete o que recebeu no `canonical` e num campo escondido. É o controle.
+
+**Pedido.** Nos dois, `GET {{baseUrl}}/scan` com `url` e **`active=true`**, e os headers
+`Authorization: Bearer {{jwtEnterprise}}` e `Accept-Language: pt-BR`. O alvo leva caminho e um parâmetro só, então não há
+`&` para codificar. Cada scan leva de 4 a 27 s.
+
+**Afirmar:**
+
+| Passo | Campo | Request 1, `url=http://furado-mock:8080/proxy?url=b` | Request 2, `url=http://spa-mock:8080/login?url=b` (controle) |
+|---|---|---|---|
+| 1 | status HTTP | 200 | 200 |
+| 1 | `moduleStatus.SSRF` | `OK` | `OK` |
+| 1 | `url` da resposta | `http://furado-mock:8080/proxy?url=b` | `http://spa-mock:8080/login?url=b` |
+| 2 | `ssrfFindings` | lista com **um** item | lista **vazia** (`[]`) |
+| 2 | `parameter` do item | `url` | — |
+| 2 | `indicator` do item | `GCP_METADATA` | — |
+| 2 | `severity` do item | `CRITICAL` | — |
+| 2 | `evidence` do item | **contém** `Missing Metadata-Flavor` | — |
+| 3 | `score.issues`, itens com `id` = `SSRF` | **um**, com `severity` = `CRITICAL` | nenhum |
+| 3 | `score.issues`, item com `id` = `SSL_INVALID` | não precisa | existe (prova que a lista foi lida) |
+
+**Armadilhas (medidas em 2026-12-28).**
+- **O campo `url` da resposta é o que prova que o controle testou algo.** Com `/login?x=1` ou com `/?url=b`, o scan responde
+  `OK` com a lista vazia, igualzinho ao certo, sem ter passado pela página que repete. Só o `url` percebe.
+- **Sem o `/proxy`, o request 1 acha outra falha.** Em `/?url=b`, o `furado-mock` responde como AWS, que é o SCAN-21. O
+  `indicator` sai `AWS_METADATA`.
+- **No `evidence`, não procure `computeMetadata`.** Esse texto também está no endereço que o scan enviou, e era ele que
+  enganava no BUG-38. O `Missing Metadata-Flavor` só existe na resposta do Google.
+- **É `active=true`.** No scan passivo o módulo nem aparece em `moduleStatus`, e a lista vem `[]`. O controle passaria nos
+  passos 2 e 3.
+- **Sem parâmetro nenhum, o módulo sai `SKIPPED`**, também com `[]`.
+- **Use a qa-enterprise.** Com a qa-pro, o scan ativo dá 403: o domínio não é verificado na conta dela.
+- **No controle, afirme a lista vazia, e não a ausência do campo.** `null` é como o Backend diz "não verificado".
+- **Não afirme a nota, o risco nem o total de achados do request 1.** O `furado-mock` tem as falhas dos outros casos.
+- **Cache.** Repetir em menos de 2 min devolve o resultado guardado, que é o mesmo. Nenhum outro caso usa estes endereços.
+
+**Como rodar só a pasta** (em `api-postman/`):
+`npx newman run collection.json -e environment.local.json --folder "SCAN-26 - Endereço repetido não é SSRF"`
+Têm de aparecer 2 requests e 6 asserções (se você fizer um `pm.test` por passo).
+
+**Ver o vermelho.** Sozinho: no request 2, troque `url=b` por `x=1`, e cai só o passo 1. Depois troque os alvos entre os dois
+requests, sem mexer nas asserções, e caem os três passos dos dois. Desfaça no fim. Este caso nasceu de um bug, e o vermelho de
+verdade é a `env-backend-d7f4468`, a versão de antes do conserto. A `env-backend-scan26demais` foi quebrada de propósito:
+conserta demais, e para de achar o Google.
+
+| Imagem | Alvo | `moduleStatus.SSRF` | `ssrfFindings` | Passos que acusam |
+|---|---|---|---|---|
+| `env-backend` (certa) | `/proxy` | OK | `url`, `GCP_METADATA`, CRITICAL | nenhum |
+| `env-backend` (certa) | `/login` | OK | `[]` | nenhum |
+| `env-backend-d7f4468` (BUG-38) | `/proxy` | OK | `url`, `GCP_METADATA`, CRITICAL | nenhum |
+| `env-backend-d7f4468` (BUG-38) | `/login` | OK | **`url`, `GCP_METADATA`, CRITICAL** | request 2, passos 2 e 3 |
+| `env-backend-scan26demais` | `/proxy` | OK | **`[]`** | request 1, passos 2 e 3 |
+| `env-backend-scan26demais` | `/login` | OK | `[]` | nenhum |
+
+**O que este caso não cobre.** O endereço devolvido no redirecionamento, que é o BUG-39 e seria o SCAN-27. As outras formas de
+escrever o endereço na página (JSON, JavaScript, entidade HTML) ficam com o teste do Backend, `SsrfEnderecoRepetidoTest`.
+
+**Conferido em 2026-12-28** (18081 e as outras imagens em portas à parte, qa-enterprise, pt-BR): a tabela e as armadilhas
+acima. Alterei a resposta um campo por vez: 37 mudanças, cada uma percebida só no passo esperado. Em inglês, o resultado é o
+mesmo. Com os endereços novos nos alvos, a collection continua verde: 29 requests e 80 asserções.
+
+**Escrito pelo dono, aprovado em 2026-12-28 na primeira rodada: ✅.** A pasta mostra 2 requests e 6 asserções, 0 falhas, na
+18081. As 37 respostas alteradas deram vermelho, cada uma só no passo esperado. Na `env-backend-d7f4468`, a do BUG-38, caíram
+os passos 2 e 3 do controle. Na `env-backend-scan26demais`, os passos 2 e 3 do request 1. Com os alvos trocados, caiu tudo, e
+com `x=1` no controle, só o passo 1. Collection inteira: 31 requests, 86 asserções, 0 falhas.
 
 ---
 

@@ -11,11 +11,12 @@ reload).
   responde (`GET /health` → 200). Não é um caso de teste, é sanity check do
   ambiente.
 - `mappings/furado.json` — o `furado-mock`, com uma falha por módulo do scan
-  (SCAN-19 a SCAN-25). A nota de cada stub diz de que caso ele é.
+  (SCAN-19 a SCAN-26). A nota de cada stub diz de que caso ele é.
 - `mappings/spa.json` — o `spa-mock`, controle dos sete: 200 com a mesma página
   em qualquer caminho. Exceções: `/?next=` redireciona para o `/entrar` do
   próprio site (SCAN-23), e o `X-Forwarded-Host` volta no `canonical` da página (SCAN-24).
   Na raiz, aceita qualquer método além do `GET`, com 200 e JSON (SCAN-25).
+  Em `/login?url=`, repete o endereço recebido (SCAN-26).
 - Os outros são um alvo por caso. O comentário do serviço `wiremock`, no
   `docker-compose.test.yml`, lista todos.
 

@@ -133,6 +133,40 @@
         "caso": "SCAN-25",
         "nota": "HTTP_METHODS (passivo), falso positivo classico: aceita qualquer metodo na raiz, ate um inventado, como um site com front-controller. O modulo manda antes um metodo que nao existe e, se ele passa, nao confia em PUT, DELETE e TRACE. Nao pode ser HTML: com 200 e HTML a sonda ja descarta cada metodo sozinha. O GET cai nos outros stubs, que tem prioridade maior."
       }
+    },
+    {
+      "priority": 3,
+      "request": {
+        "method": "GET",
+        "urlPath": "/login",
+        "queryParameters": {
+          "url": {
+            "matches": ".+"
+          }
+        },
+        "headers": {
+          "Host": {
+            "matches": "spa-mock(:[0-9]+)?"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "text/html; charset=utf-8",
+          "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+          "Content-Security-Policy": "default-src 'self'; frame-ancestors 'none'",
+          "X-Frame-Options": "DENY",
+          "X-Content-Type-Options": "nosniff",
+          "Referrer-Policy": "strict-origin-when-cross-origin",
+          "Permissions-Policy": "camera=(), microphone=(), geolocation=()"
+        },
+        "body": "<!doctype html><html><head><title>spa-mock</title><link rel=\"canonical\" href=\"http://spa-mock:8080{{request.url}}\"></head><body><form method=\"post\" action=\"/login\"><input type=\"hidden\" name=\"csrf_token\" value=\"valor-de-teste\"><input type=\"hidden\" name=\"url\" value=\"{{request.query.url}}\"><input type=\"text\" name=\"usuario\"></form></body></html>"
+      },
+      "metadata": {
+        "caso": "SCAN-26",
+        "nota": "SSRF (ativo), o falso positivo do BUG-38: a pagina so repete o endereco recebido, no canonical (codificado) e num campo escondido (puro), sem buscar nada. As chaves duplas escapam o HTML, para nao virar XSS."
+      }
     }
   ]
 }

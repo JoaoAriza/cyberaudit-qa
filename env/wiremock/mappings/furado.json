@@ -308,6 +308,68 @@
         "caso": "SCAN-25",
         "nota": "HTTP_METHODS (passivo): TRACE aceito. Tem de ser text/plain: com 200 e HTML, a sonda entende que o metodo foi ignorado. Outro metodo cai no 404 padrao."
       }
+    },
+    {
+      "priority": 5,
+      "request": {
+        "method": "GET",
+        "urlPath": "/proxy",
+        "queryParameters": {
+          "url": {
+            "matches": ".+"
+          }
+        },
+        "headers": {
+          "Host": {
+            "matches": "furado-mock(:[0-9]+)?"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "text/html; charset=utf-8",
+          "Strict-Transport-Security": "max-age=31536000; includeSubDomains",
+          "Content-Security-Policy": "default-src 'self'; frame-ancestors 'none'",
+          "X-Frame-Options": "DENY",
+          "X-Content-Type-Options": "nosniff",
+          "Referrer-Policy": "strict-origin-when-cross-origin",
+          "Permissions-Policy": "camera=(), microphone=(), geolocation=()"
+        },
+        "body": "<!doctype html><html><head><title>furado-mock</title></head><body><p>Proxy de teste: nada para mostrar.</p></body></html>"
+      },
+      "metadata": {
+        "caso": "SCAN-26",
+        "nota": "SSRF (ativo), pagina normal do proxy. So com ?url=. Nao repete o endereco recebido."
+      }
+    },
+    {
+      "priority": 1,
+      "request": {
+        "method": "GET",
+        "urlPath": "/proxy",
+        "queryParameters": {
+          "url": {
+            "contains": "metadata.google.internal"
+          }
+        },
+        "headers": {
+          "Host": {
+            "matches": "furado-mock(:[0-9]+)?"
+          }
+        }
+      },
+      "response": {
+        "status": 200,
+        "headers": {
+          "Content-Type": "text/html; charset=utf-8"
+        },
+        "body": "<!doctype html><html lang=en><title>Error 403 (Forbidden)!!1</title><p><b>403.</b> <ins>That's an error.</ins><p>Your client does not have permission to get URL <code>/computeMetadata/v1/</code> from this server. Missing Metadata-Flavor:Google header. <ins>That's all we know.</ins></html>"
+      },
+      "metadata": {
+        "caso": "SCAN-26",
+        "nota": "SSRF (ativo): o servidor buscou o endereco de metadados do Google e devolveu a recusa dele. A pagina cita so o caminho, e nao o endereco inteiro: e a prova de que quem respondeu foi o Google. E o par do /login do spa-mock."
+      }
     }
   ]
 }

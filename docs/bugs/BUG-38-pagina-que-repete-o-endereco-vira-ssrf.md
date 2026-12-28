@@ -41,8 +41,8 @@ Um achado CRITICAL, e `SSRF` em `score.issues`:
 
 ## Caso de teste relacionado
 
-Nenhum ainda. O controle do SCAN-21 não repete o parâmetro e não percebe. Sugestão: SCAN-26 (Postman), com o contrato
-no `HANDOFF.md`, Etapa W.
+SCAN-26 (Postman), ✅ 2026-12-28, ficha 47. O controle do SCAN-21 não repete o parâmetro e não
+percebe.
 
 ## Causa raiz
 

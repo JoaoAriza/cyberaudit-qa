@@ -1557,8 +1557,8 @@ posição dele na fila também é decisão do dono.
 - **Ao vivo:** tabela no `docs/bugs/BUG-38`. Suítes do dono: Postman 18 requests e 49 asserções, sem falha; RestAssured
   105 / 0 / 0.
 - **Lateral:** BUG-39 (P2, pede decisão): o endereço devolvido no `Location` também vira SSRF.
-- **Contrato sugerido do SCAN-26 (Postman), scan ativo com a qa-enterprise.** Falta montar o alvo, uma página que repete
-  a URL no `canonical`:
+- **SCAN-26 (Postman):** ✅ 2026-12-28, escrito pelo dono. Vale a ficha 47, que tem também o par em que o SSRF é de verdade.
+  Contrato que eu tinha sugerido aqui, com uma página que repete a URL no `canonical`:
 
   | Passo | Resposta |
   |---|---|
