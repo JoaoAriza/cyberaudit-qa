@@ -1,0 +1,11 @@
+{
+    "Authorization": "Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJzdWIiOiJxYS1lbnRlcnByaXNlQGN5YmVyYXVkaXQudGVzdCIsInJvbGUiOiJPV05FUiIsInVzZXJJZCI6ImIwMDAwMDAwLTAwMDAtMDAwMC0wMDAwLTAwMDAwMDAwZTllOSIsIm5hbWUiOiJRQSBFbnRlcnByaXNlIiwidHdvRmFjdG9yUGVuZGluZyI6ZmFsc2UsImlhdCI6MTc5ODQ3MDIyNCwiZXhwIjoxNzk4NDczODI0fQ.e0JITzhMHhShFyeSZTw61kSpnJIVc1msBJs3wEt-Og0",
+    "Accept-Language": "pt-BR",
+    "User-Agent": "PostmanRuntime/7.39.1",
+    "Accept": "*/*",
+    "Cache-Control": "no-cache",
+    "Postman-Token": "adcfd9c2-7397-4b33-ab27-df9db8cd2fb6",
+    "Host": "localhost:18081",
+    "Accept-Encoding": "gzip, deflate, br",
+    "Connection": "keep-alive"
+}

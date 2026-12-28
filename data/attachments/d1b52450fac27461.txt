@@ -1,0 +1,25 @@
+pm.test("SCAN-26 (furado) - 200, SSRF OK e url preservada", function () {
+    pm.response.to.have.status(200);
+    const body = pm.response.json();
+    pm.expect(body.moduleStatus && body.moduleStatus.SSRF).to.eql("OK");
+    pm.expect(body.url).to.eql("http://furado-mock:8080/proxy?url=b");
+});
+
+pm.test("SCAN-26 (furado) - ssrfFindings contém exatamente 1 item (url / GCP_METADATA / CRITICAL)", function () {
+    const body = pm.response.json();
+    pm.expect(body.ssrfFindings).to.be.an("array").with.lengthOf(1);
+    const item = body.ssrfFindings[0];
+    pm.expect(item.parameter).to.eql("url");
+    pm.expect(item.indicator).to.eql("GCP_METADATA");
+    pm.expect(item.severity).to.eql("CRITICAL");
+    pm.expect(item.evidence).to.be.a("string").and.to.include("Missing Metadata-Flavor");
+});
+
+pm.test("SCAN-26 (furado) - score.issues contém exatamente 1 SSRF CRITICAL", function () {
+    const body = pm.response.json();
+    const issues = body.score && body.score.issues;
+    pm.expect(issues, "score.issues ausente ou inválido").to.be.an("array");
+    const ssrfIssues = issues.filter((entry) => entry && entry.id === "SSRF");
+    pm.expect(ssrfIssues, `Issues SSRF recebidos: ${JSON.stringify(ssrfIssues)}`).to.have.lengthOf(1);
+    pm.expect(ssrfIssues[0].severity).to.eql("CRITICAL");
+});
