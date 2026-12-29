@@ -30,7 +30,7 @@ jobs:
       # workspace, esses caminhos resolvem. O Frontend e publico: o GITHUB_TOKEN padrao le.
       # O Backend e PRIVADO desde 2026-12-29: o token padrao so alcanca este repo, entao
       # ele entra por uma deploy key (somente leitura, so daquele repo), no secret
-      # BACKEND_DEPLOY_KEY.
+      # chamado CI (Settings > Secrets and variables > Actions).
       - name: Checkout cyberaudit-qa
         uses: actions/checkout@v4
         with:
@@ -41,7 +41,7 @@ jobs:
         with:
           repository: JoaoAriza/cyberaudit-backend
           path: Backend
-          ssh-key: ${{ secrets.BACKEND_DEPLOY_KEY }}
+          ssh-key: ${{ secrets.CI }}
           # A chave sai do runner logo depois do checkout: os passos seguintes rodam npm e
           # Cypress e nao precisam dela.
           persist-credentials: false

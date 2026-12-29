@@ -1,9 +1,9 @@
 # CoreDNS — DNS falso do ambiente
 
-Serve a zona `dns-mock.test` (`dns-mock.test.db`) e repassa todo o resto para o DNS
-do Docker. Existe para os casos que dependem de registros de email (SPF, DMARC, MX,
-DKIM) que a gente controla, sem escanear domínio de terceiro: hoje SCAN-06 (BUG-09)
-e SCAN-07 (BUG-10).
+Serve a zona `dns-mock.test` (`dns-mock.test.db`), dá uma resposta fixa para os nomes da
+rede do Docker e repassa todo o resto para o DNS do Docker. A zona existe para os casos que
+dependem de registros de email (SPF, DMARC, MX, DKIM) que a gente controla, sem escanear
+domínio de terceiro: hoje SCAN-06 (BUG-09) e SCAN-07 (BUG-10).
 
 ## Como o backend chega aqui
 
@@ -32,6 +32,18 @@ allowlist. Mudou o compose, recrie `wiremock` e `backend`.
 | `dmarc-none.dns-mock.test` | SCAN-07 | risco `MEDIUM`, -6 |
 
 O porquê de cada um está comentado no `dns-mock.test.db`.
+
+## Nomes da rede do Docker
+
+Para `*-mock`, `juice-shop` e `wiremock`, o CoreDNS responde sempre `SERVFAIL`, que quer dizer
+"não consegui consultar". O laudo sai com `emailSpoofingRisk: UNKNOWN` e sem desconto na nota.
+
+Até 2026-12-29 a resposta vinha do DNS de quem hospeda, e mudava com a máquina. No Windows a
+consulta expirava, com o mesmo resultado de agora. No GitHub Actions voltava "não existe": o
+produto entendia "domínio sem SPF nem DMARC", com risco `HIGH` e 12 pontos a menos. Por isso o
+SCAN-04, o SCORE-01 e o SCORE-02 passavam aqui e falhavam na CI.
+
+Alvo novo que precise de registro de email vai na zona `dns-mock.test`, não num `-mock`.
 
 ## Conferir a zona
 

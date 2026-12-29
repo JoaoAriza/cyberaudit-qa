@@ -1,6 +1,7 @@
 # DNS falso do ambiente de teste. Ver README.md desta pasta.
 #
-# A zona dns-mock.test e servida daqui. Todo o resto vai para o DNS do proprio
+# A zona dns-mock.test e servida daqui. Os nomes da rede do Docker (*-mock,
+# juice-shop, wiremock) tem resposta fixa. Todo o resto vai para o DNS do proprio
 # container (o DNS embutido do Docker, que repassa para o do host) - o backend
 # continua resolvendo o mundo real normalmente: NVD, certspotter, etc.
 
@@ -11,6 +12,17 @@ dns-mock.test:53 {
 }
 
 .:53 {
+    # Nomes que so existem na rede do Docker (os alvos do WireMock e o Juice Shop):
+    # responde sempre "nao consegui consultar" (SERVFAIL). Sem isto a resposta vinha
+    # do DNS do host e mudava com a maquina: no Windows a consulta expira, no GitHub
+    # Actions volta "nao existe". O produto le "nao existe" como dominio sem SPF nem
+    # DMARC, desconta 12 pontos, e o SCAN-04, o SCORE-01 e o SCORE-02 caiam so na CI.
+    # Alias novo no compose que nao termine em -mock entra aqui.
+    template ANY ANY {
+        match (^|[.])([a-z0-9-]+-mock|juice-shop|wiremock)[.]$
+        rcode SERVFAIL
+        fallthrough
+    }
     forward . /etc/resolv.conf
     cache 30
     errors
