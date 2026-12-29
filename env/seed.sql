@@ -263,3 +263,22 @@ INSERT INTO app_users (id, name, email, password_hash, role, active, created_at,
    '$2a$12$MOSJU8sFnD8zZKGbvBgA3OdKOVfQ08BUFB/ybHUnXivlrckV36Ybe', 'OWNER', true, now(),
    'a0000000-0000-0000-0000-00000000c07a', true, now(), 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP', true, false)
 ON CONFLICT (email) DO NOTHING;
+-- ── DOM-03: conta PRO dedicada ao cadastro de domínios (Postman) ────────────────
+-- O caso cadastra, repete, lista e apaga um domínio. Conta própria: o qa-pro tem de
+-- continuar SEM domínio nenhum (é o DOM-01) e o qa-enterprise usa os dele nos scans.
+-- O domínio "fixo" nunca é apagado pelo caso: ele prova que apagar um domínio não leva
+-- os outros da conta junto. Não resolve em DNS nenhum, e nenhum scan roda nele.
+INSERT INTO accounts (id, type, plan, display_name, full_name, created_at, require2fa) VALUES
+  ('a0000000-0000-0000-0000-000000000d03', 'INDIVIDUAL', 'PRO', 'QA Dom03', 'QA Dom03', now(), false)
+ON CONFLICT (id) DO NOTHING;
+INSERT INTO app_users (id, name, email, password_hash, role, active, created_at,
+                       account_id, terms_accepted, terms_accepted_at,
+                       totp_secret, totp_enabled, email_otp_enabled) VALUES
+  ('b0000000-0000-0000-0000-000000000d03', 'QA Dom03', 'qa-dom03@cyberaudit.test',
+   '$2a$12$MOSJU8sFnD8zZKGbvBgA3OdKOVfQ08BUFB/ybHUnXivlrckV36Ybe', 'OWNER', true, now(),
+   'a0000000-0000-0000-0000-000000000d03', true, now(), 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP', true, false)
+ON CONFLICT (email) DO NOTHING;
+INSERT INTO domains (id, account_id, host, verified, verified_at, created_at) VALUES
+  ('d0000000-0000-0000-0000-000000000d03', 'a0000000-0000-0000-0000-000000000d03',
+   'fixo.dom03.cyberaudit.test', false, NULL, now())
+ON CONFLICT (account_id, host) DO NOTHING;

@@ -1700,7 +1700,7 @@ não mudam: miram a porta de dentro do container, que continua 8081.
   2026-12-21), agendamento sem domínio é aceito; BUG-37 (P3, 2026-12-21), nome da marca com 101 a 120 letras dá 500; BUG-41 (P2,
   2026-12-24), site que sempre redireciona para um endereço interno vira SSRF; BUG-47 (P3, 2026-12-28), a comparação com o scan
   anterior marca todo método, arquivo e porta novos como HIGH; BUG-48 (P3, 2026-12-28), textos sem acento no laudo em
-  português. A ordem dos consertos está no `docs/handoff-proxima-fase.md`.
+  português; BUG-49 (P3, 2026-12-29), o cadastro de domínio aceita qualquer texto. A ordem dos consertos está no `docs/handoff-proxima-fase.md`.
 - **Repositórios:**
   - Backend: `bcc4d36` mais o commit do BUG-36 (suíte 1108, verde);
   - Frontend: `b8d5106`, com o fix do BUG-26 (Vitest 68);

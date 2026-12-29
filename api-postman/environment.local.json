@@ -7,6 +7,7 @@
     { "key": "emailFree", "value": "qa-free@cyberaudit.test", "enabled": true },
     { "key": "emailPro", "value": "qa-pro@cyberaudit.test", "enabled": true },
     { "key": "emailEnterprise", "value": "qa-enterprise@cyberaudit.test", "enabled": true },
+    { "key": "emailDom03", "value": "qa-dom03@cyberaudit.test", "enabled": true },
     { "key": "cardTokenId", "value": "card-token-de-teste", "enabled": true },
     { "key": "cpf", "value": "111.444.777-35", "enabled": true },
     { "key": "jwtCard", "value": "", "enabled": true },
@@ -17,6 +18,7 @@
     { "key": "userIdPro", "value": "b0000000-0000-0000-0000-000000000090", "enabled": true },
     { "key": "userIdEnterprise", "value": "b0000000-0000-0000-0000-00000000e9e9", "enabled": true },
     { "key": "userIdFree", "value": "b0000000-0000-0000-0000-00000000f1ee", "enabled": true },
+    { "key": "userIdDom03", "value": "b0000000-0000-0000-0000-000000000d03", "enabled": true },
     { "key": "scanHostNaoVerificado", "value": "http://juice-shop:3000", "enabled": true },
     { "key": "jwtPro", "value": "", "enabled": true }
   ],

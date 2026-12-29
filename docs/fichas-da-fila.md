@@ -3272,6 +3272,106 @@ sem o espaço depois da barra, e a URL do controle estava sem a barra final. A c
 imagens com defeito caem como na tabela, com o controle passando em todas. As 43 respostas alteradas deram vermelho, cada uma só
 no teste esperado. Suíte inteira: 108 testes, 0 falhas.
 
+### 50. DOM-03 (P1) · Postman · `collection.json` · acrescentado em 2026-12-29
+
+**O que prova e por quê.** Que a conta cadastra um domínio, não cadastra o mesmo duas vezes, vê o domínio na lista e consegue
+apagá-lo, sem perder os outros. É o primeiro caso do bloco B. O cadastro é o que libera o scan ativo e o PDF: uma lista que
+mostra o código errado, ou um "apagar" que não apaga, chega direto no cliente. O DOM-01 só testa a recusa do scan, e o DOM-02
+é manual.
+
+**Preparar.** O ambiente já está pronto: a conta `qa-dom03`, PRO, só deste caso, e o token dela, `{{jwtDom03}}`, que o script da
+collection cria sozinho. A conta tem um domínio fixo, `fixo.dom03.cyberaudit.test`, que o caso **nunca apaga**. Ele é o controle.
+
+**Se você usa o aplicativo do Postman, importe de novo a `collection.json` e o `environment.local.json` antes de começar.** Os
+dois mudaram em 2026-12-29. Se exportar por cima com a versão antiga aberta, o `{{jwtDom03}}` some.
+
+Na collection, uma pasta própria com os **seis** requests, nesta ordem. Nome sugerido: `DOM-03 - Cadastro de domínio`.
+
+**Pedidos.** Em todos, `Authorization: Bearer {{jwtDom03}}` e `Accept-Language: pt-BR`. Nos dois `POST`, também
+`Content-Type: application/json`.
+
+| # | Request | Corpo |
+|---|---|---|
+| 1 | `POST {{baseUrl}}/domains` | `{"host":"https://DOM03-{{$timestamp}}.cyberaudit.test/caminho"}` |
+| 2 | `POST {{baseUrl}}/domains` | `{"host":"http://{{dom03Host}}/outro"}` |
+| 3 | `GET {{baseUrl}}/domains` | — |
+| 4 | `DELETE {{baseUrl}}/domains/{{dom03Id}}` | — |
+| 5 | `GET {{baseUrl}}/domains` | — |
+| 6 | `DELETE {{baseUrl}}/domains/{{dom03Id}}` | — |
+
+O request 1 guarda três valores da resposta em variáveis da collection, como no AUTH-05: `id` em `dom03Id`, `host` em
+`dom03Host` e `verificationToken` em `dom03Token`. O endereço vai sujo de propósito, com `https://`, maiúsculas e caminho: o
+produto tem de guardar só o domínio, em minúsculas. No request 2 ele vai escrito de outro jeito, e ainda assim é o mesmo.
+
+**Afirmar:**
+
+| Request | Status | O que conferir no corpo |
+|---|---|---|
+| 1. Cadastrar | 201 | `host` casa com `^dom03-\d+\.cyberaudit\.test$` |
+| 1 | | `verified` = `false` e `verifiedAt` = `null` |
+| 1 | | `verificationToken` casa com `^cyberaudit-verify=[0-9a-f]{32}$` |
+| 1 | | `id` é um texto não vazio |
+| 2. Repetir | 409 | `message` = `Domínio já cadastrado nesta conta.` |
+| 3. Listar | 200 | **um** item com `host` = `{{dom03Host}}`, e nele `id` = `{{dom03Id}}`, `verified` = `false` e `verificationToken` = `{{dom03Token}}` |
+| 3 | | **um** item com `host` = `fixo.dom03.cyberaudit.test` (controle) |
+| 4. Apagar | 204 | sem corpo |
+| 5. Listar | 200 | **nenhum** item com o `id` nem com o `host` do domínio apagado |
+| 5 | | **um** item com `host` = `fixo.dom03.cyberaudit.test` (controle) |
+| 6. Apagar de novo | 404 | `message` = `Domínio não encontrado.` |
+
+**Armadilhas (medidas em 2026-12-29).**
+- **O 204 não prova que apagou.** Quem prova é o request 5. Há uma versão com defeito que responde 204 e não apaga nada.
+- **Sem o domínio fixo, o request 5 aceita uma lista vazia.** Aí um "apagar" que leva todos os domínios da conta passa calado.
+- **Guarde as variáveis antes dos `expect`.** Um `expect` que falha interrompe o teste ali. Se o `set` vier depois, um erro no
+  request 1 derruba também os outros, e você não vê onde está o problema.
+- **No request 2, use `{{dom03Host}}`, e não outro `{{$timestamp}}`.** O horário muda a cada segundo: seria um domínio novo, com
+  201. Às vezes passaria, às vezes não.
+- **Não use um nome fixo no request 1.** Se uma execução parar antes do 4, o domínio fica na conta e a próxima começa com 409.
+- **Procure pelo `host` ou pelo `id`, nunca por `[0]`.** A lista vem do mais novo para o mais antigo. E não afirme o tamanho da
+  lista inteira: uma execução interrompida deixa sobra. Afirme quantos itens têm aquele `host`.
+- **Não compare o item da lista com a resposta do cadastro inteira.** O `createdAt` vem com mais casas no cadastro.
+- **Nos requests 4 e 6, o `id` só existe se o 1 passou.** Sem a variável, vai o texto `{{dom03Id}}` no
+  endereço, e o `DELETE` responde 400.
+- **O token é o `{{jwtDom03}}`.** Com o da qa-pro ou o da qa-enterprise, quase tudo passa, porque as duas também cadastram; só o
+  domínio fixo não aparece. Com a qa-free, o cadastro dá 402.
+
+**Como rodar só a pasta** (em `api-postman/`):
+`npx newman run collection.json -e environment.local.json --folder "DOM-03 - Cadastro de domínio"`. São 6 requests, leva poucos
+segundos, e pode repetir quantas vezes quiser. Este caso não faz scan, então não tem cache.
+
+**Ver o vermelho.** Sozinho, um por vez, e desfaça no fim:
+
+| Mudança | O que tem de cair |
+|---|---|
+| Trocar o método do request 4 para `GET` | o 4 (405), o 5 (o domínio continua na lista) e o 6 (204, porque é ele que apaga) |
+| No request 2, trocar o corpo para `{"host":"novo-{{dom03Host}}"}` | só o 2 (201). Sobra um domínio na conta, sem problema |
+| Nos testes, trocar `fixo.dom03` por `naoexiste.dom03` | só o controle, no 3 e no 5 |
+
+**Não ponha o `id` do domínio fixo no `DELETE`:** ele seria apagado de verdade. Se acontecer, o seed repõe, na raiz do
+`cyberaudit-qa`: `docker compose -f env/docker-compose.test.yml up --no-deps seeder`.
+
+As imagens que o Claude sobe na revisão:
+
+| Imagem | O que ela faz de errado | O que tem de cair |
+|---|---|---|
+| `env-backend` (certa) | — | nada |
+| `env-backend-dom03naoapaga` | o `DELETE` responde 204 e não apaga | o 5 e o 6 |
+| `env-backend-dom03apagatudo` | o `DELETE` apaga todos os domínios da conta | só o controle do 5 |
+| `env-backend-dom03semlimpeza` | guarda o endereço como foi digitado | o `host` do 1 e o 2 |
+
+**O que este caso não cobre.** Verificar a posse do domínio (DOM-02) e mexer no domínio de outra conta, que é a linha de
+isolamento do bloco B. O cadastro aceita qualquer texto como domínio: é o BUG-49, aberto, e não entra aqui.
+
+**Conferido em 2026-12-29** (18081 e as três imagens em portas à parte), numa collection descartável fora do repositório: as
+tabelas e as armadilhas acima. Alterei as respostas uma por vez: 39 mudanças, cada uma percebida no request esperado. Com o
+script novo, a collection continua verde: 33 requests e 92 asserções, 0 falhas.
+
+**Escrito pelo dono, aprovado em 2026-12-29 na segunda rodada: ✅.** Na primeira, os dois cabeçalhos do request 4 estavam com
+`"Key"`, com K maiúsculo. O Postman só lê `"key"` e não avisa: o `DELETE` saiu sem o token, deu 401, e caíram o 4, o 5 e o 6. O
+nome da pasta também estava sem um espaço, e o `--folder` não a achava. Agora a pasta mostra 6 requests e 6 asserções, 0 falhas,
+na 18081. As 39 respostas alteradas foram percebidas no request esperado, e as três imagens com defeito derrubaram o que a tabela
+diz. A collection inteira tem 39 requests e 98 asserções, 0 falhas.
+
 ---
 
 ## Revisão: o UI-02 está verde sem testar o que diz (achado 2026-11-15)

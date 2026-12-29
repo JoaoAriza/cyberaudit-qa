@@ -2010,6 +2010,311 @@
           ]
         }
       ]
+    },
+    {
+      "name": "DOM-03 - Cadastro de domínio",
+      "item": [
+        {
+          "name": "1. POST /domains (cadastrar domínio)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwtDom03}}"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "pt-BR"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"host\":\"https://DOM03-{{$timestamp}}.cyberaudit.test/caminho\"}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/domains",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "domains"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const b = pm.response.json();",
+                  "if (b && b.id !== undefined) {",
+                  "  pm.collectionVariables.set('dom03Id', String(b.id));",
+                  "}",
+                  "if (b && b.host !== undefined) {",
+                  "  pm.collectionVariables.set('dom03Host', String(b.host));",
+                  "}",
+                  "if (b && b.verificationToken !== undefined) {",
+                  "  pm.collectionVariables.set('dom03Token', String(b.verificationToken));",
+                  "}",
+                  "",
+                  "pm.test('DOM-03 #1 - 201 e variáveis salvas', () => {",
+                  "  pm.response.to.have.status(201);",
+                  "  pm.expect(b.id).to.exist;",
+                  "  pm.expect(String(b.id).trim()).to.not.eql('');",
+                  "  pm.expect(b.host).to.match(/^dom03-\\d+\\.cyberaudit\\.test$/);",
+                  "  pm.expect(b.verified).to.eql(false);",
+                  "  pm.expect(b.verifiedAt).to.be.null;",
+                  "  pm.expect(b.verificationToken).to.match(",
+                  "    /^cyberaudit-verify=[0-9a-f]{32}$/",
+                  "  );",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2. POST /domains (duplicado -> 409)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwtDom03}}"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "pt-BR"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"host\":\"http://{{dom03Host}}/outro\"}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/domains",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "domains"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('DOM-03 #2 - 409 e mensagem de duplicidade', () => {",
+                  "  pm.response.to.have.status(409);",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.message).to.eql(",
+                  "    'Domínio já cadastrado nesta conta.'",
+                  "  );",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "3. GET /domains (lista contém novo e fixo)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwtDom03}}"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "pt-BR"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/domains",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "domains"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('DOM-03 #3 - 200, novo domínio e fixo presentes', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const list = pm.response.json();",
+                  "  pm.expect(list).to.be.an('array');",
+                  "  const id = pm.collectionVariables.get('dom03Id');",
+                  "  const host = pm.collectionVariables.get('dom03Host');",
+                  "  const token = pm.collectionVariables.get('dom03Token');",
+                  "  const matches = list.filter(",
+                  "    (d) => d && (String(d.id) === id || d.host === host)",
+                  "  );",
+                  "  pm.expect(matches).to.have.lengthOf(1);",
+                  "  pm.expect(String(matches[0].id)).to.eql(id);",
+                  "  pm.expect(matches[0].host).to.eql(host);",
+                  "  pm.expect(matches[0].verificationToken).to.eql(token);",
+                  "  pm.expect(matches[0].verified).to.eql(false);",
+                  "  const fixed = list.filter(",
+                  "    (d) => d && d.host === 'fixo.dom03.cyberaudit.test'",
+                  "  );",
+                  "  pm.expect(fixed).to.have.lengthOf(1);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "4. DELETE /domains/{{dom03Id}} (204)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwtDom03}}"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "pt-BR"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/domains/{{dom03Id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "domains",
+                "{{dom03Id}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('DOM-03 #4 - 204 ao apagar domínio', () => {",
+                  "    pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "5. GET /domains (removido, fixo preservado)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwtDom03}}"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "pt-BR"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/domains",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "domains"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('DOM-03 #5 - 200, domínio sumiu e fixo intacto', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const list = pm.response.json();",
+                  "  pm.expect(list).to.be.an('array');",
+                  "  const id = pm.collectionVariables.get('dom03Id');",
+                  "  const host = pm.collectionVariables.get('dom03Host');",
+                  "  const removed = list.filter(",
+                  "    (d) => d && (String(d.id) === id || d.host === host)",
+                  "  );",
+                  "  pm.expect(removed).to.have.lengthOf(0);",
+                  "  const fixed = list.filter(",
+                  "    (d) => d && d.host === 'fixo.dom03.cyberaudit.test'",
+                  "  );",
+                  "  pm.expect(fixed).to.have.lengthOf(1);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "6. DELETE /domains/{{dom03Id}} (já apagado -> 404)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwtDom03}}"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "pt-BR"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/domains/{{dom03Id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "domains",
+                "{{dom03Id}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('DOM-03 #6 - 404 e mensagem de não encontrado', () => {",
+                  "  pm.response.to.have.status(404);",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.message).to.eql('Domínio não encontrado.');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
     }
   ],
   "event": [
@@ -2033,7 +2338,9 @@
           "  return signingInput + '.' + b64url(CryptoJS.HmacSHA256(signingInput, pm.environment.get('jwtSecret')));",
           "}",
           "pm.environment.set('jwtPro', jwtDeSessao(pm.environment.get('emailPro'), pm.environment.get('userIdPro'), 'QA Pro'));",
-          "pm.environment.set('jwtEnterprise', jwtDeSessao(pm.environment.get('emailEnterprise'), pm.environment.get('userIdEnterprise'), 'QA Enterprise'));"
+          "pm.environment.set('jwtEnterprise', jwtDeSessao(pm.environment.get('emailEnterprise'), pm.environment.get('userIdEnterprise'), 'QA Enterprise'));",
+          "// DOM-03: conta PRO so dele, porque o caso cadastra e apaga dominio.",
+          "pm.environment.set('jwtDom03', jwtDeSessao(pm.environment.get('emailDom03'), pm.environment.get('userIdDom03'), 'QA Dom03'));"
         ]
       }
     }
