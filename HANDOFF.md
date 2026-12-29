@@ -1643,7 +1643,8 @@ posição dele na fila também é decisão do dono.
 - **Regressão:** `PdfTextoForaDaFonteTest` (8), 7 vermelhos no código antigo. `PdfReportLayoutTest` passou a desenhar o laudo
   inteiro. Suíte 1206 → 1214. O "antes" está em `env-backend-bug43`; a corrigida, em `env-backend-bug44`.
 - **Ao vivo:** tabela no `docs/bugs/BUG-44`. Suítes do dono com a imagem corrigida: Postman 20 requests e 55 asserções, sem falha; RestAssured 105 / 0 / 0.
-- **Contrato sugerido do REP-04 (RestAssured, em `RelatorioPdfTest`), qa-enterprise.** `GET /scan/report/pdf` do
+- **REP-04 (RestAssured, em `RelatorioPdfTest`):** ✅ 2026-12-29, escrito pelo dono. Vale a ficha 49, que cobre também a seção de
+  Path Traversal. Contrato que eu tinha sugerido aqui, com a qa-enterprise: `GET /scan/report/pdf` do
   `furado-mock`, passivo: 200, `application/pdf` e o texto com `X-Forwarded-Host` e `LOCATION`. Controle: o `limpo-mock`,
   com 200 e sem a seção `HOST HEADER INJECTION`. Cada download gasta um scan.
 - **Lateral:** BUG-45 (P2): o PDF corta frases no meio, esconde o rótulo de gravidade em SSRF, Path Traversal e

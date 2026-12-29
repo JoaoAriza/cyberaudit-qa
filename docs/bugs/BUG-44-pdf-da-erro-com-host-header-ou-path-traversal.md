@@ -42,7 +42,7 @@ No log: `U+2192 ('arrowright') is not available in the font Helvetica-Bold, enco
 ## Caso de teste relacionado
 
 Nenhum pegava. O SCAN-24 (Host Header) e o SCORE-02 (Path Traversal) leem o JSON, e os casos de PDF usam alvos sem esses
-achados. Caso sugerido: REP-04, em RestAssured (contrato na Etapa AB do HANDOFF).
+achados. Agora há o REP-04, em RestAssured, ✅ 2026-12-29 (ficha 49).
 
 ## Causa raiz
 

@@ -8,6 +8,7 @@ import org.apache.pdfbox.text.PDFTextStripper;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 
+import java.io.IOException;
 import java.nio.charset.StandardCharsets;
 import java.util.Date;
 import java.util.List;
@@ -19,8 +20,7 @@ import java.util.concurrent.Future;
 
 import static io.restassured.RestAssured.given;
 import static org.hamcrest.Matchers.*;
-import static org.junit.jupiter.api.Assertions.assertEquals;
-import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.*;
 
 public class RelatorioPdfTest extends TestConfig{
 
@@ -38,15 +38,31 @@ public class RelatorioPdfTest extends TestConfig{
     }
 
     private Response baixarPdfEnterprise(String enterpriseToken) {
-        return given()
+        return baixarPdfEnterprise(enterpriseToken, "http://limpo-mock:8080/", null);
+    }
+
+    private Response baixarPdfEnterprise(String enterpriseToken, String url, Boolean active) {
+        var req = given()
                 .header("Authorization", "Bearer " + enterpriseToken)
                 .header("Accept-Language", "pt-BR")
-                .queryParam("url", "http://limpo-mock:8080/")
+                .queryParam("url", url);
+
+        if (active != null) {
+            req.queryParam("active", active);
+        }
+
+        return req
                 .when()
                 .get("/scan/report/pdf")
                 .then()
                 .extract()
                 .response();
+    }
+
+    private byte[] baixarPdfEnterpriseBytes(String url, boolean active) {
+        Response resposta = baixarPdfEnterprise(tokenQaEnterprise(), url, active);
+        assertPdfValido(resposta, "REP-04 (" + url + ", active=" + active + ")");
+        return resposta.asByteArray();
     }
 
     private void assertPdfValido (Response resposta, String contexto) {
@@ -60,6 +76,15 @@ public class RelatorioPdfTest extends TestConfig{
                 resposta.contentType() != null && resposta.contentType().contains("application/pdf"),
                 contexto + " - esperado Content-Type application/pdf, mas veio: " + resposta.contentType()
         );
+    }
+
+    private String extrairTextoNormalizado(byte[] pdfBytes) {
+        try (PDDocument doc = PDDocument.load(pdfBytes)){
+            String bruto = new PDFTextStripper().getText(doc);
+            return bruto.replaceAll("\\s+", " ").trim();
+        } catch (IOException e) {
+            throw new AssertionError("Falha ao ler texto do PDF", e);
+        }
     }
 
     @Test
@@ -149,5 +174,45 @@ public class RelatorioPdfTest extends TestConfig{
         } finally {
             executor.shutdownNow();
         }
+    }
+
+    @Test
+    @DisplayName("REP-04 (furado-mock) - PDF inclui HOST HEADER INJECTION e reflexão em Location")
+    void rep04_pdfComHostHeaderInjection_furadoMock() {
+        byte [] pdf = baixarPdfEnterpriseBytes("http://furado-mock:8080/", false);
+        String texto = extrairTextoNormalizado(pdf);
+
+        assertAll(
+                () -> assertTrue(texto.contains("HOST HEADER INJECTION"), texto),
+                () -> assertTrue(
+                        texto.contains("X-Forwarded-Host -> reflected in LOCATION"),
+                        texto
+                )
+        );
+    }
+
+    @Test
+    @DisplayName("REP-04 (traversal-mock) - PDF inclui PATH TRAVERSAL / LFI e param file -> /etc/passwd")
+    void rep04_pdfComPathTraversal_traversalMock() {
+        byte[] pdf = baixarPdfEnterpriseBytes("http://traversal-mock:8080/?file=a", true);
+        String texto = extrairTextoNormalizado(pdf);
+
+        assertAll(
+                () -> assertTrue(texto.contains("PATH TRAVERSAL / LFI"), texto),
+                () -> assertTrue(texto.contains("param: file -> /etc/passwd"), texto)
+        );
+    }
+
+    @Test
+    @DisplayName("REP-04 (limpo-mock) - PDF mantém URL e omite títulos de Host Header e Path Traversal")
+    void rep04_pdfSemAchados_limpoMock() {
+        byte[] pdf = baixarPdfEnterpriseBytes("http://limpo-mock:8080/", false);
+        String texto = extrairTextoNormalizado(pdf);
+
+        assertAll(
+                () -> assertTrue(texto.contains("http://limpo-mock:8080/"), texto),
+                () -> assertFalse(texto.contains("HOST HEADER INJECTION"), texto),
+                () -> assertFalse(texto.contains("PATH TRAVERSAL / LFI"), texto)
+        );
     }
 }

@@ -33,7 +33,7 @@ Criado em 2026-12-18. Complementa o `HANDOFF.md` da raiz: as regras da §0, o ri
 | AC | BUG-45 (P2): o PDF corta frases no meio e esconde o rótulo de gravidade | Claude | ✅ 2026-12-24 |
 | AD | BUG-46 (P2): host repetido só no texto da página sai como falha grave no laudo | Claude | ✅ 2026-12-28 |
 | 1 | Casos dos bugs: SCAN-18 e SCORE-02 (Postman), API-01, PLAN-05 e REP-03 (RestAssured) | dono | ✅ 2026-12-22: SCAN-18 ✅ 2026-12-21 (ficha 35); SCORE-02 ✅ 2026-12-21 (ficha 36); API-01 ✅ 2026-12-22 (ficha 37); PLAN-05 ✅ 2026-12-22 (ficha 38); REP-03 ✅ 2026-12-22 (ficha 39) |
-| 2 | Postman, bloco A: módulos de segurança do scan | dono | 🔲 **em andamento:** alvos prontos (2026-12-22); SCAN-19 ✅ 2026-12-23 (ficha 40); SCAN-20 ✅ 2026-12-23 (ficha 41); SCAN-21 ✅ 2026-12-24 (ficha 42); SCAN-22 ✅ 2026-12-26 (ficha 43); SCAN-23 ✅ 2026-12-26 (ficha 44); SCAN-24 ✅ 2026-12-28 (ficha 45); SCAN-25 ✅ 2026-12-28 (ficha 46). Os sete casos do bloco estão prontos. Dos bugs: SCAN-26 (BUG-38) ✅ 2026-12-28 (ficha 47); SCAN-27 (BUG-39) ✅ 2026-12-28 (ficha 48); falta o REP-04 (BUG-44) |
+| 2 | Postman, bloco A: módulos de segurança do scan | dono | ✅ 2026-12-29: alvos prontos (2026-12-22); SCAN-19 ✅ 2026-12-23 (ficha 40); SCAN-20 ✅ 2026-12-23 (ficha 41); SCAN-21 ✅ 2026-12-24 (ficha 42); SCAN-22 ✅ 2026-12-26 (ficha 43); SCAN-23 ✅ 2026-12-26 (ficha 44); SCAN-24 ✅ 2026-12-28 (ficha 45); SCAN-25 ✅ 2026-12-28 (ficha 46). Os sete casos do bloco estão prontos. Dos bugs: SCAN-26 (BUG-38) ✅ 2026-12-28 (ficha 47); SCAN-27 (BUG-39) ✅ 2026-12-28 (ficha 48); REP-04 (BUG-44) ✅ 2026-12-29 (ficha 49) |
 | 3 | Postman, bloco B: módulos da conta | dono | 🔲 |
 | 4 | Playwright: decisões, scaffold, UI-05 (BUG-26) e os casos portados | os dois | 🔲 |
 | 5 | RestAssured: o que o Postman faz mal | dono | 🔲 |
@@ -210,7 +210,7 @@ Os ids são sugestão: antes de usar, confira o maior número da área em `casos
 | REP-03 | BUG-36 | RestAssured | Dois downloads do laudo ao mesmo tempo dão 200 os dois, cinco vezes seguidas. Controle: um download sozinho. Contrato no `HANDOFF.md`, Etapa V |
 | SCAN-26 | BUG-38 | Postman | `spa-mock` em `/login?url=b`, que só repete o endereço: `ssrfFindings` vazia e nenhum `SSRF` na nota. O par, `furado-mock` em `/proxy?url=b`: um `GCP_METADATA` CRITICAL. Ficha 47 |
 | SCAN-27 | BUG-39 | Postman | `spa-mock` em `/ir?url=b`, que manda o visitante para a URL recebida: um `OPEN_REDIRECT` HIGH e nenhum `SSRF`. O par, `/buscar?url=b`: um `INTERNAL_REDIRECT` CRITICAL e nenhum open redirect. Ficha 48 |
-| REP-04 | BUG-44 | RestAssured | O PDF do `furado-mock` sai com 200 e traz o achado de Host Header. Controle: o `limpo-mock`, sem a seção. Contrato no `HANDOFF.md`, Etapa AB |
+| REP-04 | BUG-44 | RestAssured | O PDF do `furado-mock` sai com 200 e traz a seção de Host Header, e o do `traversal-mock`, a de Path Traversal. Controle: o `limpo-mock`, sem as duas. Ficha 49 |
 | UI-05 | BUG-26 | Playwright (etapa 4) | Depois de "Voltar ao login", outra conta chega à etapa do código. Segunda parte, que o Playwright faz bem: com outra aba aberta no meio da etapa, o código certo ainda entra |
 
 O SCAN-18 é o irmão do SCAN-17, que o dono escreveu em RestAssured. No Postman ele serve de ponte para

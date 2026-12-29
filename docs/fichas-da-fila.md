@@ -150,6 +150,7 @@ ferramenta, três casos liberados pelo BUG-03 que nunca ganharam ficha, e o DOM-
 | 46 | SCAN-25 | P1 | Postman · `collection.json` | Entrou em 2026-12-28 (bloco A). Documentação de API aberta e métodos HTTP perigosos no `furado-mock`, em scan passivo; controle no `spa-mock`, que responde 200 para qualquer caminho e qualquer método. |
 | 47 | SCAN-26 | P1 | Postman · `collection.json` | Entrou em 2026-12-28, do BUG-38. SSRF de verdade no `furado-mock` (`/proxy`, com a recusa do Google); controle no `spa-mock` (`/login`, que só repete o endereço recebido). |
 | 48 | SCAN-27 | P1 | Postman · `collection.json` | Entrou em 2026-12-28, do BUG-39. Dois redirecionamentos para endereço interno no `spa-mock`: `/ir` é open redirect, e não SSRF; `/buscar` é SSRF, e não open redirect. |
+| 49 | REP-04 | P1 | RestAssured · na classe `RelatorioPdfTest` | Entrou em 2026-12-28, do BUG-44. O PDF sai com achado de Host Header e com achado de Path Traversal, e traz a seção de cada um. O 200 sozinho não prova. |
 
 ---
 
@@ -2945,7 +2946,7 @@ trata o texto da página como falha, e só o controle percebe.
 | `env-backend-scan24corpo` | `spa-mock` | OK | **`BODY`, HIGH** | **HIGH** | request 2, passos 2 e 3 |
 
 **O que este caso não cobre.** O host devolvido num cookie (`SET_COOKIE`) e os outros quatro headers. O PDF do mesmo alvo
-seria o REP-04, em RestAssured.
+é o REP-04, em RestAssured (ficha 49).
 
 **Conferido em 2026-12-26** (18081 e as imagens quebradas em portas à parte, qa-enterprise, pt-BR): a tabela e as
 armadilhas acima. Alterei a resposta um campo por vez: 33 mudanças, cada uma percebida só no passo esperado. Com o
@@ -3203,6 +3204,73 @@ mesmo. Com os endereços novos no `spa-mock`, a collection continua verde: 31 re
 18081. São 6, e não 8, porque os passos 2 e 3 ficaram num teste só. As 57 respostas alteradas deram vermelho, cada uma só no
 passo esperado. Na `env-backend-9fe0033`, a do BUG-39, caiu só o `/ir`, nos passos 2, 3 e 4. Na `env-backend-scan27demais`, só o
 `/buscar`, nos passos 3 e 4. Com os alvos trocados, caiu tudo. Collection inteira: 33 requests, 92 asserções, 0 falhas.
+
+### 49. REP-04 (P1) · RestAssured · na classe `RelatorioPdfTest` · acrescentado em 2026-12-28
+
+**O que prova e por quê.** Que o laudo em PDF sai quando há achado de Host Header ou de Path Traversal, e que o achado está
+escrito nele. O BUG-44 era o PDF responder 500 sempre que havia um dos dois, por causa de uma seta que a fonte não tem. O erro
+estava em **duas seções**, escritas à parte, e por isso são dois testes, mais o controle.
+
+**Preparar.** Nada no ambiente. Token da qa-enterprise, que a classe já forja em `tokenQaEnterprise()`. O `baixarPdfEnterprise`
+do REP-03 tem a URL fixa do `limpo-mock`: aqui a URL e o `active` mudam a cada teste. O PDFBox já está no `pom.xml`, e o REP-01
+mostra como abrir o PDF.
+
+**Pedidos e o que afirmar.** `GET /scan/report/pdf`, com `Authorization` da qa-enterprise e `Accept-Language: pt-BR`. Um `@Test`
+por linha:
+
+| # | `url` | `active` | Resposta | Texto do PDF |
+|---|---|---|---|---|
+| 1 | `http://furado-mock:8080/` | `false` | 200 e `application/pdf` | contém `HOST HEADER INJECTION` e `X-Forwarded-Host -> reflected in LOCATION` |
+| 2 | `http://traversal-mock:8080/?file=a` | **`true`** | 200 e `application/pdf` | contém `PATH TRAVERSAL / LFI` e `param: file -> /etc/passwd` |
+| 3 (**controle**) | `http://limpo-mock:8080/` | `false` | 200 e `application/pdf` | contém `http://limpo-mock:8080/`, e **não** contém `HOST HEADER INJECTION` nem `PATH TRAVERSAL / LFI` |
+
+O controle garante que o título só sai quando há achado. O endereço do alvo, nele, prova que o PDF foi lido de verdade: num PDF
+em branco, as duas ausências também dariam certo.
+
+**Armadilhas (medidas em 2026-12-28).**
+- **O texto sai com dois espaços em volta da seta:** `X-Forwarded-Host  ->  reflected in LOCATION`. Troque toda sequência de
+  espaços e quebras de linha por um espaço só antes de comparar.
+- **Só 200 e `application/pdf` não bastam.** Um conserto que engole o erro entrega o PDF sem a seção. É 200, e parece certo.
+- **Procurar só `X-Forwarded-Host` ou `file` também não basta.** Os dois estão na lista de achados, no começo do laudo, mesmo sem a
+  seção.
+- **Respeite as maiúsculas do título.** `Host Header Injection` e `Path Traversal / LFI` saem também na conta da nota, e
+  "Path traversal" aparece até no PDF do `limpo-mock`, na lista do que o scan passivo não testou. Se comparar sem diferenciar
+  maiúsculas, o PDF sem a seção passa e o controle cai.
+- **O texto em português sai sem acento** ("parametro", "Injecao"). As frases da tabela são iguais em inglês.
+- **No teste 2, é `active=true`.** No passivo, o PDF sai com 200 e sem a seção.
+- **Pegue o corpo como bytes** (`asByteArray()`). Passando por `String`, o PDF estraga e o PDFBox dá erro. Nos bytes crus, sem
+  abrir o PDF, o texto não aparece, porque é comprimido.
+- **Não compare o PDF inteiro.** O histórico do alvo entra no laudo ("CHANGES DETECTED"), e ele muda de uma vez para outra.
+- **Use a qa-enterprise.** A qa-pro recebe 403, porque os domínios não são dela, e a qa-free recebe 402.
+- **No controle, a URL vai com a barra final.** O PDF escreve o alvo do jeito que foi pedido. Sem a barra, o teste só passa
+  quando pega do cache o scan que o REP-03 fez com ela; sozinho, cai. O cache trata as duas formas como o mesmo alvo, então,
+  depois de rodar sem a barra, espere 2 min (acrescentada em 2026-12-29).
+
+**Como rodar só a classe** (em `api-restassured/`): `mvn test "-Dtest=RelatorioPdfTest"`. Rodam junto o REP-01, o REP-02 e o REP-03,
+7 testes no total. Os testes 1 e 2 levam perto de 25 s cada um, porque fazem o scan. Repetir em menos de 2 min sai do cache.
+
+**Ver o vermelho.** Sozinho: no teste 1, troque `furado-mock` por `limpo-mock`; no teste 2, tire o `active=true`; no controle, use o
+`furado-mock`. Cada um tem de cair no texto, com 200. Desfaça no fim. As imagens que o Claude sobe na revisão:
+
+| Imagem | Teste 1 | Teste 2 | Teste 3 |
+|---|---|---|---|
+| `env-backend` (certa) | passa | passa | passa |
+| `env-backend-bug43` (antes do conserto) | **500** | **500** | passa |
+| `env-backend-rep04meia` (o erro volta só na seção de Path Traversal) | passa | **500** | passa |
+| `env-backend-rep04semsecao` (200, mas sem as duas seções) | **cai no texto** | **cai no texto** | passa |
+
+**O que este caso não cobre.** A rota do PDF por `scanId`, que usa o mesmo gerador. O emoji no nome da marca e no nome da conta, que
+davam o mesmo erro, ficam com o teste do Backend, `PdfTextoForaDaFonteTest`. O texto cortado e o rótulo de gravidade (BUG-45)
+ficam com o `PdfReportLayoutTest`.
+
+**Conferido em 2026-12-28** (18081 e as outras imagens em portas à parte), no RestAssured, com uma classe descartável fora do
+repositório: a tabela das imagens e as armadilhas acima. Troquei a resposta por outra alterada, uma por vez: 43 mudanças, cada uma
+percebida só no teste esperado.
+
+**Escrito pelo dono, aprovado em 2026-12-29 na segunda rodada: ✅.** Na primeira, os testes 2 e 3 procuravam `PATH TRAVERSAL /LFI`,
+sem o espaço depois da barra, e a URL do controle estava sem a barra final. A classe dá 7 testes, 0 falhas, na 18081. As três
+imagens com defeito caem como na tabela, com o controle passando em todas. As 43 respostas alteradas deram vermelho, cada uma só
+no teste esperado. Suíte inteira: 108 testes, 0 falhas.
 
 ---
 
