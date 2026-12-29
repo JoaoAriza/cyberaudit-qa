@@ -27,8 +27,10 @@ jobs:
       # ── Checkout dos 3 repos LADO A LADO ──────────────────────────────────
       # O docker-compose.test.yml constroi o backend de ../../Backend e o frontend
       # de ../../Frontend (relativo a cyberaudit-qa/env/). Com os 3 como irmaos no
-      # workspace, esses caminhos resolvem. Backend/Frontend sao publicos -> o
-      # GITHUB_TOKEN padrao le sem PAT.
+      # workspace, esses caminhos resolvem. O Frontend e publico: o GITHUB_TOKEN padrao le.
+      # O Backend e PRIVADO desde 2026-12-29: o token padrao so alcanca este repo, entao
+      # ele entra por uma deploy key (somente leitura, so daquele repo), no secret
+      # BACKEND_DEPLOY_KEY.
       - name: Checkout cyberaudit-qa
         uses: actions/checkout@v4
         with:
@@ -39,6 +41,10 @@ jobs:
         with:
           repository: JoaoAriza/cyberaudit-backend
           path: Backend
+          ssh-key: ${{ secrets.BACKEND_DEPLOY_KEY }}
+          # A chave sai do runner logo depois do checkout: os passos seguintes rodam npm e
+          # Cypress e nao precisam dela.
+          persist-credentials: false
 
       - name: Checkout cyberaudit-frontend
         uses: actions/checkout@v4
@@ -102,7 +108,10 @@ jobs:
           browser: electron
 
       # ── Allure: junta os resultados das 3 suites e gera o relatorio unificado ──
+      # O total decide se ha o que publicar: sem isso, uma execucao que para antes das
+      # suites (como as de 2026-12-29) troca o relatorio do ar por um vazio.
       - name: Collect Allure results
+        id: allure
         if: always()
         working-directory: cyberaudit-qa
         run: |
@@ -110,10 +119,12 @@ jobs:
           cp -r api-restassured/target/allure-results/. allure-results/ 2>/dev/null || true
           cp -r api-postman/allure-results/.            allure-results/ 2>/dev/null || true
           cp -r e2e-cypress/allure-results/.            allure-results/ 2>/dev/null || true
-          echo "resultados Allure coletados: $(ls -1 allure-results 2>/dev/null | wc -l) arquivos"
+          total=$(ls -1 allure-results 2>/dev/null | wc -l)
+          echo "resultados Allure coletados: $total arquivos"
+          echo "total=$total" >> "$GITHUB_OUTPUT"
 
       - name: Generate Allure report
-        if: always()
+        if: always() && steps.allure.outputs.total > 0
         working-directory: cyberaudit-qa
         run: |
           curl -sL -o /tmp/allure.tgz \
@@ -122,7 +133,7 @@ jobs:
           /tmp/allure-2.29.0/bin/allure generate allure-results --clean -o allure-report
 
       - name: Upload Allure report
-        if: always()
+        if: always() && steps.allure.outputs.total > 0
         uses: actions/upload-artifact@v4
         with:
           name: allure-report
@@ -131,7 +142,7 @@ jobs:
 
       # So publica no site (gh-pages) em push na main — PRs nao publicam.
       - name: Publish Allure to GitHub Pages
-        if: always() && github.event_name == 'push' && github.ref == 'refs/heads/main'
+        if: always() && steps.allure.outputs.total > 0 && github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: peaceiris/actions-gh-pages@v4
         with:
           github_token: ${{ secrets.GITHUB_TOKEN }}
