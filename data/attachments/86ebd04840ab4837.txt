@@ -1,0 +1,5 @@
+pm.test('DOM-03 #6 - 404 e mensagem de não encontrado', () => {
+  pm.response.to.have.status(404);
+  const b = pm.response.json();
+  pm.expect(b.message).to.eql('Domínio não encontrado.');
+});

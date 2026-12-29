@@ -1,0 +1,24 @@
+pm.test("SCORE-02 (controle) - 200 e moduleStatus.HTTP_FETCH OK", function () {
+    pm.response.to.have.status(200);
+    const body = pm.response.json();
+    pm.expect(body.moduleStatus && body.moduleStatus.HTTP_FETCH).to.eql("OK");
+});
+
+pm.test("SCORE-02 (controle) - SSL_INVALID presente em score.issues", function () {
+    const body = pm.response.json();
+    const issues = Array.isArray(body.score && body.score.issues) ? body.score.issues : [];
+    const temSslInvalid = issues.some((item) => item && item.id === "SSL_INVALID");
+    pm.expect(temSslInvalid, `Issues recebidos: ${JSON.stringify(issues)}`).to.be.true;
+});
+
+pm.test("SCORE-02 (controle) - nenhum item com id PATH_TRAVERSAL", function () {
+    const body = pm.response.json();
+    const issues = Array.isArray(body.score && body.score.issues) ? body.score.issues : [];
+    const temTraversal = issues.some((item) => item && item.id === "PATH_TRAVERSAL");
+    pm.expect(temTraversal, `Issues recebidos: ${JSON.stringify(issues)}`).to.be.false;
+});
+
+pm.test("SCORE-02 (controle) - score.riskLevel MEDIUM", function () {
+    const body = pm.response.json();
+    pm.expect(body.score && body.score.riskLevel).to.eql("MEDIUM");
+});

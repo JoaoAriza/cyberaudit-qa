@@ -1,0 +1,3 @@
+pm.test("AUTH-05 - Passo 3: Status 204", function () {
+    pm.response.to.have.status(204);
+});

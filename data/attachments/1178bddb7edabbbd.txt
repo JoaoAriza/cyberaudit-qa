@@ -1,0 +1,3 @@
+pm.test('DOM-03 #4 - 204 ao apagar domínio', () => {
+    pm.response.to.have.status(204);
+});

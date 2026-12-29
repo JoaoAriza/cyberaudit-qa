@@ -1,0 +1,21 @@
+pm.test("SCAN-22 (furado) - 200, CORS OK e corsResult completo", function () {
+    pm.response.to.have.status(200);
+    const body = pm.response.json();
+    pm.expect(body.moduleStatus && body.moduleStatus.CORS).to.eql("OK");
+    pm.expect(body.corsResult).to.be.an("object");
+    pm.expect(body.corsResult.tested).to.eql(true);
+    pm.expect(body.corsResult.credentialsAllowed).to.eql(true);
+    pm.expect(body.corsResult.reflectsOrigin).to.eql(true);
+    pm.expect(body.corsResult.nullOriginAccepted).to.eql(true);
+    pm.expect(body.corsResult.wildcardOrigin).to.eql(false);
+});
+
+pm.test("SCAN-22 (furado) - exatamente 1 issue CORS_REFLECTION_WITH_CREDENTIALS CRITICAL", function () {
+    const body = pm.response.json();
+    const issues = body.score && body.score.issues;
+    pm.expect(issues, "score.issues ausente ou inválido").to.be.an("array");
+    const corsIssues = issues.filter((item) => item && typeof item.id === "string" && item.id.startsWith("CORS_"));
+    pm.expect(corsIssues, `Issues CORS_ recebidos: ${JSON.stringify(corsIssues)}`).to.have.lengthOf(1);
+    pm.expect(corsIssues[0].id).to.eql("CORS_REFLECTION_WITH_CREDENTIALS");
+    pm.expect(corsIssues[0].severity).to.eql("CRITICAL");
+});

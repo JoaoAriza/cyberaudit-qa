@@ -1,0 +1,22 @@
+const b = pm.response.json();
+if (b && b.id !== undefined) {
+  pm.collectionVariables.set('dom03Id', String(b.id));
+}
+if (b && b.host !== undefined) {
+  pm.collectionVariables.set('dom03Host', String(b.host));
+}
+if (b && b.verificationToken !== undefined) {
+  pm.collectionVariables.set('dom03Token', String(b.verificationToken));
+}
+
+pm.test('DOM-03 #1 - 201 e variáveis salvas', () => {
+  pm.response.to.have.status(201);
+  pm.expect(b.id).to.exist;
+  pm.expect(String(b.id).trim()).to.not.eql('');
+  pm.expect(b.host).to.match(/^dom03-\d+\.cyberaudit\.test$/);
+  pm.expect(b.verified).to.eql(false);
+  pm.expect(b.verifiedAt).to.be.null;
+  pm.expect(b.verificationToken).to.match(
+    /^cyberaudit-verify=[0-9a-f]{32}$/
+  );
+});

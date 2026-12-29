@@ -1,0 +1,8 @@
+pm.test("AUTH-05 - Passo 4: Status 401", function () {
+    pm.response.to.have.status(401);
+});
+
+pm.test("AUTH-05 - Passo 4: error igual a Autenticação necessária.", function () {
+    const body = pm.response.json();
+    pm.expect(body.error).to.eql("Autenticação necessária.");
+});

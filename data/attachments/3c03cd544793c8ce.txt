@@ -1,0 +1,20 @@
+pm.test("SCAN-18 (rápido) - Controle 200 e API_DOCS OK", function () {
+    pm.response.to.have.status(200);
+    const body = pm.response.json();
+    pm.expect(body.moduleStatus && body.moduleStatus.API_DOCS).to.eql("OK");
+});
+
+pm.test("SCAN-18 (rápido) - apiDocsExposure com 1 item em /v3/api-docs", function () {
+    const body = pm.response.json();
+    pm.expect(body.apiDocsExposure).to.be.an("array").with.lengthOf(1);
+    pm.expect(body.apiDocsExposure[0].path).to.eql("/v3/api-docs");
+});
+
+pm.test("SCAN-18 (rápido) - score.notes tem API docs expostos e sem Documentação de API", function () {
+    const body = pm.response.json();
+    const notes = Array.isArray(body.score && body.score.notes) ? body.score.notes : [];
+    const temExpostos = notes.some((nota) => typeof nota === "string" && nota.includes("API docs expostos"));
+    const temDocsParcial = notes.some((nota) => typeof nota === "string" && nota.includes("Documentação de API"));
+    pm.expect(temExpostos, `Notas recebidas: ${JSON.stringify(notes)}`).to.be.true;
+    pm.expect(temDocsParcial, `Notas recebidas: ${JSON.stringify(notes)}`).to.be.false;
+});

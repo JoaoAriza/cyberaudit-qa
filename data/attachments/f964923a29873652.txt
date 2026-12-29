@@ -1,0 +1,8 @@
+pm.test("AUTH-05 - Passo 5: Status 409", function () {
+    pm.response.to.have.status(409);
+});
+
+pm.test("AUTH-05 - Passo 5: message igual a API key já revogada.", function () {
+    const body = pm.response.json();
+    pm.expect(body.message).to.eql("API key já revogada.");
+});

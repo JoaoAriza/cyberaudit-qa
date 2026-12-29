@@ -1,0 +1,20 @@
+pm.test('DOM-03 #3 - 200, novo domínio e fixo presentes', () => {
+  pm.response.to.have.status(200);
+  const list = pm.response.json();
+  pm.expect(list).to.be.an('array');
+  const id = pm.collectionVariables.get('dom03Id');
+  const host = pm.collectionVariables.get('dom03Host');
+  const token = pm.collectionVariables.get('dom03Token');
+  const matches = list.filter(
+    (d) => d && (String(d.id) === id || d.host === host)
+  );
+  pm.expect(matches).to.have.lengthOf(1);
+  pm.expect(String(matches[0].id)).to.eql(id);
+  pm.expect(matches[0].host).to.eql(host);
+  pm.expect(matches[0].verificationToken).to.eql(token);
+  pm.expect(matches[0].verified).to.eql(false);
+  const fixed = list.filter(
+    (d) => d && d.host === 'fixo.dom03.cyberaudit.test'
+  );
+  pm.expect(fixed).to.have.lengthOf(1);
+});

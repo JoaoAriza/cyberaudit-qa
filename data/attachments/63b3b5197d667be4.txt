@@ -1,0 +1,15 @@
+pm.test('DOM-03 #5 - 200, domínio sumiu e fixo intacto', () => {
+  pm.response.to.have.status(200);
+  const list = pm.response.json();
+  pm.expect(list).to.be.an('array');
+  const id = pm.collectionVariables.get('dom03Id');
+  const host = pm.collectionVariables.get('dom03Host');
+  const removed = list.filter(
+    (d) => d && (String(d.id) === id || d.host === host)
+  );
+  pm.expect(removed).to.have.lengthOf(0);
+  const fixed = list.filter(
+    (d) => d && d.host === 'fixo.dom03.cyberaudit.test'
+  );
+  pm.expect(fixed).to.have.lengthOf(1);
+});

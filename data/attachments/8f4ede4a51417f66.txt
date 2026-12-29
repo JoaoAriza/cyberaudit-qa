@@ -1,0 +1,19 @@
+pm.test("SCAN-19 (spa) - 200 e moduleStatus.SENSITIVE_FILES OK", function () {
+    pm.response.to.have.status(200);
+    const body = pm.response.json();
+    pm.expect(body.moduleStatus && body.moduleStatus.SENSITIVE_FILES).to.eql("OK");
+});
+
+pm.test("SCAN-19 (spa) - sensitiveFiles é lista vazia", function () {
+    const body = pm.response.json();
+    pm.expect(body.sensitiveFiles).to.eql([]);
+});
+
+pm.test("SCAN-19 (spa) - score.issues tem SSL_INVALID e não tem SENSITIVE_FILE_EXPOSED", function () {
+    const body = pm.response.json();
+    const issues = Array.isArray(body.score && body.score.issues) ? body.score.issues : [];
+    const temSslInvalid = issues.some((item) => item && item.id === "SSL_INVALID");
+    const temSensitiveFile = issues.some((item) => item && item.id === "SENSITIVE_FILE_EXPOSED");
+    pm.expect(temSslInvalid, `Issues recebidos: ${JSON.stringify(issues)}`).to.be.true;
+    pm.expect(temSensitiveFile, `Issues recebidos: ${JSON.stringify(issues)}`).to.be.false;
+});

@@ -1,0 +1,20 @@
+pm.test("SCAN-20 (spa) - 200, PATH_TRAVERSAL OK e url preservada", function () {
+    pm.response.to.have.status(200);
+    const body = pm.response.json();
+    pm.expect(body.moduleStatus && body.moduleStatus.PATH_TRAVERSAL).to.eql("OK");
+    pm.expect(body.url).to.eql("http://spa-mock:8080/?file=a&url=b");
+});
+
+pm.test("SCAN-20 (spa) - pathTraversal é lista vazia", function () {
+    const body = pm.response.json();
+    pm.expect(body.pathTraversal).to.eql([]);
+});
+
+pm.test("SCAN-20 (spa) - score.issues tem SSL_INVALID e nenhum PATH_TRAVERSAL", function () {
+    const body = pm.response.json();
+    const issues = Array.isArray(body.score && body.score.issues) ? body.score.issues : [];
+    const temSslInvalid = issues.some((entry) => entry && entry.id === "SSL_INVALID");
+    const temPathTraversal = issues.some((entry) => entry && entry.id === "PATH_TRAVERSAL");
+    pm.expect(temSslInvalid, `Issues recebidos: ${JSON.stringify(issues)}`).to.be.true;
+    pm.expect(temPathTraversal, `Issues recebidos: ${JSON.stringify(issues)}`).to.be.false;
+});

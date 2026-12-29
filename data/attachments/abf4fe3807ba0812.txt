@@ -1,0 +1,7 @@
+pm.test('DOM-03 #2 - 409 e mensagem de duplicidade', () => {
+  pm.response.to.have.status(409);
+  const b = pm.response.json();
+  pm.expect(b.message).to.eql(
+    'Domínio já cadastrado nesta conta.'
+  );
+});

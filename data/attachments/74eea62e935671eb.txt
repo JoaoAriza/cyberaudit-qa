@@ -1,0 +1,21 @@
+pm.test("SCAN-26 (spa) - 200, SSRF OK e url preservada", function () {
+    pm.response.to.have.status(200);
+    const body = pm.response.json();
+    pm.expect(body.moduleStatus && body.moduleStatus.SSRF).to.eql("OK");
+    pm.expect(body.url).to.eql("http://spa-mock:8080/login?url=b");
+});
+
+pm.test("SCAN-26 (spa) - ssrfFindings é lista vazia", function () {
+    const body = pm.response.json();
+    pm.expect(body.ssrfFindings).to.eql([]);
+});
+
+pm.test("SCAN-26 (spa) - score.issues sem SSRF e com SSL_INVALID", function () {
+    const body = pm.response.json();
+    const issues = body.score && body.score.issues;
+    pm.expect(issues, "score.issues ausente ou inválido").to.be.an("array");
+    const temSsrf = issues.some((entry) => entry && entry.id === "SSRF");
+    const temSslInvalid = issues.some((entry) => entry && entry.id === "SSL_INVALID");
+    pm.expect(temSsrf, `Issues recebidos: ${JSON.stringify(issues)}`).to.be.false;
+    pm.expect(temSslInvalid, `Issues recebidos: ${JSON.stringify(issues)}`).to.be.true;
+});
