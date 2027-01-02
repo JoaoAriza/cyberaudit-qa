@@ -1,1 +1,0 @@
-[{"id":"d0000000-0000-0000-0000-000000000d03","host":"fixo.dom03.cyberaudit.test","verified":false,"verifiedAt":null,"createdAt":"2027-01-02T03:09:57.917120Z","verificationToken":"cyberaudit-verify=dc65b4e537208966b48bdf8a68fb008d"}]

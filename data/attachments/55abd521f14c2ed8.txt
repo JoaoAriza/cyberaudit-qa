@@ -1,0 +1,17 @@
+pm.test('HIST-01 #4 - overview furado=B e fixo=77', () => {
+  pm.response.to.have.status(200);
+  const raw = pm.response.json();
+  const list = Array.isArray(raw) ? raw : raw.items;
+  pm.expect(list).to.be.an('array');
+  const urlB = pm.collectionVariables.get('hist01UrlB');
+  const scoreB = Number(pm.collectionVariables.get('hist01ScoreB'));
+  const furado = list.filter((i) => i && i.host === 'furado-mock');
+  pm.expect(furado).to.have.lengthOf(1);
+  pm.expect(furado[0].url).to.eql(urlB);
+  pm.expect(furado[0].score).to.eql(scoreB);
+  const fixed = list.filter(
+    (i) => i && i.host === 'fixo.hist01.cyberaudit.test'
+  );
+  pm.expect(fixed).to.have.lengthOf(1);
+  pm.expect(fixed[0].score).to.eql(77);
+});

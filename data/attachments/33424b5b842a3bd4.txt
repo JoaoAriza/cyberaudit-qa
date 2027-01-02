@@ -1,0 +1,27 @@
+pm.test('HIST-01 #5 - paths A, B com notas e fixo=77', () => {
+  pm.response.to.have.status(200);
+  const raw = pm.response.json();
+  const list = Array.isArray(raw) ? raw : raw.items;
+  pm.expect(list).to.be.an('array');
+  const urlA = pm.collectionVariables.get('hist01UrlA');
+  const urlB = pm.collectionVariables.get('hist01UrlB');
+  const scoreA = Number(pm.collectionVariables.get('hist01ScoreA'));
+  const scoreB = Number(pm.collectionVariables.get('hist01ScoreB'));
+  const pageA = list.filter(
+    (i) => i && i.host === 'furado-mock' && i.path === '/'
+  );
+  const pageB = list.filter(
+    (i) => i && i.host === 'furado-mock' && i.path === '/proxy'
+  );
+  pm.expect(pageA).to.have.lengthOf(1);
+  pm.expect(pageA[0].url).to.eql(urlA);
+  pm.expect(pageA[0].score).to.eql(scoreA);
+  pm.expect(pageB).to.have.lengthOf(1);
+  pm.expect(pageB[0].url).to.eql(urlB);
+  pm.expect(pageB[0].score).to.eql(scoreB);
+  const fixed = list.filter(
+    (i) => i && i.host === 'fixo.hist01.cyberaudit.test'
+  );
+  pm.expect(fixed).to.have.lengthOf(1);
+  pm.expect(fixed[0].score).to.eql(77);
+});

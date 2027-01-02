@@ -1,0 +1,8 @@
+pm.test('HIST-01 #7 - conta 2 vê só seu scan (88)', () => {
+  pm.response.to.have.status(200);
+  const raw = pm.response.json();
+  const list = Array.isArray(raw) ? raw : raw.items;
+  pm.expect(list).to.be.an('array').with.lengthOf(1);
+  pm.expect(list[0].url).to.match(/outra-conta$/);
+  pm.expect(list[0].score).to.eql(88);
+});

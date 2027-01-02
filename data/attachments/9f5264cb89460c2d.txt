@@ -1,0 +1,22 @@
+pm.test('HIST-01 #3 - recent ordena B [0] e A [1] MANUAL', () => {
+  pm.response.to.have.status(200);
+  const raw = pm.response.json();
+  const list = Array.isArray(raw) ? raw : raw.items;
+  pm.expect(list).to.be.an('array').with.lengthOf.at.least(2);
+  const urlA = pm.collectionVariables.get('hist01UrlA');
+  const urlB = pm.collectionVariables.get('hist01UrlB');
+  const scoreA = Number(pm.collectionVariables.get('hist01ScoreA'));
+  const scoreB = Number(pm.collectionVariables.get('hist01ScoreB'));
+  const itemB = list[0];
+  const itemA = list[1];
+  pm.expect(itemB.url).to.eql(urlB);
+  pm.expect(itemB.score).to.eql(scoreB);
+  pm.expect(itemB.host).to.eql('furado-mock');
+  pm.expect(itemB.activeMode).to.eql(false);
+  pm.expect(itemB.origin).to.eql('MANUAL');
+  pm.expect(itemA.url).to.eql(urlA);
+  pm.expect(itemA.score).to.eql(scoreA);
+  pm.expect(itemA.host).to.eql('furado-mock');
+  pm.expect(itemA.activeMode).to.eql(false);
+  pm.expect(itemA.origin).to.eql('MANUAL');
+});

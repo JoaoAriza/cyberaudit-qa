@@ -1,0 +1,15 @@
+const b = pm.response.json();
+if (b && b.url !== undefined) {
+  pm.collectionVariables.set('hist01UrlA', String(b.url));
+}
+if (b && b.score && b.score.score !== undefined) {
+  pm.collectionVariables.set('hist01ScoreA', String(b.score.score));
+}
+
+pm.test('HIST-01 #1 - 200, formato da url A e nota salva', () => {
+  pm.response.to.have.status(200);
+  pm.expect(b.url).to.match(
+    /^http:\/\/furado-mock:8080\/\?v=\d+$/
+  );
+  pm.expect(b.score && b.score.score).to.be.a('number');
+});

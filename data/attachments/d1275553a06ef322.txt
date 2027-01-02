@@ -1,1 +1,0 @@
-{"timestamp":"2027-01-02T03:18:52.732850382","message":"Scan ativo só é permitido em domínios verificados na sua conta. Cadastre e verifique \"juice-shop:3000\" para continuar.","error":"ACCOUNT_DOMAIN_NOT_VERIFIED","host":"juice-shop:3000"}
