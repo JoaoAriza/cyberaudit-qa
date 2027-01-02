@@ -1,0 +1,1 @@
+{"id":"f2212d35-d5b7-40e5-b86b-b80c2d4d6ee8","name":"auth05-pm-1798870882","keyPrefix":"ca_2acc9d8b","createdAt":"2027-01-02T06:21:22.376595143Z","lastUsedAt":null,"revokedAt":null,"expiresAt":null,"active":true,"createdByName":"QA Pro","plainKey":"ca_2acc9d8be2e3d222d4ab9ab389930e0b"}
