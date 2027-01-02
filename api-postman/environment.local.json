@@ -19,6 +19,8 @@
     { "key": "userIdEnterprise", "value": "b0000000-0000-0000-0000-00000000e9e9", "enabled": true },
     { "key": "userIdFree", "value": "b0000000-0000-0000-0000-00000000f1ee", "enabled": true },
     { "key": "userIdDom03", "value": "b0000000-0000-0000-0000-000000000d03", "enabled": true },
+    { "key": "emailAgen01", "value": "qa-agen01@cyberaudit.test", "enabled": true },
+    { "key": "userIdAgen01", "value": "b0000000-0000-0000-0000-000000000a01", "enabled": true },
     { "key": "scanHostNaoVerificado", "value": "http://juice-shop:3000", "enabled": true },
     { "key": "jwtPro", "value": "", "enabled": true }
   ],

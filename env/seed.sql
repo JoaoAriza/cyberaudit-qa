@@ -282,3 +282,26 @@ INSERT INTO domains (id, account_id, host, verified, verified_at, created_at) VA
   ('d0000000-0000-0000-0000-000000000d03', 'a0000000-0000-0000-0000-000000000d03',
    'fixo.dom03.cyberaudit.test', false, NULL, now())
 ON CONFLICT (account_id, host) DO NOTHING;
+
+-- ── AGEN-01: conta PRO dedicada aos agendamentos (Postman) ──────────────────────
+-- O caso cria, repete, lista, pausa, retoma e apaga um agendamento. O usuário tem fuso de
+-- São Paulo de propósito: a hora escolhida é a dele, e a próxima execução sai em UTC.
+-- O agendamento "fixo" nunca é tocado pelo caso: ele prova que pausar ou apagar um não mexe
+-- nos outros. A próxima execução dele é em 2099, então o agendador nunca o roda.
+INSERT INTO accounts (id, type, plan, display_name, full_name, created_at, require2fa) VALUES
+  ('a0000000-0000-0000-0000-000000000a01', 'INDIVIDUAL', 'PRO', 'QA Agen01', 'QA Agen01', now(), false)
+ON CONFLICT (id) DO NOTHING;
+INSERT INTO app_users (id, name, email, password_hash, role, active, created_at,
+                       account_id, terms_accepted, terms_accepted_at,
+                       totp_secret, totp_enabled, email_otp_enabled, timezone, timezone_manual) VALUES
+  ('b0000000-0000-0000-0000-000000000a01', 'QA Agen01', 'qa-agen01@cyberaudit.test',
+   '$2a$12$MOSJU8sFnD8zZKGbvBgA3OdKOVfQ08BUFB/ybHUnXivlrckV36Ybe', 'OWNER', true, now(),
+   'a0000000-0000-0000-0000-000000000a01', true, now(), 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP', true, false,
+   'America/Sao_Paulo', true)
+ON CONFLICT (email) DO NOTHING;
+INSERT INTO scheduled_scans (id, user_id, host, path, active, frequency, preferred_hour, next_run,
+                             last_run, enabled, notify_email, locale, timezone, created_at) VALUES
+  ('e0000000-0000-0000-0000-000000000a01', 'b0000000-0000-0000-0000-000000000a01',
+   'fixo.agen01.cyberaudit.test', '/', false, 'DAILY', 8, '2099-01-01 11:00:00',
+   NULL, true, false, 'pt-BR', 'America/Sao_Paulo', now())
+ON CONFLICT (id) DO UPDATE SET enabled = true, next_run = EXCLUDED.next_run, last_run = NULL;

@@ -2315,6 +2315,454 @@
           ]
         }
       ]
+    },
+    {
+      "name": "AGEN-01 - Agendamentos",
+      "item": [
+        {
+          "name": "1. POST /scheduled-scans (criar agendamento)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwtAgen01}}"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "pt-BR"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"host\":\"https://AGEN01-{{$timestamp}}.cyberaudit.test/Login/\",\"frequency\":\"daily\",\"preferredHour\":8}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/scheduled-scans",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "scheduled-scans"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const b = pm.response.json();",
+                  "if (b && b.id !== undefined) {",
+                  "  pm.collectionVariables.set('agen01Id', String(b.id));",
+                  "}",
+                  "if (b && b.host !== undefined) {",
+                  "  pm.collectionVariables.set('agen01Host', String(b.host));",
+                  "}",
+                  "",
+                  "pm.test('AGEN-01 #1 - 201 e campos esperados', () => {",
+                  "  pm.response.to.have.status(201);",
+                  "  pm.expect(b.id).to.exist;",
+                  "  pm.expect(String(b.id).trim()).to.not.eql('');",
+                  "  pm.expect(b.host).to.match(/^agen01-\\d+\\.cyberaudit\\.test$/);",
+                  "  pm.expect(b.path).to.eql('/Login');",
+                  "  pm.expect(b.frequency).to.eql('DAILY');",
+                  "  pm.expect(b.preferredHour).to.eql(8);",
+                  "  pm.expect(b.timezone).to.eql('America/Sao_Paulo');",
+                  "  pm.expect(b.nextRun).to.match(/T11:00:00Z$/);",
+                  "  pm.expect(b.lastRun).to.be.null;",
+                  "  pm.expect(b.enabled).to.eql(true);",
+                  "  pm.expect(b.active).to.eql(false);",
+                  "  pm.expect(b.notifyEmail).to.eql(false);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2. POST /scheduled-scans (duplicado -> 409)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwtAgen01}}"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "pt-BR"
+              },
+              {
+                "key": "Content-Type",
+                "value": "application/json"
+              }
+            ],
+            "body": {
+              "mode": "raw",
+              "raw": "{\"host\":\"http://www.{{agen01Host}}/Login\",\"frequency\":\"WEEKLY\",\"preferredHour\":20}"
+            },
+            "url": {
+              "raw": "{{baseUrl}}/scheduled-scans",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "scheduled-scans"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('AGEN-01 #2 - 409 e conflito de agendamento', () => {",
+                  "  pm.response.to.have.status(409)",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.message).to.eql(",
+                  "    'Este endereço já tem um agendamento. Pause ou remova o atual para mudar a frequência.'",
+                  "  );",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "3. GET /scheduled-scans (novo e fixo ativos)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwtAgen01}}"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "pt-BR"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/scheduled-scans",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "scheduled-scans"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('AGEN-01 #3 - 200, novo e fixo com enabled=true', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const list = pm.response.json();",
+                  "  pm.expect(list).to.be.an('array');",
+                  "  const id = pm.collectionVariables.get('agen01Id');",
+                  "  const host = pm.collectionVariables.get('agen01Host');",
+                  "  const matches = list.filter(",
+                  "    (s) => s && (String(s.id) === id || s.host === host)",
+                  "  );",
+                  "  pm.expect(matches).to.have.lengthOf(1);",
+                  "  pm.expect(String(matches[0].id)).to.eql(id);",
+                  "  pm.expect(matches[0].host).to.eql(host);",
+                  "  pm.expect(matches[0].path).to.eql('/Login');",
+                  "  pm.expect(matches[0].enabled).to.eql(true);",
+                  "  const fixed = list.filter(",
+                  "    (s) => s && s.host === 'fixo.agen01.cyberaudit.test'",
+                  "  );",
+                  "  pm.expect(fixed).to.have.lengthOf(1);",
+                  "  pm.expect(fixed[0].enabled).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "4. PATCH /scheduled-scans/{{agen01Id}}/toggle (pausar)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwtAgen01}}"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "pt-BR"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/scheduled-scans/{{agen01Id}}/toggle",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "scheduled-scans",
+                "{{agen01Id}}",
+                "toggle"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('AGEN-01 #4 - 200, mesmo id e enabled=false', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const b = pm.response.json();",
+                  "  const id = pm.collectionVariables.get('agen01Id');",
+                  "  pm.expect(String(b.id)).to.eql(id)",
+                  "  pm.expect(b.enabled).to.eql(false);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "5. GET /scheduled-scans (novo pausado, fixo ativo)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwtAgen01}}"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "pt-BR"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/scheduled-scans",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "scheduled-scans"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('AGEN-01 #5 - 200, novo enabled=false e fixo enabled=true', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const list = pm.response.json();",
+                  "  pm.expect(list).to.be.an('array');",
+                  "  const id = pm.collectionVariables.get('agen01Id');",
+                  "  const host = pm.collectionVariables.get('agen01Host');",
+                  "  const matches = list.filter(",
+                  "    (s) => s && (String(s.id) === id || s.host === host)",
+                  "  );",
+                  "  pm.expect(matches).to.have.lengthOf(1);",
+                  "  pm.expect(matches[0].enabled).to.eql(false);",
+                  "  const fixed = list.filter(",
+                  "    (s) => s && s.host === 'fixo.agen01.cyberaudit.test'",
+                  "  );",
+                  "  pm.expect(fixed).to.have.lengthOf(1);",
+                  "  pm.expect(fixed[0].enabled).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "6. PATCH /scheduled-scans/{{agen01Id}}/toggle (reativar)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwtAgen01}}"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "pt-BR"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/scheduled-scans/{{agen01Id}}/toggle",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "scheduled-scans",
+                "{{agen01Id}}",
+                "toggle"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('AGEN-01 #6 - 200, mesmo id e enabled=true', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const b = pm.response.json();",
+                  "  const id = pm.collectionVariables.get('agen01Id');",
+                  "  pm.expect(String(b.id)).to.eql(id)",
+                  "  pm.expect(b.enabled).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "7. DELETE /scheduled-scans/{{agen01Id}} (remover)",
+          "request": {
+            "method": "DELETE",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwtAgen01}}"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "pt-BR"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/scheduled-scans/{{agen01Id}}",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "scheduled-scans",
+                "{{agen01Id}}"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('AGEN-01 #7 - 204 ao remover agendamento', () => {",
+                  "  pm.response.to.have.status(204);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "8. GET /scheduled-scans (removido, fixo ativo)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwtAgen01}}"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "pt-BR"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/scheduled-scans",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "scheduled-scans"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('AGEN-01 #8 - 200, removido e fixo enabled=true', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const list = pm.response.json();",
+                  "  pm.expect(list).to.be.an('array');",
+                  "  const id = pm.collectionVariables.get('agen01Id');",
+                  "  const host = pm.collectionVariables.get('agen01Host');",
+                  "  const removed = list.filter(",
+                  "    (s) => s && (String(s.id) === id || s.host === host)",
+                  "  );",
+                  "  pm.expect(removed).to.have.lengthOf(0);",
+                  "  const fixed = list.filter(",
+                  "    (s) => s && s.host === 'fixo.agen01.cyberaudit.test'",
+                  "  );",
+                  "  pm.expect(fixed).to.have.lengthOf(1);",
+                  "  pm.expect(fixed[0].enabled).to.eql(true);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "9. PATCH /scheduled-scans/{{agen01Id}}/toggle (inexistente -> 404)",
+          "request": {
+            "method": "PATCH",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwtAgen01}}"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "pt-BR"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/scheduled-scans/{{agen01Id}}/toggle",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "scheduled-scans",
+                "{{agen01Id}}",
+                "toggle"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('AGEN-01 #9 - 404 e agendamento não encontrado', () => {",
+                  "  pm.response.to.have.status(404);",
+                  "  const b = pm.response.json();",
+                  "  pm.expect(b.message).to.eql('Agendamento não encontrado.');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
     }
   ],
   "event": [
@@ -2340,7 +2788,9 @@
           "pm.environment.set('jwtPro', jwtDeSessao(pm.environment.get('emailPro'), pm.environment.get('userIdPro'), 'QA Pro'));",
           "pm.environment.set('jwtEnterprise', jwtDeSessao(pm.environment.get('emailEnterprise'), pm.environment.get('userIdEnterprise'), 'QA Enterprise'));",
           "// DOM-03: conta PRO so dele, porque o caso cadastra e apaga dominio.",
-          "pm.environment.set('jwtDom03', jwtDeSessao(pm.environment.get('emailDom03'), pm.environment.get('userIdDom03'), 'QA Dom03'));"
+          "pm.environment.set('jwtDom03', jwtDeSessao(pm.environment.get('emailDom03'), pm.environment.get('userIdDom03'), 'QA Dom03'));",
+          "// AGEN-01: conta PRO so dele, com fuso de Sao Paulo, porque o caso cria e apaga agendamento.",
+          "pm.environment.set('jwtAgen01', jwtDeSessao(pm.environment.get('emailAgen01'), pm.environment.get('userIdAgen01'), 'QA Agen01'));"
         ]
       }
     }

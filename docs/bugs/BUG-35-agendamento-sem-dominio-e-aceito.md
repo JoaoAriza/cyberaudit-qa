@@ -32,6 +32,10 @@ produzir laudo.
 
 201, com `"host":""`.
 
+Medido em 2026-12-29, no Backend `45b1732`, ao preparar o AGEN-01:
+- `Https://…`, com maiúscula, vira um agendamento com `"host":"https:"`, como no BUG-49;
+- `host` com mais de 255 letras, caminho com mais de 300 ou texto com o caractere nulo dão **500**, e não 400.
+
 ## Caso de teste relacionado
 
 Nenhum. Serve ao bloco B do Postman (agendamentos).

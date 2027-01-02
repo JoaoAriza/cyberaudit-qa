@@ -3372,6 +3372,121 @@ nome da pasta também estava sem um espaço, e o `--folder` não a achava. Agora
 na 18081. As 39 respostas alteradas foram percebidas no request esperado, e as três imagens com defeito derrubaram o que a tabela
 diz. A collection inteira tem 39 requests e 98 asserções, 0 falhas.
 
+### 51. AGEN-01 (P1) · Postman · `collection.json` · acrescentado em 2026-12-29
+
+**O que prova e por quê.** Que a conta agenda um scan, não agenda a mesma página duas vezes, pausa, retoma e apaga, sem mexer
+nos outros agendamentos. O agendamento roda sozinho, sem ninguém olhando: uma pausa que não pausa, ou uma hora lida no fuso
+errado, só aparece quando o cliente reclama. O UI-03 passa pela tela; este confere o que a API guarda.
+
+**Preparar.** O ambiente já está pronto: a conta `qa-agen01`, PRO, só deste caso, e o token dela, `{{jwtAgen01}}`, que o script
+da collection cria sozinho. O fuso da conta é o de São Paulo. Ela tem um agendamento fixo, `fixo.agen01.cyberaudit.test`,
+ligado, que o caso **nunca toca**. Ele é o controle. A próxima execução dele é em 2099, então o agendador nunca o roda.
+
+**Se você usa o aplicativo do Postman, importe de novo a `collection.json` e o `environment.local.json` antes de começar.** Os
+dois mudaram em 2026-12-29. Editando direto no JSON, não precisa.
+
+Na collection, uma pasta própria com os **nove** requests, nesta ordem. Nome: `AGEN-01 - Agendamentos`.
+
+**Pedidos.** Em todos, `Authorization: Bearer {{jwtAgen01}}` e `Accept-Language: pt-BR`. Nos dois `POST`, também
+`Content-Type: application/json`.
+
+| # | Request | Corpo |
+|---|---|---|
+| 1 | `POST {{baseUrl}}/scheduled-scans` | `{"host":"https://AGEN01-{{$timestamp}}.cyberaudit.test/Login/","frequency":"daily","preferredHour":8}` |
+| 2 | `POST {{baseUrl}}/scheduled-scans` | `{"host":"http://www.{{agen01Host}}/Login","frequency":"WEEKLY","preferredHour":20}` |
+| 3 | `GET {{baseUrl}}/scheduled-scans` | — |
+| 4 | `PATCH {{baseUrl}}/scheduled-scans/{{agen01Id}}/toggle` | — |
+| 5 | `GET {{baseUrl}}/scheduled-scans` | — |
+| 6 | `PATCH {{baseUrl}}/scheduled-scans/{{agen01Id}}/toggle` | — |
+| 7 | `DELETE {{baseUrl}}/scheduled-scans/{{agen01Id}}` | — |
+| 8 | `GET {{baseUrl}}/scheduled-scans` | — |
+| 9 | `PATCH {{baseUrl}}/scheduled-scans/{{agen01Id}}/toggle` | — |
+
+O request 1 guarda dois valores da resposta em variáveis da collection, como no DOM-03: `id` em `agen01Id` e `host` em
+`agen01Host`. O endereço vai sujo de propósito: o produto separa o domínio, em minúsculas, do caminho, que fica como foi
+escrito, sem a barra final.
+
+**Afirmar:**
+
+| Request | Status | O que conferir no corpo |
+|---|---|---|
+| 1. Criar | 201 | `id` é um texto não vazio |
+| 1 | | `host` casa com `^agen01-\d+\.cyberaudit\.test$` |
+| 1 | | `path` = `/Login` |
+| 1 | | `frequency` = `DAILY` e `preferredHour` = `8` |
+| 1 | | `timezone` = `America/Sao_Paulo` |
+| 1 | | `nextRun` casa com `T11:00:00Z$` (8h em São Paulo são 11h em UTC) |
+| 1 | | `lastRun` = `null` |
+| 1 | | `enabled` = `true`, `active` = `false` e `notifyEmail` = `false` |
+| 2. Repetir | 409 | `message` = `Este endereço já tem um agendamento. Pause ou remova o atual para mudar a frequência.` |
+| 3. Listar | 200 | **um** item com `host` = `{{agen01Host}}`, e nele `id` = `{{agen01Id}}`, `path` = `/Login` e `enabled` = `true` |
+| 3 | | **um** item com `host` = `fixo.agen01.cyberaudit.test`, com `enabled` = `true` (controle) |
+| 4. Pausar | 200 | `id` = `{{agen01Id}}` e `enabled` = `false` |
+| 5. Listar | 200 | o mesmo item do request 3, agora com `enabled` = `false` |
+| 5 | | o fixo continua lá, com `enabled` = `true` (controle) |
+| 6. Retomar | 200 | `id` = `{{agen01Id}}` e `enabled` = `true` |
+| 7. Apagar | 204 | sem corpo |
+| 8. Listar | 200 | **nenhum** item com o `id` nem com o `host` do agendamento apagado |
+| 8 | | o fixo continua lá, com `enabled` = `true` (controle) |
+| 9. Mexer no apagado | 404 | `message` = `Agendamento não encontrado.` |
+
+**Armadilhas (medidas em 2026-12-29).**
+- **O 200 da pausa não prova que ela foi gravada.** Quem prova é o request 5. Há uma versão com defeito que responde
+  `enabled` = `false` e não grava nada.
+- **No fixo, confira também o `enabled`.** Só contar o item deixa passar uma pausa que pausa todos.
+- **O `toggle` inverte, não recebe o estado.** Mandar duas vezes volta ao começo. Se rodar os requests à mão, siga a ordem.
+- **Não compare o `nextRun` inteiro.** O dia muda. Só a hora é fixa. E não troque o `11` por `8`: seria aceitar a hora no fuso
+  errado.
+- **No request 2, o `/Login` tem de ir igual.** `/login`, em minúsculas, é outra página e dá 201. Frequência e hora diferentes
+  não contam: continua sendo repetido.
+- **No request 2, use `{{agen01Host}}`, e não outro `{{$timestamp}}`.** Seria um domínio novo, com 201.
+- **Guarde as variáveis antes dos `expect`**, e procure pelo `host` ou pelo `id`, nunca por `[0]`.
+- **Confira o `"key"` dos cabeçalhos, em minúsculas.** O Postman ignora `"Key"` sem avisar, e o request sai sem o token: 401.
+- **Nos requests 4, 6, 7 e 9, o `id` só existe se o 1 passou.** Sem a variável, o produto responde 400.
+- **O token é o `{{jwtAgen01}}`.** Com o da qa-pro quase tudo passa; só o fixo não aparece. Com a qa-free, criar dá 402.
+- **Cada execução interrompida deixa um agendamento, e a conta PRO só pode ter 10, contando o fixo.** Depois disso, o request 1 dá 402. Para
+  limpar: `docker exec env-postgres-1 psql -U cyberaudit_qa -d cyberaudit_qa -c "DELETE FROM scheduled_scans WHERE host LIKE '%agen01-%'"`.
+
+**Como rodar só a pasta** (em `api-postman/`):
+`npx newman run collection.json -e environment.local.json --folder "AGEN-01 - Agendamentos"`. São 9 requests, leva poucos
+segundos, e pode repetir quantas vezes quiser. Nenhum scan roda durante o caso.
+
+**Ver o vermelho.** Sozinho, um por vez, e desfaça no fim:
+
+| Mudança | O que tem de cair |
+|---|---|
+| Trocar o método do request 4 para `GET` | o 4 (405), o 5 (continua ligado) e o 6 (é ele que pausa) |
+| No request 2, trocar `/Login` por `/outra` | só o 2 (201). Sobra um agendamento: limpe com o comando acima |
+| No request 1, trocar a hora para `9` | só o 1 |
+| Nos testes, trocar `fixo.agen01` por `naoexiste.agen01` | só o controle, no 3, no 5 e no 8 |
+
+**Não ponha o `id` do agendamento fixo no `PATCH` nem no `DELETE`:** ele mudaria de verdade. Se acontecer, o seed repõe, na raiz
+do `cyberaudit-qa`: `docker compose -f env/docker-compose.test.yml up --no-deps seeder`.
+
+As imagens que o Claude sobe na revisão:
+
+| Imagem | O que ela faz de errado | O que tem de cair |
+|---|---|---|
+| `env-backend` (certa) | — | nada |
+| `env-backend-agen01naopausa` | o `PATCH` responde certo e não grava | o 5 e o 6 |
+| `env-backend-agen01mexeemtodos` | pausar e apagar valem para todos os agendamentos da conta | só o controle do 5 e o do 8 |
+| `env-backend-agen01criaerrado` | lê a hora em UTC e não reconhece o `www.` como o mesmo site | o `nextRun` do 1 e o 2 |
+
+**O que este caso não cobre.** O scan rodar na hora marcada, porque o agendador passa uma vez por minuto e o caso teria de esperar.
+O aviso por e-mail, o limite de 10 e mexer no agendamento de outra conta, que é a linha de isolamento do bloco B. Também ficam
+fora os bugs abertos: BUG-35 (agendar sem domínio), BUG-50 (retomar roda na hora) e BUG-51 (scan ativo sem posse).
+
+**Conferido em 2026-12-29** (18081 e as três imagens em portas à parte), numa collection descartável fora do repositório: as
+tabelas e as armadilhas acima. Alterei as respostas uma por vez: 61 mudanças, cada uma percebida no request esperado. Com o
+script novo, a collection continua verde: 39 requests e 98 asserções, 0 falhas.
+
+**Escrito pelo dono, aprovado em 2027-01-02 na segunda rodada: ✅.** Na primeira, caíam 6 dos 9 requests, todos por digitação:
+`toogle` no lugar de `toggle` no endereço do 4, do 6 e do 9 (404), e erro de sintaxe nos testes do 2 e do 7. O 7 e o 9 mandavam
+o token no `Accept-Language`, o que não derruba nada e só aparece na leitura. **Para mudar um endereço direto no JSON, mude o
+`raw` e o `path`:** o newman usa o `path`, e só com o `raw` certo continua 404. Agora a pasta mostra 9 requests e 9 asserções,
+0 falhas, na 18081. As 61 respostas alteradas foram percebidas no request esperado, e as três imagens com defeito derrubaram o
+que a tabela diz. A collection inteira tem 48 requests e 107 asserções, 0 falhas.
+
 ---
 
 ## Revisão: o UI-02 está verde sem testar o que diz (achado 2026-11-15)

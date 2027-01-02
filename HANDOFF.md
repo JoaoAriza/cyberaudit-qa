@@ -1700,7 +1700,8 @@ não mudam: miram a porta de dentro do container, que continua 8081.
   2026-12-21), agendamento sem domínio é aceito; BUG-37 (P3, 2026-12-21), nome da marca com 101 a 120 letras dá 500; BUG-41 (P2,
   2026-12-24), site que sempre redireciona para um endereço interno vira SSRF; BUG-47 (P3, 2026-12-28), a comparação com o scan
   anterior marca todo método, arquivo e porta novos como HIGH; BUG-48 (P3, 2026-12-28), textos sem acento no laudo em
-  português; BUG-49 (P3, 2026-12-29), o cadastro de domínio aceita qualquer texto. A ordem dos consertos está no `docs/handoff-proxima-fase.md`.
+  português; BUG-49 (P3, 2026-12-29), o cadastro de domínio aceita qualquer texto; BUG-50 (P3, 2026-12-29), retomar um
+  agendamento vencido roda na hora; BUG-51 (P2, 2026-12-29), agendamento ativo em domínio sem posse nunca entrega laudo. A ordem dos consertos está no `docs/handoff-proxima-fase.md`.
 - **Repositórios:**
   - Backend: `bcc4d36` mais o commit do BUG-36 (suíte 1108, verde);
   - Frontend: `b8d5106`, com o fix do BUG-26 (Vitest 68);
@@ -2205,6 +2206,17 @@ curl http://localhost:8099/actuator/health
   `-scan14red`, `-scan15red` e `-scan16red`.
 - **Mensagem de commit:** sempre `tipo(escopo): descricao`. O `51cecef` ("ajustes de escrita
   SSRF-07") saiu fora do padrão.
+
+### CI com o backend privado, e o DNS dos alvos (2026-12-29)
+
+- **O `cyberaudit-backend` é privado.** A CI o baixa com uma deploy key só de leitura, no secret `CI` do
+  `cyberaudit-qa`. Sem o secret, o passo "Checkout cyberaudit-backend" falha com `Not Found`.
+- **O relatório só é publicado quando há resultado.** Antes, uma execução que parava no começo trocava o relatório por um vazio.
+- **A CI estava vermelha desde 2026-11-22.** Nas execuções completas de 2026-12-28, caíam SCAN-04, SCORE-01 e SCORE-02, que passavam
+  aqui (as causas mais antigas não foram olhadas). Para os alvos do WireMock, o DNS do GitHub respondia "não existe", e a nota
+  perdia 12 pontos; aqui a consulta expirava. O CoreDNS do ambiente agora dá uma resposta fixa (`env/coredns/README.md`).
+  Reproduzido aqui com um DNS igual ao de lá: caíram os mesmos três.
+- **Verde de novo em 2026-12-29** (`bdde85c`): RestAssured, Newman e Cypress, 159 de 159 no relatório publicado.
 
 ### Primeira mensagem sugerida para o próximo chat
 
