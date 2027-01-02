@@ -1,0 +1,20 @@
+pm.test('AGEN-01 #3 - 200, novo e fixo com enabled=true', () => {
+  pm.response.to.have.status(200);
+  const list = pm.response.json();
+  pm.expect(list).to.be.an('array');
+  const id = pm.collectionVariables.get('agen01Id');
+  const host = pm.collectionVariables.get('agen01Host');
+  const matches = list.filter(
+    (s) => s && (String(s.id) === id || s.host === host)
+  );
+  pm.expect(matches).to.have.lengthOf(1);
+  pm.expect(String(matches[0].id)).to.eql(id);
+  pm.expect(matches[0].host).to.eql(host);
+  pm.expect(matches[0].path).to.eql('/Login');
+  pm.expect(matches[0].enabled).to.eql(true);
+  const fixed = list.filter(
+    (s) => s && s.host === 'fixo.agen01.cyberaudit.test'
+  );
+  pm.expect(fixed).to.have.lengthOf(1);
+  pm.expect(fixed[0].enabled).to.eql(true);
+});

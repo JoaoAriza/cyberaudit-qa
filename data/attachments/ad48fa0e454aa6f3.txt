@@ -1,0 +1,3 @@
+pm.test('AGEN-01 #7 - 204 ao remover agendamento', () => {
+  pm.response.to.have.status(204);
+});

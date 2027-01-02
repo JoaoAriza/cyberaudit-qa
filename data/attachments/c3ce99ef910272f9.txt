@@ -1,0 +1,23 @@
+const b = pm.response.json();
+if (b && b.id !== undefined) {
+  pm.collectionVariables.set('agen01Id', String(b.id));
+}
+if (b && b.host !== undefined) {
+  pm.collectionVariables.set('agen01Host', String(b.host));
+}
+
+pm.test('AGEN-01 #1 - 201 e campos esperados', () => {
+  pm.response.to.have.status(201);
+  pm.expect(b.id).to.exist;
+  pm.expect(String(b.id).trim()).to.not.eql('');
+  pm.expect(b.host).to.match(/^agen01-\d+\.cyberaudit\.test$/);
+  pm.expect(b.path).to.eql('/Login');
+  pm.expect(b.frequency).to.eql('DAILY');
+  pm.expect(b.preferredHour).to.eql(8);
+  pm.expect(b.timezone).to.eql('America/Sao_Paulo');
+  pm.expect(b.nextRun).to.match(/T11:00:00Z$/);
+  pm.expect(b.lastRun).to.be.null;
+  pm.expect(b.enabled).to.eql(true);
+  pm.expect(b.active).to.eql(false);
+  pm.expect(b.notifyEmail).to.eql(false);
+});

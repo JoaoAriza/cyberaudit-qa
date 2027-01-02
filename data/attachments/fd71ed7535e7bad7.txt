@@ -1,0 +1,1 @@
+[{"id":"e0000000-0000-0000-0000-000000000a01","host":"fixo.agen01.cyberaudit.test","active":false,"frequency":"DAILY","preferredHour":8,"nextRun":"2099-01-01T11:00:00Z","lastRun":null,"enabled":true,"notifyEmail":false,"createdAt":"2027-01-02T03:09:57.918348Z","path":"/","timezone":"America/Sao_Paulo"}]

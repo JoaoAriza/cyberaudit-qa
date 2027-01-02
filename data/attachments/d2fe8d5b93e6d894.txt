@@ -1,0 +1,7 @@
+pm.test('AGEN-01 #2 - 409 e conflito de agendamento', () => {
+  pm.response.to.have.status(409)
+  const b = pm.response.json();
+  pm.expect(b.message).to.eql(
+    'Este endereço já tem um agendamento. Pause ou remova o atual para mudar a frequência.'
+  );
+});

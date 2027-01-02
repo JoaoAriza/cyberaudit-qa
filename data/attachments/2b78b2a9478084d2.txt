@@ -1,0 +1,7 @@
+pm.test('AGEN-01 #6 - 200, mesmo id e enabled=true', () => {
+  pm.response.to.have.status(200);
+  const b = pm.response.json();
+  const id = pm.collectionVariables.get('agen01Id');
+  pm.expect(String(b.id)).to.eql(id)
+  pm.expect(b.enabled).to.eql(true);
+});
