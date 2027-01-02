@@ -1,1 +1,0 @@
-{"id":"d708f36a-c9c7-4920-86f0-60cb602819f7","host":"agen01-1798868485.cyberaudit.test","active":false,"frequency":"DAILY","preferredHour":8,"nextRun":"2027-01-02T11:00:00Z","lastRun":null,"enabled":true,"notifyEmail":false,"createdAt":"2027-01-02T05:41:25.492292Z","path":"/Login","timezone":"America/Sao_Paulo"}
