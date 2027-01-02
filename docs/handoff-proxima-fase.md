@@ -32,6 +32,7 @@ Criado em 2026-12-18. Complementa o `HANDOFF.md` da raiz: as regras da §0, o ri
 | AB | BUG-44 (P1): o PDF dá 500 com achado de Host Header ou Path Traversal | Claude | ✅ 2026-12-24 |
 | AC | BUG-45 (P2): o PDF corta frases no meio e esconde o rótulo de gravidade | Claude | ✅ 2026-12-24 |
 | AD | BUG-46 (P2): host repetido só no texto da página sai como falha grave no laudo | Claude | ✅ 2026-12-28 |
+| AE | BUG-52 (P2): endereço com mais de 255 letras não entrava no Histórico | Claude | ✅ 2027-01-02 |
 | 1 | Casos dos bugs: SCAN-18 e SCORE-02 (Postman), API-01, PLAN-05 e REP-03 (RestAssured) | dono | ✅ 2026-12-22: SCAN-18 ✅ 2026-12-21 (ficha 35); SCORE-02 ✅ 2026-12-21 (ficha 36); API-01 ✅ 2026-12-22 (ficha 37); PLAN-05 ✅ 2026-12-22 (ficha 38); REP-03 ✅ 2026-12-22 (ficha 39) |
 | 2 | Postman, bloco A: módulos de segurança do scan | dono | ✅ 2026-12-29: alvos prontos (2026-12-22); SCAN-19 ✅ 2026-12-23 (ficha 40); SCAN-20 ✅ 2026-12-23 (ficha 41); SCAN-21 ✅ 2026-12-24 (ficha 42); SCAN-22 ✅ 2026-12-26 (ficha 43); SCAN-23 ✅ 2026-12-26 (ficha 44); SCAN-24 ✅ 2026-12-28 (ficha 45); SCAN-25 ✅ 2026-12-28 (ficha 46). Os sete casos do bloco estão prontos. Dos bugs: SCAN-26 (BUG-38) ✅ 2026-12-28 (ficha 47); SCAN-27 (BUG-39) ✅ 2026-12-28 (ficha 48); REP-04 (BUG-44) ✅ 2026-12-29 (ficha 49) |
 | 3 | Postman, bloco B: módulos da conta | dono | 🔲 **em andamento:** DOM-03 (domínios) ✅ 2026-12-29 (ficha 50); AGEN-01 (agendamentos) ✅ 2027-01-02 (ficha 51); HIST-01 (histórico) ✅ 2027-01-02 (ficha 52) |
@@ -56,8 +57,10 @@ repetido só no texto da página saía como HIGH no PDF e na tela, e reprovava n
 Achados ao medir o SCAN-25, os dois P3 e abertos: BUG-47 (a comparação de scans ignora a gravidade do item) e BUG-48 (textos
 sem acento no laudo em português). Achado ao medir o DOM-03: BUG-49 (P3, o cadastro de domínio aceita qualquer texto; aberto).
 Achados ao medir o AGEN-01, os dois abertos: BUG-50 (P3, retomar um agendamento vencido roda na hora) e BUG-51 (P2, agendamento
-ativo em domínio sem posse é aceito e nunca entrega laudo). Achados ao medir o HIST-01, os dois abertos: BUG-52 (P2, endereço com mais
-de 255 letras não entra no Histórico) e BUG-53 (P3, com redirecionamento para outro domínio, as mudanças são calculadas contra o domínio errado).
+ativo em domínio sem posse é aceito e nunca entrega laudo). Achados ao medir o HIST-01: BUG-52 (P2, endereço com mais
+de 255 letras não entrava no Histórico, corrigido na Etapa AE) e BUG-53 (P3, com redirecionamento para outro domínio, as mudanças são calculadas
+contra o domínio errado; aberto). Achados no fix do BUG-52: BUG-54 (P2, aberto; a ficha sobe depois do conserto) e BUG-55 (P3, no celular, com a
+sessão aberta, o cabeçalho deixa a página toda reduzida; aberto).
 
 ## 3. Ponto de partida (conferido em 2026-12-18)
 
@@ -89,6 +92,8 @@ de 255 letras não entra no Histórico) e BUG-53 (P3, com redirecionamento para 
   `env-backend-bug45`, tem as Etapas AA a AC.
 - **Depois da Etapa AD:** Backend com suíte 1228, Vitest 78. O "antes" da Etapa AD são as imagens `env-backend-d6ebfb0` e
   `env-frontend-47145a5`.
+- **Depois da Etapa AE:** Backend com suíte 1232, Vitest 78. O "antes" da Etapa AE são as imagens `env-backend-45b1732` e
+  `env-frontend-cca8242`; a corrigida do Backend é a `env-backend-bug52`.
 - **No ar desde 2026-12-28:** a 18081 roda o Backend `45b1732` (`env-backend-45b1732`) e a 8090, o Frontend `cca8242`
   (`env-frontend-cca8242`), as versões da Etapa AD. A 8099 continua na antiga. Para voltar, `docker tag` da imagem antiga
   e `up -d --no-deps --no-build`.

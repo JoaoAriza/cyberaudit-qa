@@ -1,7 +1,7 @@
 # BUG-52 — Scan de endereço longo não entra no Histórico
 
 Achado lateral em 2027-01-02, ao medir o HIST-01 (ficha 52).
-**🔲 Aberto.** Formato conforme `../template-bug.md`.
+**✅ Corrigido em 2027-01-02** (HANDOFF §12, Etapa AE). Formato conforme `../template-bug.md`.
 
 ```markdown
 ## Resumo
@@ -49,9 +49,30 @@ log e segue.
 
 ## Correção
 
-Pendente. Caminho provável: aumentar a coluna para `TEXT`. Em produção, conferir se o banco muda sozinho ou se pede o comando à mão.
+- **Coluna maior:** `url` passou de 255 para 8192 letras. É o teto do próprio servidor, que recusa pedido com mais de 8 KB com 400.
+- **Por que não `TEXT`:** foi a primeira tentativa. Em banco novo funcionou. Na cópia do banco que já existia, a coluna continuou
+  com 255: o Hibernate trata os dois tipos como iguais e não muda a tabela. Em produção, o conserto não teria efeito.
+- **Banco que já existe:** com o tamanho escrito, a própria subida do servidor aumenta a coluna. Nenhum comando à mão.
+- **Tela:** com o endereço longo entrando no Histórico, três abas estouravam para o lado (Por domínio, Caminhos e Análise de
+  Score). Agora o endereço fica em uma linha, com reticências, e aparece inteiro ao passar o mouse.
+
+Os scans perdidos antes do conserto não voltam: eles nunca foram gravados.
 
 ## Teste de regressão
 
-Pendente.
+- Backend: `ScanHistoryEnderecoLongoTest`, 4 testes (255, 256, 2000 e 8000 letras). Cada um grava o scan e confere as quatro listas
+  do Histórico e o laudo salvo. O banco do teste já nasce com a tabela antiga. No código antigo, 3 vermelhos; com `TEXT`, os mesmos
+  3. Suíte 1228 → 1232.
+- Ao vivo, no Postgres, com uma cópia do banco de teste (2.843 scans) e com um banco vazio:
+
+  | Endereço | Antes | Depois |
+  |---|---|---|
+  | 255 letras | entra | entra |
+  | 256, 700 e 4000 letras no parâmetro | não entra | entra nas quatro listas, e o laudo abre |
+  | 600 letras no caminho | não entra | entra nas quatro listas, e o laudo abre |
+
+  Os 2.843 scans ficaram iguais, e a segunda subida do servidor não mudou nada.
+- PDF do scan e relatório executivo saem com endereço de 3.600 letras.
+- Tela conferida em 1280 e em 375 px. Não tem teste automático: é só estilo.
+- Suítes do dono com a versão corrigida: Postman 58 requests e 117 asserções, RestAssured 108 e Cypress 12, sem falha.
 ```

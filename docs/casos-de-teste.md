@@ -986,3 +986,15 @@ Achados ao medir o HIST-01:
   entra no Histórico, e ninguém avisa.
 - BUG-53 (P3, `bugs/BUG-53-redirecionamento-compara-com-o-dominio-errado.md`): quando o site redireciona para outro domínio, as
   mudanças são calculadas contra o domínio pedido, e o scan é gravado no domínio final.
+
+## 2027-01-02 — BUG-52 corrigido (endereço longo não entrava no Histórico)
+
+Scan de endereço com mais de 255 letras dava nota e sumia. Agora entra no Histórico até o limite do servidor, 8 KB, e a tela mostra o
+endereço em uma linha. Regressão no Backend, com a tabela antiga. Sem caso de QA próprio.
+
+## 2027-01-02 — BUG-54 e BUG-55 abertos
+
+Achados no conserto do BUG-52:
+- BUG-54 (P2): a ficha sobe depois do conserto.
+- BUG-55 (P3, `bugs/BUG-55-cabecalho-no-celular-reduz-a-pagina.md`): no celular, com a sessão aberta, o cabeçalho passa da largura da tela e a
+  página inteira aparece reduzida.

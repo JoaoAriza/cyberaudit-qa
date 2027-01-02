@@ -1676,6 +1676,18 @@ posição dele na fila também é decisão do dono.
 - **Ambiente:** em 2026-12-28 a 18081 passou para o Backend `45b1732` e a 8090 para o Frontend `cca8242`. O banco não mudou.
   Collection depois da troca: 25 requests e 67 asserções, sem falha.
 
+### Etapa AE — BUG-52 ✅ corrigido (endereço longo não entrava no Histórico) — 2027-01-02
+- **Causa:** a coluna `url` de `scan_records` tinha 255 letras, e o `save` do histórico engole o erro do banco.
+- **Fix (Backend e tela):** coluna com 8192 letras, o teto do servidor. Com `TEXT` a tabela que já existe não muda. Na tela, o
+  endereço longo fica em uma linha, com reticências, nas abas do Histórico.
+- **Banco de produção:** a coluna aumenta sozinha na subida do servidor. Para conferir ou fazer à mão:
+  `ALTER TABLE scan_records ALTER COLUMN url TYPE VARCHAR(8192)`.
+- **Regressão:** `ScanHistoryEnderecoLongoTest` (4), 3 vermelhos no código antigo e com `TEXT`. Suíte 1228 → 1232. Vitest 78. O
+  "antes" está em `env-backend-45b1732` e `env-frontend-cca8242`; o Backend corrigido, em `env-backend-bug52`.
+- **Ao vivo:** tabela no `docs/bugs/BUG-52`. Suítes do dono com a versão corrigida: Postman 58 requests e 117 asserções, RestAssured 108 e
+  Cypress 12, sem falha.
+- **Laterais:** BUG-54 (P2; a ficha sobe depois do conserto) e BUG-55 (P3), abertos.
+
 ---
 
 ## 13. Retomar aqui (2026-11-24)
@@ -1691,7 +1703,7 @@ não mudam: miram a porta de dentro do container, que continua 8081.
 
 ### Estado
 
-- **Bugs:** BUG-01 a BUG-23, BUG-25 a BUG-29, BUG-36, BUG-38 a BUG-40, BUG-42 a BUG-46 corrigidos, cada um com regressão no Backend ou no Vitest. **Abertos, sem data para o
+- **Bugs:** BUG-01 a BUG-23, BUG-25 a BUG-29, BUG-36, BUG-38 a BUG-40, BUG-42 a BUG-46 e BUG-52 corrigidos, cada um com regressão no Backend ou no Vitest. **Abertos, sem data para o
   fix:** BUG-24 (P3, 2026-12-16), a mensagem de falha da busca (`headers.error`) sai em português no
   laudo em inglês; BUG-30 (P3, 2026-12-18), duas cargas de path traversal
   nunca são enviadas; BUG-31 (P2, 2026-12-20), subdomain takeover não pesa na nota; BUG-32 (P3,
@@ -1701,9 +1713,9 @@ não mudam: miram a porta de dentro do container, que continua 8081.
   2026-12-24), site que sempre redireciona para um endereço interno vira SSRF; BUG-47 (P3, 2026-12-28), a comparação com o scan
   anterior marca todo método, arquivo e porta novos como HIGH; BUG-48 (P3, 2026-12-28), textos sem acento no laudo em
   português; BUG-49 (P3, 2026-12-29), o cadastro de domínio aceita qualquer texto; BUG-50 (P3, 2026-12-29), retomar um
-  agendamento vencido roda na hora; BUG-51 (P2, 2026-12-29), agendamento ativo em domínio sem posse nunca entrega laudo; BUG-52 (P2, 2027-01-02),
-  endereço com mais de 255 letras não entra no Histórico; BUG-53 (P3, 2027-01-02), com redirecionamento para outro domínio, as
-  mudanças são calculadas contra o domínio errado. A ordem dos consertos está no `docs/handoff-proxima-fase.md`.
+  agendamento vencido roda na hora; BUG-51 (P2, 2026-12-29), agendamento ativo em domínio sem posse nunca entrega laudo; BUG-53 (P3,
+  2027-01-02), com redirecionamento para outro domínio, as mudanças são calculadas contra o domínio errado; BUG-54 (P2, 2027-01-02), a
+  ficha sobe depois do conserto; BUG-55 (P3, 2027-01-02), no celular, com a sessão aberta, o cabeçalho deixa a página toda reduzida. A ordem dos consertos está no `docs/handoff-proxima-fase.md`.
 - **Repositórios:**
   - Backend: `bcc4d36` mais o commit do BUG-36 (suíte 1108, verde);
   - Frontend: `b8d5106`, com o fix do BUG-26 (Vitest 68);
