@@ -34,7 +34,7 @@ Criado em 2026-12-18. Complementa o `HANDOFF.md` da raiz: as regras da §0, o ri
 | AD | BUG-46 (P2): host repetido só no texto da página sai como falha grave no laudo | Claude | ✅ 2026-12-28 |
 | 1 | Casos dos bugs: SCAN-18 e SCORE-02 (Postman), API-01, PLAN-05 e REP-03 (RestAssured) | dono | ✅ 2026-12-22: SCAN-18 ✅ 2026-12-21 (ficha 35); SCORE-02 ✅ 2026-12-21 (ficha 36); API-01 ✅ 2026-12-22 (ficha 37); PLAN-05 ✅ 2026-12-22 (ficha 38); REP-03 ✅ 2026-12-22 (ficha 39) |
 | 2 | Postman, bloco A: módulos de segurança do scan | dono | ✅ 2026-12-29: alvos prontos (2026-12-22); SCAN-19 ✅ 2026-12-23 (ficha 40); SCAN-20 ✅ 2026-12-23 (ficha 41); SCAN-21 ✅ 2026-12-24 (ficha 42); SCAN-22 ✅ 2026-12-26 (ficha 43); SCAN-23 ✅ 2026-12-26 (ficha 44); SCAN-24 ✅ 2026-12-28 (ficha 45); SCAN-25 ✅ 2026-12-28 (ficha 46). Os sete casos do bloco estão prontos. Dos bugs: SCAN-26 (BUG-38) ✅ 2026-12-28 (ficha 47); SCAN-27 (BUG-39) ✅ 2026-12-28 (ficha 48); REP-04 (BUG-44) ✅ 2026-12-29 (ficha 49) |
-| 3 | Postman, bloco B: módulos da conta | dono | 🔲 **em andamento:** DOM-03 (domínios) ✅ 2026-12-29 (ficha 50); AGEN-01 (agendamentos) ✅ 2027-01-02 (ficha 51) |
+| 3 | Postman, bloco B: módulos da conta | dono | 🔲 **em andamento:** DOM-03 (domínios) ✅ 2026-12-29 (ficha 50); AGEN-01 (agendamentos) ✅ 2027-01-02 (ficha 51); HIST-01 (histórico) ✅ 2027-01-02 (ficha 52) |
 | 4 | Playwright: decisões, scaffold, UI-05 (BUG-26) e os casos portados | os dois | 🔲 |
 | 5 | RestAssured: o que o Postman faz mal | dono | 🔲 |
 
@@ -56,7 +56,8 @@ repetido só no texto da página saía como HIGH no PDF e na tela, e reprovava n
 Achados ao medir o SCAN-25, os dois P3 e abertos: BUG-47 (a comparação de scans ignora a gravidade do item) e BUG-48 (textos
 sem acento no laudo em português). Achado ao medir o DOM-03: BUG-49 (P3, o cadastro de domínio aceita qualquer texto; aberto).
 Achados ao medir o AGEN-01, os dois abertos: BUG-50 (P3, retomar um agendamento vencido roda na hora) e BUG-51 (P2, agendamento
-ativo em domínio sem posse é aceito e nunca entrega laudo).
+ativo em domínio sem posse é aceito e nunca entrega laudo). Achados ao medir o HIST-01, os dois abertos: BUG-52 (P2, endereço com mais
+de 255 letras não entra no Histórico) e BUG-53 (P3, com redirecionamento para outro domínio, as mudanças são calculadas contra o domínio errado).
 
 ## 3. Ponto de partida (conferido em 2026-12-18)
 
@@ -276,7 +277,7 @@ ser medido antes de cada caso.
 |---|---|---|
 | Domínios (`/domains`) | FREE cadastra → 402; host vazio → 400; id inexistente → 404 | ✅ DOM-03, ficha 50: cadastrar, repetir (409), listar, apagar, conferir que sumiu e que o domínio fixo ficou |
 | Agendamentos (`/scheduled-scans`) | FREE cria → 402 "Limite de 0 agendamentos"; id inexistente → 404; frequência inválida → 400; sem domínio → 201 (BUG-35, aberto) | ✅ AGEN-01, ficha 51: criar, repetir (409), pausar, conferir na lista, retomar, apagar, conferir que sumiu e que o agendamento fixo ficou |
-| Histórico (`/history`) | id inexistente → 404; visitante → 401 | `recent`, `overview` e `paths` depois de um scan; o scan de A não aparece para B |
+| Histórico (`/history`) | id inexistente → 404; visitante → 401 | ✅ HIST-01, ficha 52: `recent`, `overview`, `paths` e `/{host}?path=` depois de dois scans; a outra conta só vê o dela |
 | Feedback | sem host ou sem mensagem → 400; triagem por quem não é da equipe → 403 | A conta envia, a equipe responde, a conta vê a resposta |
 | Convites e usuários (`/admin`) | conta individual → 403; convidar OWNER → 403; e-mail já usado → 409; desativar a si mesmo → 403 | Convidar, aceitar pelo `acceptLink` da resposta, trocar o papel, desativar. Não precisa de e-mail |
 | Isolamento entre contas | enterprise tenta desativar o usuário da qa-pro → 404 | Repetir em domínio, agendamento e convite. É o IDOR do AUTHZ-01 nos outros módulos |
@@ -293,6 +294,7 @@ Cuidados:
   cadastro com e-mail único no próprio caso. Nunca apagar `qa-free`, `qa-pro` ou `qa-enterprise`.
   ✅ `qa-dom03` (PRO), do DOM-03, com o token `jwtDom03` no script da collection (2026-12-29).
   ✅ `qa-agen01` (PRO, fuso de São Paulo), do AGEN-01, com o token `jwtAgen01` (2026-12-29).
+  ✅ `qa-hist01` e `qa-hist01b` (PRO), do HIST-01, com os tokens `jwtHist01` e `jwtHist01b` (2027-01-02).
 - **Caixa de e-mail falsa:** hoje `MAIL_ENABLED` é `false`. A ideia é um serviço como o Mailpit no
   compose, com a autenticação e o STARTTLS desligados por configuração. Não testado. Baixar a imagem
   pede o OK do dono, e ligar o e-mail pede a suíte inteira de novo.

@@ -305,3 +305,36 @@ INSERT INTO scheduled_scans (id, user_id, host, path, active, frequency, preferr
    'fixo.agen01.cyberaudit.test', '/', false, 'DAILY', 8, '2099-01-01 11:00:00',
    NULL, true, false, 'pt-BR', 'America/Sao_Paulo', now())
 ON CONFLICT (id) DO UPDATE SET enabled = true, next_run = EXCLUDED.next_run, last_run = NULL;
+
+-- ── HIST-01: duas contas PRO dedicadas ao histórico (Postman) ─────────────────────
+-- A qa-hist01 faz os scans do caso. Ela já tem um domínio antigo ("fixo") e um scan antigo da
+-- mesma página que o caso escaneia: a lista tem de mostrar o scan novo, e não este.
+-- A qa-hist01b nunca faz scan. Ela tem um scan só, no MESMO domínio da outra: se uma lista
+-- deixar de filtrar a conta, o scan da qa-hist01 aparece aqui.
+-- Os scans são de um dia antes, para ficarem sempre atrás dos que o caso faz.
+INSERT INTO accounts (id, type, plan, display_name, full_name, created_at, require2fa) VALUES
+  ('a0000000-0000-0000-0000-000000000c01', 'INDIVIDUAL', 'PRO', 'QA Hist01', 'QA Hist01', now(), false),
+  ('a0000000-0000-0000-0000-000000000c02', 'INDIVIDUAL', 'PRO', 'QA Hist01b', 'QA Hist01b', now(), false)
+ON CONFLICT (id) DO NOTHING;
+INSERT INTO app_users (id, name, email, password_hash, role, active, created_at,
+                       account_id, terms_accepted, terms_accepted_at,
+                       totp_secret, totp_enabled, email_otp_enabled) VALUES
+  ('b0000000-0000-0000-0000-000000000c01', 'QA Hist01', 'qa-hist01@cyberaudit.test',
+   '$2a$12$MOSJU8sFnD8zZKGbvBgA3OdKOVfQ08BUFB/ybHUnXivlrckV36Ybe', 'OWNER', true, now(),
+   'a0000000-0000-0000-0000-000000000c01', true, now(), 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP', true, false),
+  ('b0000000-0000-0000-0000-000000000c02', 'QA Hist01b', 'qa-hist01b@cyberaudit.test',
+   '$2a$12$MOSJU8sFnD8zZKGbvBgA3OdKOVfQ08BUFB/ybHUnXivlrckV36Ybe', 'OWNER', true, now(),
+   'a0000000-0000-0000-0000-000000000c02', true, now(), 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP', true, false)
+ON CONFLICT (email) DO NOTHING;
+INSERT INTO scan_records (id, account_id, url, host, scanned_at, active_mode, score, risk_level,
+                          origin, result_json) VALUES
+  ('f0000000-0000-0000-0000-000000000c01', 'a0000000-0000-0000-0000-000000000c01',
+   'https://fixo.hist01.cyberaudit.test/', 'fixo.hist01.cyberaudit.test',
+   now() - interval '1 day', false, 77, 'LOW', 'MANUAL', '{}'),
+  ('f0000000-0000-0000-0000-000000000c02', 'a0000000-0000-0000-0000-000000000c01',
+   'http://furado-mock:8080/proxy?url=antigo', 'furado-mock',
+   now() - interval '1 day', false, 99, 'SECURE', 'MANUAL', '{}'),
+  ('f0000000-0000-0000-0000-000000000c03', 'a0000000-0000-0000-0000-000000000c02',
+   'http://furado-mock:8080/proxy?url=outra-conta', 'furado-mock',
+   now() - interval '1 day', false, 88, 'LOW', 'MANUAL', '{}')
+ON CONFLICT (id) DO NOTHING;

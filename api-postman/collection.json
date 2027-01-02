@@ -2763,6 +2763,541 @@
           ]
         }
       ]
+    },
+    {
+      "name": "HIST-01 - Histórico",
+      "item": [
+        {
+          "name": "1. GET /scan (alvo A - raiz com ?=v)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwtHist01}}"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "pt-BR"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/scan?url=http://furado-mock:8080/?v={{$timestamp}}&active=false",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "scan"
+              ],
+              "query": [
+                {
+                  "key": "url",
+                  "value": "http://furado-mock:8080/?v={{$timestamp}}"
+                },
+                {
+                  "key": "active",
+                  "value": "false"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const b = pm.response.json();",
+                  "if (b && b.url !== undefined) {",
+                  "  pm.collectionVariables.set('hist01UrlA', String(b.url));",
+                  "}",
+                  "if (b && b.score && b.score.score !== undefined) {",
+                  "  pm.collectionVariables.set('hist01ScoreA', String(b.score.score));",
+                  "}",
+                  "",
+                  "pm.test('HIST-01 #1 - 200, formato da url A e nota salva', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(b.url).to.match(",
+                  "    /^http:\\/\\/furado-mock:8080\\/\\?v=\\d+$/",
+                  "  );",
+                  "  pm.expect(b.score && b.score.score).to.be.a('number');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "2. GET /scan (alvo B - /proxy com ?v= e active=false)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwtHist01}}"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "pt-BR"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/scan?url=http://furado-mock:8080/proxy?url=a%26v={{$timestamp}}&active=false",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "scan"
+              ],
+              "query": [
+                {
+                  "key": "url",
+                  "value": "http://furado-mock:8080/proxy?url=a%26v={{$timestamp}}"
+                },
+                {
+                  "key": "active",
+                  "value": "false"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const b = pm.response.json();",
+                  "if (b && b.url !== undefined) {",
+                  "  pm.collectionVariables.set('hist01UrlB', String(b.url));",
+                  "}",
+                  "if (b && b.score && b.score.score !== undefined) {",
+                  "  pm.collectionVariables.set('hist01ScoreB', String(b.score.score));",
+                  "}",
+                  "",
+                  "pm.test('HIST-01 #2 - 200, formato da url B e nota != A', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  pm.expect(b.url).to.match(",
+                  "    /^http:\\/\\/furado-mock:8080\\/proxy\\?url=a&v=\\d+$/",
+                  "  );",
+                  "  const scoreA = Number(pm.collectionVariables.get('hist01ScoreA'));",
+                  "  const scoreB = b.score && b.score.score;",
+                  "  pm.expect(scoreB).to.be.a('number');",
+                  "  pm.expect(scoreB).to.not.eql(scoreA);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "3. GET /history/recent (ordem B depois A)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwtHist01}}"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "pt-BR"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/history/recent",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "history",
+                "recent"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HIST-01 #3 - recent ordena B [0] e A [1] MANUAL', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const raw = pm.response.json();",
+                  "  const list = Array.isArray(raw) ? raw : raw.items;",
+                  "  pm.expect(list).to.be.an('array').with.lengthOf.at.least(2);",
+                  "  const urlA = pm.collectionVariables.get('hist01UrlA');",
+                  "  const urlB = pm.collectionVariables.get('hist01UrlB');",
+                  "  const scoreA = Number(pm.collectionVariables.get('hist01ScoreA'));",
+                  "  const scoreB = Number(pm.collectionVariables.get('hist01ScoreB'));",
+                  "  const itemB = list[0];",
+                  "  const itemA = list[1];",
+                  "  pm.expect(itemB.url).to.eql(urlB);",
+                  "  pm.expect(itemB.score).to.eql(scoreB);",
+                  "  pm.expect(itemB.host).to.eql('furado-mock');",
+                  "  pm.expect(itemB.activeMode).to.eql(false);",
+                  "  pm.expect(itemB.origin).to.eql('MANUAL');",
+                  "  pm.expect(itemA.url).to.eql(urlA);",
+                  "  pm.expect(itemA.score).to.eql(scoreA);",
+                  "  pm.expect(itemA.host).to.eql('furado-mock');",
+                  "  pm.expect(itemA.activeMode).to.eql(false);",
+                  "  pm.expect(itemA.origin).to.eql('MANUAL');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "4. GET /history/overview (furado com B e fixo 77)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwtHist01}}"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "pt-BR"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/history/overview",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "history",
+                "overview"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HIST-01 #4 - overview furado=B e fixo=77', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const raw = pm.response.json();",
+                  "  const list = Array.isArray(raw) ? raw : raw.items;",
+                  "  pm.expect(list).to.be.an('array');",
+                  "  const urlB = pm.collectionVariables.get('hist01UrlB');",
+                  "  const scoreB = Number(pm.collectionVariables.get('hist01ScoreB'));",
+                  "  const furado = list.filter((i) => i && i.host === 'furado-mock');",
+                  "  pm.expect(furado).to.have.lengthOf(1);",
+                  "  pm.expect(furado[0].url).to.eql(urlB);",
+                  "  pm.expect(furado[0].score).to.eql(scoreB);",
+                  "  const fixed = list.filter(",
+                  "    (i) => i && i.host === 'fixo.hist01.cyberaudit.test'",
+                  "  );",
+                  "  pm.expect(fixed).to.have.lengthOf(1);",
+                  "  pm.expect(fixed[0].score).to.eql(77);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "5. GET /history/paths (páginas A, B e fixo 77)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwtHist01}}"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "pt-BR"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/history/paths",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "history",
+                "paths"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HIST-01 #5 - paths A, B com notas e fixo=77', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const raw = pm.response.json();",
+                  "  const list = Array.isArray(raw) ? raw : raw.items;",
+                  "  pm.expect(list).to.be.an('array');",
+                  "  const urlA = pm.collectionVariables.get('hist01UrlA');",
+                  "  const urlB = pm.collectionVariables.get('hist01UrlB');",
+                  "  const scoreA = Number(pm.collectionVariables.get('hist01ScoreA'));",
+                  "  const scoreB = Number(pm.collectionVariables.get('hist01ScoreB'));",
+                  "  const pageA = list.filter(",
+                  "    (i) => i && i.host === 'furado-mock' && i.path === '/'",
+                  "  );",
+                  "  const pageB = list.filter(",
+                  "    (i) => i && i.host === 'furado-mock' && i.path === '/proxy'",
+                  "  );",
+                  "  pm.expect(pageA).to.have.lengthOf(1);",
+                  "  pm.expect(pageA[0].url).to.eql(urlA);",
+                  "  pm.expect(pageA[0].score).to.eql(scoreA);",
+                  "  pm.expect(pageB).to.have.lengthOf(1);",
+                  "  pm.expect(pageB[0].url).to.eql(urlB);",
+                  "  pm.expect(pageB[0].score).to.eql(scoreB);",
+                  "  const fixed = list.filter(",
+                  "    (i) => i && i.host === 'fixo.hist01.cyberaudit.test'",
+                  "  );",
+                  "  pm.expect(fixed).to.have.lengthOf(1);",
+                  "  pm.expect(fixed[0].score).to.eql(77);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "6. GET /history/furado-mock?path=/proxy (conta 1)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwtHist01}}"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "pt-BR"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/history/furado-mock?path=/proxy",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "history",
+                "furado-mock"
+              ],
+              "query": [
+                {
+                  "key": "path",
+                  "value": "/proxy"
+                }
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HIST-01 #6 - [0]=B com nota B e todos /proxy', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const raw = pm.response.json();",
+                  "  const list = Array.isArray(raw) ? raw : raw.items;",
+                  "  pm.expect(list).to.be.an('array').with.lengthOf.at.least(2);",
+                  "  const urlB = pm.collectionVariables.get('hist01UrlB');",
+                  "  const scoreB = Number(pm.collectionVariables.get('hist01ScoreB'));",
+                  "  pm.expect(list[0].url).to.eql(urlB);",
+                  "  pm.expect(list[0].score).to.eql(scoreB);",
+                  "  const allProxy = list.every(",
+                  "    (i) => i && typeof i.url === 'string' && i.url.includes('/proxy')",
+                  "  );",
+                  "  pm.expect(allProxy).to.be.true;",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "7. GET /history/recent (conta 2 - scan próprio)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwtHist01b}}"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "pt-BR"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/history/recent",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "history",
+                "recent"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HIST-01 #7 - conta 2 vê só seu scan (88)', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const raw = pm.response.json();",
+                  "  const list = Array.isArray(raw) ? raw : raw.items;",
+                  "  pm.expect(list).to.be.an('array').with.lengthOf(1);",
+                  "  pm.expect(list[0].url).to.match(/outra-conta$/);",
+                  "  pm.expect(list[0].score).to.eql(88);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "8. GET /history/overview (conta 2 - scan próprio)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwtHist01b}}"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "pt-BR"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/history/overview",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "history",
+                "overview"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HIST-01 #8 - overview conta 2 tem 1 item (88)', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const raw = pm.response.json();",
+                  "  const list = Array.isArray(raw) ? raw : raw.items;",
+                  "  pm.expect(list).to.be.an('array').with.lengthOf(1);",
+                  "  pm.expect(list[0].url).to.match(/outra-conta$/);",
+                  "  pm.expect(list[0].score).to.eql(88);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "9. GET /history/paths (conta 2 - scan próprio)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwtHist01b}}"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "pt-BR"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/history/paths",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "history",
+                "paths"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HIST-01 #9 - paths conta 2 tem 1 item (88 e /proxy)', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const raw = pm.response.json();",
+                  "  const list = Array.isArray(raw) ? raw : raw.items;",
+                  "  pm.expect(list).to.be.an('array').with.lengthOf(1);",
+                  "  pm.expect(list[0].url).to.match(/outra-conta$/);",
+                  "  pm.expect(list[0].score).to.eql(88);",
+                  "  pm.expect(list[0].path).to.eql('/proxy');",
+                  "});"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "10. GET /history/furado-mock (conta 2 - scan próprio)",
+          "request": {
+            "method": "GET",
+            "header": [
+              {
+                "key": "Authorization",
+                "value": "Bearer {{jwtHist01b}}"
+              },
+              {
+                "key": "Accept-Language",
+                "value": "pt-BR"
+              }
+            ],
+            "url": {
+              "raw": "{{baseUrl}}/history/furado-mock",
+              "host": [
+                "{{baseUrl}}"
+              ],
+              "path": [
+                "history",
+                "furado-mock"
+              ]
+            }
+          },
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('HIST-01 #10 - furado-mock conta 2 tem 1 item (88)', () => {",
+                  "  pm.response.to.have.status(200);",
+                  "  const raw = pm.response.json();",
+                  "  const list = Array.isArray(raw) ? raw : raw.items;",
+                  "  pm.expect(list).to.be.an('array').with.lengthOf(1);",
+                  "  pm.expect(list[0].url).to.match(/outra-conta$/);",
+                  "  pm.expect(list[0].score).to.eql(88);",
+                  "});"
+                ]
+              }
+            }
+          ]
+        }
+      ]
     }
   ],
   "event": [
@@ -2790,7 +3325,10 @@
           "// DOM-03: conta PRO so dele, porque o caso cadastra e apaga dominio.",
           "pm.environment.set('jwtDom03', jwtDeSessao(pm.environment.get('emailDom03'), pm.environment.get('userIdDom03'), 'QA Dom03'));",
           "// AGEN-01: conta PRO so dele, com fuso de Sao Paulo, porque o caso cria e apaga agendamento.",
-          "pm.environment.set('jwtAgen01', jwtDeSessao(pm.environment.get('emailAgen01'), pm.environment.get('userIdAgen01'), 'QA Agen01'));"
+          "pm.environment.set('jwtAgen01', jwtDeSessao(pm.environment.get('emailAgen01'), pm.environment.get('userIdAgen01'), 'QA Agen01'));",
+          "// HIST-01: duas contas PRO so dele. A Hist01 faz os scans; a Hist01b nunca faz, e prova que um historico nao aparece no outro.",
+          "pm.environment.set('jwtHist01', jwtDeSessao(pm.environment.get('emailHist01'), pm.environment.get('userIdHist01'), 'QA Hist01'));",
+          "pm.environment.set('jwtHist01b', jwtDeSessao(pm.environment.get('emailHist01b'), pm.environment.get('userIdHist01b'), 'QA Hist01b'));"
         ]
       }
     }

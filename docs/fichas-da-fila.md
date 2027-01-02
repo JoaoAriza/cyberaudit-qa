@@ -3487,6 +3487,115 @@ o token no `Accept-Language`, o que não derruba nada e só aparece na leitura. 
 0 falhas, na 18081. As 61 respostas alteradas foram percebidas no request esperado, e as três imagens com defeito derrubaram o
 que a tabela diz. A collection inteira tem 48 requests e 107 asserções, 0 falhas.
 
+### 52. HIST-01 (P1) · Postman · `collection.json` · acrescentado em 2027-01-02
+
+**O que prova e por quê.** Que o scan aparece no Histórico com a nota certa, nas quatro listas que a tela usa, e que uma conta não
+vê o scan da outra. Cada lista tem a sua consulta no banco, e cada consulta filtra a conta por si: uma pode vazar com as outras
+certas. O AUTHZ-01 já prova isso para o laudo aberto pelo `id`. As listas não tinham caso nenhum.
+
+**Preparar.** O ambiente já está pronto, com duas contas PRO só deste caso:
+
+| Conta | Token | O que ela já tem no Histórico |
+|---|---|---|
+| `qa-hist01` (faz os scans) | `{{jwtHist01}}` | `fixo.hist01.cyberaudit.test`, nota 77; e um scan antigo de `furado-mock/proxy`, nota 99 |
+| `qa-hist01b` (nunca faz scan) | `{{jwtHist01b}}` | **um** scan, no mesmo `furado-mock`, com `url` = `http://furado-mock:8080/proxy?url=outra-conta` e nota 88 |
+
+O scan antigo está lá para a lista ter a chance de errar e mostrar o velho. A segunda conta tem um scan no **mesmo domínio** para a
+lista ter a chance de misturar as duas. Com a segunda conta vazia, uma lista que devolve sempre `[]` passaria.
+
+**Se você usa o aplicativo do Postman, importe de novo a `collection.json` e o `environment.local.json` antes de começar.** Os
+dois mudaram em 2027-01-02. Editando direto no JSON, não precisa.
+
+Na collection, uma pasta própria com os **dez** requests, nesta ordem. Nome: `HIST-01 - Histórico`.
+
+**Pedidos.** Todos são `GET`, com `Accept-Language: pt-BR` e `Authorization: Bearer` com o token da coluna.
+
+| # | Request | Token |
+|---|---|---|
+| 1 | `{{baseUrl}}/scan?url=http://furado-mock:8080/?v={{$timestamp}}&active=false` | `{{jwtHist01}}` |
+| 2 | `{{baseUrl}}/scan?url=http://furado-mock:8080/proxy?url=a%26v={{$timestamp}}&active=false` | `{{jwtHist01}}` |
+| 3 | `{{baseUrl}}/history/recent` | `{{jwtHist01}}` |
+| 4 | `{{baseUrl}}/history/overview` | `{{jwtHist01}}` |
+| 5 | `{{baseUrl}}/history/paths` | `{{jwtHist01}}` |
+| 6 | `{{baseUrl}}/history/furado-mock?path=/proxy` | `{{jwtHist01}}` |
+| 7 | `{{baseUrl}}/history/recent` | `{{jwtHist01b}}` |
+| 8 | `{{baseUrl}}/history/overview` | `{{jwtHist01b}}` |
+| 9 | `{{baseUrl}}/history/paths` | `{{jwtHist01b}}` |
+| 10 | `{{baseUrl}}/history/furado-mock` | `{{jwtHist01b}}` |
+
+Os requests 1 e 2 guardam dois valores cada um, em variáveis da collection: a `url` e a nota (`score.score`) da resposta. Nomes:
+`hist01UrlRaiz`, `hist01NotaRaiz`, `hist01UrlProxy` e `hist01NotaProxy`.
+
+**Afirmar** (status 200 em todos):
+
+| Request | O que conferir no corpo |
+|---|---|
+| 1. Scan da raiz | `url` casa com `^http:\/\/furado-mock:8080\/\?v=\d+$`, e `score.score` é um número |
+| 2. Scan do `/proxy` | `url` casa com `^http:\/\/furado-mock:8080\/proxy\?url=a&v=\d+$`, e `score.score` é um número **diferente** da nota da raiz |
+| 3. Recentes | o item `[0]` é o do `/proxy` e o `[1]` é o da raiz: `url` e `score` iguais aos guardados |
+| 3 | nos dois, `host` = `furado-mock`, `activeMode` = `false` e `origin` = `MANUAL` |
+| 4. Visão geral | **um** item com `host` = `furado-mock`, com a `url` e a nota do `/proxy`, que foi o último |
+| 4 | **um** item com `host` = `fixo.hist01.cyberaudit.test`, com `score` = `77` (controle) |
+| 5. Páginas | **um** item com `host` = `furado-mock` e `path` = `/`, com a `url` e a nota da raiz |
+| 5 | **um** item com `host` = `furado-mock` e `path` = `/proxy`, com a `url` e a nota do `/proxy` |
+| 5 | **um** item com `host` = `fixo.hist01.cyberaudit.test`, com `score` = `77` (controle) |
+| 6. Uma página do domínio | o `[0]` é o do `/proxy` (`url` e nota); há pelo menos **dois** itens; **todos** têm `/proxy` na `url` |
+| 7, 8, 9 e 10. A outra conta | a lista tem **um item só**, com `url` = `http://furado-mock:8080/proxy?url=outra-conta` e `score` = `88` |
+| 9 | no item, também `path` = `/proxy` |
+
+**Armadilhas (medidas em 2027-01-02).**
+- **No request 2, o `&` de dentro do alvo vai como `%26`.** Com `&`, o `v` não chega ao alvo. O endereço fica sempre igual, o
+  segundo scan sai do cache e não entra no Histórico: a partir da segunda execução caem também o 3 e o 4.
+- **No scan, a nota está em `score.score`. No Histórico, está direto em `score`.**
+- **Guarde a nota como número, sem `String()`.** O Histórico devolve número, e `"58"` não é igual a `58`.
+- **Não escreva as notas 16 e 58 no teste.** São as de hoje, e mudam se um peso mudar. Compare com as guardadas.
+- **Aqui o `[0]` é certo, no 3 e no 6:** a ordem faz parte do que se prova, e só este caso usa a conta. No 4 e no 5, procure pelo
+  `host` e pelo `path`.
+- **Nos requests 7 a 10, confira o tamanho da lista.** Procurar só o item do 88 deixa passar o scan da outra conta ao lado dele.
+- **Os dois tokens são parecidos.** O da segunda conta tem um `b` no fim.
+- **Guarde as variáveis antes dos `expect`**, e confira o `"key"` dos cabeçalhos, em minúsculas.
+- **Direto no JSON, a URL aparece duas vezes, no `raw` e em partes.** O newman usa as partes: `path` e `query`.
+- **Cada execução deixa dois scans no Histórico.** Depois de umas 200 no mesmo banco, o `fixo` sai da lista do request 5. Para limpar:
+  `docker exec env-postgres-1 psql -U cyberaudit_qa -d cyberaudit_qa -c "DELETE FROM scan_records WHERE account_id = 'a0000000-0000-0000-0000-000000000c01' AND url LIKE '%v=%'"`.
+
+**Como rodar só a pasta** (em `api-postman/`):
+`npx newman run collection.json -e environment.local.json --folder "HIST-01 - Histórico"`. São 10 requests, leva até uns 10
+segundos, e pode repetir quantas vezes quiser. Os dois scans são passivos, no alvo local.
+
+**Ver o vermelho.** Sozinho, um por vez, e desfaça no fim:
+
+| Mudança | O que tem de cair |
+|---|---|
+| No request 10, trocar o token para `{{jwtHist01}}` | só o 10 |
+| No request 6, tirar o `?path=/proxy` | só o 6 |
+| No teste do 8, trocar `88` por `87` | só o 8 |
+| No request 2, trocar o `%26` por `&` | o 2; da segunda execução em diante, também o 3 e o 4 |
+
+As imagens que o Claude sobe na revisão:
+
+| Imagem | O que ela faz de errado | O que tem de cair |
+|---|---|---|
+| `env-backend` (certa) | — | nada |
+| `env-backend-hist01vaza` | as quatro listas não filtram a conta | o 7, o 8, o 9 e o 10 |
+| `env-backend-hist01visaogeral` | só a visão geral se confunde quando outra conta tem um scan mais novo do mesmo domínio | só o 8 |
+| `env-backend-hist01antigo` | mostra o scan mais antigo no lugar do mais novo | o 3, o 4, o 5 e o 6 |
+| `env-backend-hist01mistura` | trata cada URL como uma página, e ignora o `path` pedido | o 5 e o 6 |
+
+**O que este caso não cobre.** Abrir o laudo pelo `id`, que é do AUTHZ-01; o filtro por data, que depende do fuso; os scans agendados
+(`origin=SCHEDULED`); e o visitante, que recebe 401. Também ficam fora os dois bugs achados ao medir: BUG-52 (endereço com mais de
+255 letras não entra no Histórico) e BUG-53 (com redirecionamento para outro domínio, a comparação usa o domínio errado).
+
+**Conferido em 2027-01-02** (18081 e as quatro imagens em portas à parte), numa collection descartável fora do repositório: as
+tabelas e as armadilhas acima. Alterei as respostas uma por vez: 63 mudanças, cada uma percebida no request esperado. Com o script
+novo, a collection continua verde: 48 requests e 107 asserções, 0 falhas.
+
+**Escrito pelo dono, aprovado em 2027-01-02 na terceira rodada: ✅.** Na primeira, caíam 8 dos 10 requests. O mais sério era o
+`/history/pages`, que não existe: o produto lê `pages` como nome de domínio e responde 200 com `[]`, e o request 9 passava sem
+testar nada. Na segunda, sobravam o `active=true` na `query` do 2 (403), a porta no `host` (o Histórico grava só `furado-mock`) e
+um token inexistente no 10. Agora a pasta mostra 10 requests e 10 asserções, 0 falhas, na 18081, duas vezes seguidas. As 63
+respostas alteradas foram percebidas no request esperado, e as quatro imagens com defeito derrubaram o que a tabela diz. A
+collection inteira tem 58 requests e 117 asserções, 0 falhas.
+
 ---
 
 ## Revisão: o UI-02 está verde sem testar o que diz (achado 2026-11-15)

@@ -21,6 +21,10 @@
     { "key": "userIdDom03", "value": "b0000000-0000-0000-0000-000000000d03", "enabled": true },
     { "key": "emailAgen01", "value": "qa-agen01@cyberaudit.test", "enabled": true },
     { "key": "userIdAgen01", "value": "b0000000-0000-0000-0000-000000000a01", "enabled": true },
+    { "key": "emailHist01", "value": "qa-hist01@cyberaudit.test", "enabled": true },
+    { "key": "userIdHist01", "value": "b0000000-0000-0000-0000-000000000c01", "enabled": true },
+    { "key": "emailHist01b", "value": "qa-hist01b@cyberaudit.test", "enabled": true },
+    { "key": "userIdHist01b", "value": "b0000000-0000-0000-0000-000000000c02", "enabled": true },
     { "key": "scanHostNaoVerificado", "value": "http://juice-shop:3000", "enabled": true },
     { "key": "jwtPro", "value": "", "enabled": true }
   ],

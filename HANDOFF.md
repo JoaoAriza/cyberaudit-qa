@@ -1701,7 +1701,9 @@ não mudam: miram a porta de dentro do container, que continua 8081.
   2026-12-24), site que sempre redireciona para um endereço interno vira SSRF; BUG-47 (P3, 2026-12-28), a comparação com o scan
   anterior marca todo método, arquivo e porta novos como HIGH; BUG-48 (P3, 2026-12-28), textos sem acento no laudo em
   português; BUG-49 (P3, 2026-12-29), o cadastro de domínio aceita qualquer texto; BUG-50 (P3, 2026-12-29), retomar um
-  agendamento vencido roda na hora; BUG-51 (P2, 2026-12-29), agendamento ativo em domínio sem posse nunca entrega laudo. A ordem dos consertos está no `docs/handoff-proxima-fase.md`.
+  agendamento vencido roda na hora; BUG-51 (P2, 2026-12-29), agendamento ativo em domínio sem posse nunca entrega laudo; BUG-52 (P2, 2027-01-02),
+  endereço com mais de 255 letras não entra no Histórico; BUG-53 (P3, 2027-01-02), com redirecionamento para outro domínio, as
+  mudanças são calculadas contra o domínio errado. A ordem dos consertos está no `docs/handoff-proxima-fase.md`.
 - **Repositórios:**
   - Backend: `bcc4d36` mais o commit do BUG-36 (suíte 1108, verde);
   - Frontend: `b8d5106`, com o fix do BUG-26 (Vitest 68);
