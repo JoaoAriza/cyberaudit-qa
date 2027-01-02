@@ -1683,9 +1683,13 @@ posição dele na fila também é decisão do dono.
 - **Banco de produção:** a coluna aumenta sozinha na subida do servidor. Para conferir ou fazer à mão:
   `ALTER TABLE scan_records ALTER COLUMN url TYPE VARCHAR(8192)`.
 - **Regressão:** `ScanHistoryEnderecoLongoTest` (4), 3 vermelhos no código antigo e com `TEXT`. Suíte 1228 → 1232. Vitest 78. O
-  "antes" está em `env-backend-45b1732` e `env-frontend-cca8242`; o Backend corrigido, em `env-backend-bug52`.
+  "antes" está em `env-backend-45b1732` e `env-frontend-cca8242`; as versões corrigidas, em `env-backend-2d38d25`
+  e `env-frontend-ee055b2`.
 - **Ao vivo:** tabela no `docs/bugs/BUG-52`. Suítes do dono com a versão corrigida: Postman 58 requests e 117 asserções, RestAssured 108 e
   Cypress 12, sem falha.
+- **Ambiente:** em 2027-01-02 a 18081 passou para o Backend `2d38d25` e a 8090 para o Frontend `ee055b2`. A coluna aumentou sozinha e os 2.842
+  scans ficaram iguais. Depois da troca: Postman 58 requests e 117 asserções, Cypress 12, sem falha.
+- **Versão antiga no mesmo banco:** ela devolve a coluna para 255 ao subir, se não houver endereço longo gravado. Vale para a 8099.
 - **Laterais:** BUG-54 (P2; a ficha sobe depois do conserto) e BUG-55 (P3), abertos.
 
 ---
