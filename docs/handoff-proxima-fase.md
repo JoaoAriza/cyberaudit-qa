@@ -95,10 +95,10 @@ sessão aberta, o cabeçalho deixa a página toda reduzida; aberto).
 - **Depois da Etapa AE:** Backend com suíte 1232, Vitest 78. O "antes" da Etapa AE são as imagens `env-backend-45b1732` e
   `env-frontend-cca8242`.
 - **No ar desde 2027-01-02:** a 18081 roda o Backend `2d38d25` (`env-backend-2d38d25`) e a 8090, o Frontend `ee055b2`
-  (`env-frontend-ee055b2`), as versões da Etapa AE. A 8099 continua na antiga.
-- **Cuidado com a 8099:** ela usa o mesmo banco. Se a versão antiga reiniciar, o Hibernate devolve a coluna `url` para 255 letras e o
-  BUG-52 volta na 18081. Se acontecer, reinicie a 18081: ela aumenta a coluna de novo. Para voltar, `docker tag` da imagem antiga
-  e `up -d --no-deps --no-build`.
+  (`env-frontend-ee055b2`), as versões da Etapa AE. A 8099 roda o mesmo Backend `2d38d25`, sem a allowlist. Para voltar,
+  `docker tag` da imagem antiga e `up -d --no-deps --no-build`.
+- **Versão antiga no mesmo banco:** a 18081 e a 8099 dividem o banco. Um Backend anterior ao `2d38d25` devolve a coluna `url` para 255
+  letras ao subir, e o BUG-52 volta na 18081. Depois de usar uma imagem antiga, reinicie a 18081: ela aumenta a coluna de novo.
 - **Tela nova, aba velha:** o nginx de teste não manda `Cache-Control`, e o navegador pode ficar com o
   pacote antigo depois do `up frontend`. Recarregue sem cache antes de concluir que o fix não funcionou.
 - A máquina tem pouca memória livre (2 a 3 GB): no máximo dois Mavens ao mesmo tempo.

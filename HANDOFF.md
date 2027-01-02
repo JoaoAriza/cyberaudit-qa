@@ -1689,7 +1689,8 @@ posição dele na fila também é decisão do dono.
   Cypress 12, sem falha.
 - **Ambiente:** em 2027-01-02 a 18081 passou para o Backend `2d38d25` e a 8090 para o Frontend `ee055b2`. A coluna aumentou sozinha e os 2.842
   scans ficaram iguais. Depois da troca: Postman 58 requests e 117 asserções, Cypress 12, sem falha.
-- **Versão antiga no mesmo banco:** ela devolve a coluna para 255 ao subir, se não houver endereço longo gravado. Vale para a 8099.
+- **Versão antiga no mesmo banco:** ela devolve a coluna para 255 ao subir, se não houver endereço longo gravado. Por isso a 8099 também
+  passou para o `2d38d25` em 2027-01-02. Ela reiniciou e a coluna ficou com 8192. `SsrfGuardTest` 14, sem falha.
 - **Laterais:** BUG-54 (P2; a ficha sobe depois do conserto) e BUG-55 (P3), abertos.
 
 ---
@@ -2199,13 +2200,15 @@ curl http://localhost:8099/actuator/health
   respondia 200 do outro app. Se mudar a porta de novo, mude também o `VITE_API_URL` no
   compose e refaça a imagem do frontend (`docker compose -f env/docker-compose.test.yml build
   frontend`): a URL da API fica embutida no JavaScript.
-- **O 8099 desde 2026-12-15 é o Backend atual sem allowlist** (`11fd610`), igual ao que a CI sobe.
+- **O 8099 é o Backend atual sem allowlist** (`2d38d25` desde 2027-01-02), igual ao que a CI sobe. A anterior (`11fd610`) está em
+  `env-backend-noallowlist:11fd610`.
   A imagem antiga (`4ed5f34`, o último commit antes do fix do BUG-01) ficou guardada nesta
   máquina como `env-backend-noallowlist:4ed5f34`. Para rever um vermelho antigo, a partir de
   `cyberaudit-qa/` (ida e volta testadas em 2026-12-15):
   1. `docker tag env-backend-noallowlist:4ed5f34 env-backend-noallowlist:latest`
   2. `docker compose -f env/docker-compose.test.yml up -d --no-build --no-deps backend-noallowlist`
   3. Para voltar à atual: `docker compose -f env/docker-compose.test.yml build backend-noallowlist` e repita o passo 2.
+  4. Reinicie a 18081 (`docker restart env-backend-1`): a versão antiga encolhe a coluna `url` do banco, e a atual a aumenta.
 - **Máquina nova (sem a imagem antiga):** recrie sem mexer no checkout:
   `git -C ../Backend archive 4ed5f34 | docker build -t env-backend-noallowlist:4ed5f34 -`.
 
