@@ -1,1 +1,0 @@
-[{"id":"f0000000-0000-0000-0000-000000000c03","host":"furado-mock","path":"/proxy","url":"http://furado-mock:8080/proxy?url=outra-conta","scannedAt":"2027-01-01T06:10:54.437483Z","activeMode":false,"score":88,"riskLevel":"LOW","origin":"MANUAL","impact":null}]
